@@ -643,6 +643,15 @@
       }
     }
 
+    var tickDelay=0;
+    function syncTick(){
+      var delay=active?500:2000;
+      if(tick!==null&&tickDelay===delay)return;
+      if(tick!==null)clearInterval(tick);
+      tickDelay=delay;
+      tick=setInterval(function(){ try{ evaluate(); }catch(e){} },delay);
+    }
+
     function evaluate(){
       var btns=pickerButtons();
       var on=btns.length>0;
@@ -660,6 +669,7 @@
         active=false; cleaned=false;
         window.__bcMenuLock=false;
       }
+      syncTick();
     }
     function schedule(d){
       if(scheduled||paused)return;
@@ -687,7 +697,7 @@
       evaluate();
       mo=new MutationObserver(function(){ schedule(70); });
       resume();
-      if(!tick)tick=setInterval(function(){ try{ evaluate(); }catch(e){} },500);
+      syncTick();
       setTimeout(function(){ schedule(0); },250);
       setTimeout(function(){ schedule(0); },1000);
     }
