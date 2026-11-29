@@ -23,17 +23,28 @@ css.textContent=
 '@keyframes a48shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}.shake48{animation:a48shake .7s ease both}'+
 '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}';
 document.head.appendChild(css);
-var lastTab=null,lastBC=null,lastXP=null;
+var lastTab=null,lastBC=null,lastXP=null,lastBVC=null;
+function animateIn(app){app.classList.remove('anim-in');void app.offsetWidth;app.classList.add('anim-in');clearTimeout(window.__a48t);window.__a48t=setTimeout(function(){app.classList.remove('anim-in')},1400)}
 function xpSig(){try{return S.h.concat(S.t).map(function(u){return u.xp||0}).join(',')}catch(e){return ''}}
-var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);
+var _r=window.render;window.render=function(){var x=_r.apply(this,arguments),animated=false;
 try{
 var app=document.getElementById('app');
 if(app){
-if(typeof tab!=='undefined'&&tab!==lastTab){lastTab=tab;app.classList.remove('anim-in');void app.offsetWidth;app.classList.add('anim-in');clearTimeout(window.__a48t);window.__a48t=setTimeout(function(){app.classList.remove('anim-in')},1400)}
+if(typeof tab!=='undefined'&&tab!==lastTab){lastTab=tab;animateIn(app);animated=true}
 var bc=S?S.bc:null;
 if(bc!==lastBC){if(lastBC!==null){document.body.classList.add('xfade');clearTimeout(window.__x48t);window.__x48t=setTimeout(function(){document.body.classList.remove('xfade')},900)}lastBC=bc}
 var xs=xpSig();
 if(xs!==lastXP){if(lastXP!==null){app.classList.remove('xp-anim');void app.offsetWidth;app.classList.add('xp-anim');clearTimeout(window.__xp48t);window.__xp48t=setTimeout(function(){app.classList.remove('xp-anim')},1300)}lastXP=xs}
+}
+}catch(e){}
+try{
+var viewApp=document.getElementById('app');
+if(viewApp){
+var bvc=!!(S&&S.bvc);
+if(bvc!==lastBVC){
+if(lastBVC!==null&&!animated)animateIn(viewApp);
+lastBVC=bvc;
+}
 }
 }catch(e){}
 return x};
@@ -41,29 +52,7 @@ if(typeof infoBox==='function'){var _ib=window.infoBox;window.infoBox=function()
 })();
 }catch(e){console.error('[ANIM v49]',e)}
 ;
-/* ----- [30/36] ANIM-VIEW v50 ----- */
-try{
-/*ANIM-VIEW v50*/
-(function(){
-var lastBVC=null;
-var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);
-try{
-var app=document.getElementById('app');
-if(app){
-var bvc=!!(S&&S.bvc);
-if(bvc!==lastBVC){
-if(lastBVC!==null){
-app.classList.remove('anim-in');void app.offsetWidth;app.classList.add('anim-in');
-clearTimeout(window.__v50t);window.__v50t=setTimeout(function(){app.classList.remove('anim-in')},1400);
-}
-lastBVC=bvc;
-}
-}
-}catch(e){}
-return x};
-})();
-}catch(e){console.error('[ANIM-VIEW v50]',e)}
-;
+/* ANIM-VIEW v50: integrated into ANIM v49; shared anim-in timer. */
 /* ----- [31/36] FACTION-ANIM v52 ----- */
 try{
 /*FACTION-ANIM v52*/
