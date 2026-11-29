@@ -53,7 +53,12 @@ document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.close
    ========================================================================== */
 
 const tick=()=>{const m=S.tm;if(m&&m.run&&m.mode==='down'&&!m.fired&&tmNow()>=(m.dur||3600000)){m.fired=true;save();alarm()}
- const v=document.getElementById('tv');if(v&&m&&m.run){const w=tmView(),r=document.getElementById('rg'),l=document.getElementById('tlb');v.textContent=w.t;v.classList&&v.classList.toggle('ov',w.over);if(r&&r.style){r.style.strokeDashoffset=(CIR*(1-w.f)).toFixed(1);r.classList.toggle('ov',w.over)}if(l)l.textContent=w.l}};
+ const v=document.getElementById('tv');if(v&&m&&m.run){const w=tmView(),r=document.getElementById('rg'),l=document.getElementById('tlb');if(v.textContent!==w.t)v.textContent=w.t;
+ if(v.classList&&v.classList.contains('ov')!==w.over)v.classList.toggle('ov',w.over);
+ if(r&&r.style){const next=(CIR*(1-w.f)).toFixed(1),prev=r.style.strokeDashoffset;
+ if(prev!==next&&(!/^-?\d+(?:\.\d+)?(?:px)?$/.test(prev)||parseFloat(prev)!==Number(next)))r.style.strokeDashoffset=next;
+ if(r.classList.contains('ov')!==w.over)r.classList.toggle('ov',w.over)}
+ if(l&&l.textContent!==w.l)l.textContent=w.l}};
 // Keep the clock responsive while running, with a slower idle fallback.
 let appTickHandle=null,appTickDelay=0;
 function syncAppTick(){
