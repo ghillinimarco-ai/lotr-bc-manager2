@@ -459,10 +459,12 @@
       unlift();
       later(function(){ detachAudio(); unlift(); },60);
       later(function(){ detachAudio(); unlift(); },180);
+      startWatch();
     }
     function release(){
       clearTimers();
       locked=false;
+      if(tick!==null){ clearInterval(tick); tick=null; }
       window.__bcMenuLock=false;
       until=0;
     }
@@ -482,9 +484,8 @@
       if(e.key==='Escape'){ later(release,60); }
     });
 
-    function boot(){
-      window.__bcMenuLock=false;
-      if(!tick){
+    function startWatch(){
+      if(tick===null){
         tick=setInterval(function(){
           if(!locked)return;
           var box=menuBox();
@@ -495,6 +496,7 @@
         },200);
       }
     }
+    function boot(){ if(!locked)window.__bcMenuLock=false; }
     if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',boot); }
     else { boot(); }
     })();
