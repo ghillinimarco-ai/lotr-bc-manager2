@@ -72,14 +72,12 @@ var css=document.createElement('style');css.id='anim52css';
 css.textContent=
 '@keyframes f52spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'+
 '@keyframes f52teng{from{transform:translateX(-8%)}to{transform:translateX(8%)}}'+
-'@keyframes f52beat{0%,100%{transform:scale(1)}10%{transform:scale(1.18)}22%{transform:scale(1)}34%{transform:scale(1.1)}46%{transform:scale(1)}}'+
-'@keyframes f52glow{0%,100%{box-shadow:0 0 0 0 rgba(255,40,10,0)}50%{box-shadow:0 0 42px 12px rgba(255,40,10,.7)}}'+
 '@keyframes f52lava{0%,100%{opacity:.3}50%{opacity:.9}}'+
 '@keyframes f52banglow{0%,100%{box-shadow:0 0 0 0 rgba(217,163,30,0)}50%{box-shadow:0 0 30px 5px rgba(217,163,30,.4)}}'+
 '.f52spin{animation:f52spin 16s linear infinite;transform-origin:50% 50%}'+
 '.f52teng{animation:f52teng 3.5s ease-in-out infinite alternate}'+
-'.f52beat{animation:f52beat 1.4s ease-in-out infinite;transform-origin:50% 50%}'+
-'.f52glow{animation:f52glow 1.4s ease-in-out infinite;border-radius:16px}'+
+'.f52beat{transform-origin:50% 50%}'+
+'.f52glow{border-radius:16px}'+
 'body[data-th="mordor"] .f52ban{position:relative;overflow:hidden}'+
 'body[data-th="mordor"] .f52ban::after{content:\'\';position:absolute;inset:0;pointer-events:none;background:linear-gradient(200deg,transparent 35%,rgba(255,110,30,.45) 50%,transparent 65%),linear-gradient(160deg,transparent 50%,rgba(255,60,20,.35) 65%,transparent 80%);animation:f52lava 2.8s ease-in-out infinite}'+
 'body[data-th="base"] .f52ban{animation:f52banglow 5s ease-in-out infinite}'+
@@ -194,7 +192,7 @@ function richGroup(svg){var gs=svg.querySelectorAll('g'),best=null,n=0;for(var i
 function bigSquare(el){var r=el.getBoundingClientRect();if(r.width<120||r.height<120)return false;return !(r.width/r.height>2.2||r.height/r.width>2.2)}
 function pathOf(el){var parts=[];var n=el;while(n&&n.nodeType===1&&n!==document.documentElement){var i=1;var s=n.previousElementSibling;while(s){s=s.previousElementSibling;i++}parts.unshift(n.tagName.toLowerCase()+':nth-child('+i+')');n=n.parentElement}return 'html>'+parts.join('>')}
 function lab(el){return el.tagName.toLowerCase()+((el.className&&typeof el.className==='string')?'.'+el.className.split(' ')[0]:'')}
-var DESC=null,ov=null,report='',tick=0,toastDone=false;
+var DESC=null,ov=null,report='',tick=0;
 function scan(){
 var out={crest:null,bg:null};var rep=[];
 var svgs=document.querySelectorAll('svg');
@@ -253,20 +251,17 @@ tick++;
 if(!DESC||(!DESC.bg&&tick%25===0)){DESC=scan()}
 if(DESC&&DESC.crest){var ce=document.querySelector(DESC.crest.path);
 if(ce){if(DESC.crest.type==='group'){var g=richGroup(ce);(g||ce).classList.add('f59spin')}else{ce.classList.add('f59osc');ce.classList.add('f59glow')}}}
-var bk='none';
 if(DESC&&DESC.bg){var B=DESC.bg;
-if(B.type==='svg'){var se=document.querySelector(B.path);if(se){var gg=richGroup(se);(gg||se).classList.add('f59spinbg');bk='svg'}}
-else if(B.type==='img'){var ie=document.querySelector(B.path);if(ie){ie.classList.add('f59spinbg');bk='img'}}
-else if(B.type==='pseudo'){var he=document.querySelector(B.path);if(he){he.id='f59host';bk='pseudo'+B.pseudo+'-'+B.prop}}
+if(B.type==='svg'){var se=document.querySelector(B.path);if(se){var gg=richGroup(se);(gg||se).classList.add('f59spinbg');}}
+else if(B.type==='img'){var ie=document.querySelector(B.path);if(ie){ie.classList.add('f59spinbg');}}
+else if(B.type==='pseudo'){var he=document.querySelector(B.path);if(he){he.id='f59host';}}
 else if(B.type==='el'){var ho=document.querySelector(B.path);
 if(ho){makeOv(B);ov.style.display='';
 var cs2=getComputedStyle(ho);
 if(B.prop==='background'){var bi=cs2.backgroundImage;var rest=bi.replace(new RegExp('url\\(\\s*["\']?'+escRe(B.url)+'["\']?\\s*\\)[^,]*'),'').replace(/^,\s*/,'').replace(/,\s*$/,'');ho.style.setProperty('background-image',rest||'none','important')}
 else{ho.style.setProperty('mask-image','none','important');ho.style.setProperty('-webkit-mask-image','none','important')}
-bk='el-'+B.prop;
 }}
 }
-if(!toastDone){toastDone=true;try{toast('🌀 v59: sfondo='+bk+' ['+report.slice(0,70)+']')}catch(e){}}
 }catch(e){}
 }
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);apply();return x};
