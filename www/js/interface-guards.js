@@ -384,7 +384,20 @@
       mo=new MutationObserver(function(){ schedule(); });
       resumeMO();
       schedule();
-      if(!menuTimer)menuTimer=setInterval(schedule,700);
+      if(!menuTimer){
+        var idleMenuTicks=0;
+        menuTimer=setInterval(function(){
+          if(block&&document.contains(block)){
+            idleMenuTicks=0;
+            schedule();
+          }else if(++idleMenuTicks>=3){
+            idleMenuTicks=0;
+            schedule();
+          }else if(!scheduled&&!injecting){
+            try{ syncMedia(); }catch(e){}
+          }
+        },700);
+      }
       window.addEventListener('resize',function(){ try{ fitWidth(); }catch(e){} });
     }
     if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded',boot); }
