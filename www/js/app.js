@@ -53,7 +53,20 @@ document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.close
    ========================================================================== */
 
 const tick=()=>{const m=S.tm;if(m&&m.run&&m.mode==='down'&&!m.fired&&tmNow()>=(m.dur||3600000)){m.fired=true;save();alarm()}
- const v=document.getElementById('tv');if(v&&m&&m.run){const w=tmView(),r=document.getElementById('rg'),l=document.getElementById('tlb');v.textContent=w.t;v.classList&&v.classList.toggle('ov',w.over);if(r&&r.style){r.style.strokeDashoffset=(CIR*(1-w.f)).toFixed(1);r.classList.toggle('ov',w.over)}if(l)l.textContent=w.l}};setInterval(tick,250);document.addEventListener('visibilitychange',tick);
+ const v=document.getElementById('tv');if(v&&m&&m.run){const w=tmView(),r=document.getElementById('rg'),l=document.getElementById('tlb');v.textContent=w.t;v.classList&&v.classList.toggle('ov',w.over);if(r&&r.style){r.style.strokeDashoffset=(CIR*(1-w.f)).toFixed(1);r.classList.toggle('ov',w.over)}if(l)l.textContent=w.l}};
+// Keep the clock responsive while running, with a slower idle fallback.
+let appTickHandle=null,appTickDelay=0;
+function syncAppTick(){
+ const delay=S.tm&&S.tm.run?250:1000;
+ if(appTickHandle!==null&&appTickDelay===delay)return;
+ if(appTickHandle!==null)clearInterval(appTickHandle);
+ appTickDelay=delay;
+ appTickHandle=setInterval(()=>{try{tick()}finally{syncAppTick()}},delay);
+}
+const appTickRender=window.render;
+window.render=function(){try{return appTickRender.apply(this,arguments)}finally{syncAppTick()}};
+syncAppTick();
+document.addEventListener('visibilitychange',()=>{try{tick()}finally{syncAppTick()}});
 render();if(aliasN){save();toast(`Aggiornate ${aliasN} voci rinominate nelle armate salvate`)}
 ;
 /* ----- [CUSTOM-01] MFW-UI ----- */
