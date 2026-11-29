@@ -381,7 +381,21 @@
       if(choice==='on'){ prime(); applyAudio(); }
       else if(choice==='skip'){ applyAudio(); }
       else { buildGate(); }
-      mo=new MutationObserver(function(){ schedule(); });
+    // Ignore only text-node replacements in the battle clock labels.
+    function relevantMutation(records){
+      if(!records||!records.length)return true;
+      for(var i=0;i<records.length;i++){
+        var r=records[i], t=r.target;
+        if(r.type!=='childList'||!t||t.nodeType!==1||(t.id!=='tv'&&t.id!=='tlb'))return true;
+        var lists=[r.addedNodes,r.removedNodes];
+        for(var j=0;j<lists.length;j++){
+          if(!lists[j])return true;
+          for(var k=0;k<lists[j].length;k++)if(lists[j][k].nodeType!==3)return true;
+        }
+      }
+      return false;
+    }
+      mo=new MutationObserver(function(records){ if(relevantMutation(records))schedule(); });
       resumeMO();
       schedule();
       if(!menuTimer){
@@ -708,7 +722,21 @@
 
     function boot(){
       evaluate();
-      mo=new MutationObserver(function(){ schedule(70); });
+    // Ignore only text-node replacements in the battle clock labels.
+    function relevantMutation(records){
+      if(!records||!records.length)return true;
+      for(var i=0;i<records.length;i++){
+        var r=records[i], t=r.target;
+        if(r.type!=='childList'||!t||t.nodeType!==1||(t.id!=='tv'&&t.id!=='tlb'))return true;
+        var lists=[r.addedNodes,r.removedNodes];
+        for(var j=0;j<lists.length;j++){
+          if(!lists[j])return true;
+          for(var k=0;k<lists[j].length;k++)if(lists[j][k].nodeType!==3)return true;
+        }
+      }
+      return false;
+    }
+      mo=new MutationObserver(function(records){ if(relevantMutation(records))schedule(70); });
       resume();
       syncTick();
       setTimeout(function(){ schedule(0); },250);
