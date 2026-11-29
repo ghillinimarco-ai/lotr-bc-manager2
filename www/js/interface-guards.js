@@ -9,7 +9,7 @@
     var errCount=0, injectOff=false;
 
     function lsGet(k){ try{ return window.localStorage.getItem(k); }catch(e){ return null; } }
-    function lsSet(k,v){ try{ window.localStorage.setItem(k,v); }catch(e){} }
+    function lsSet(k,v){ try{ if(window.localStorage.getItem(k)===String(v))return; }catch(e){} try{ window.localStorage.setItem(k,v); }catch(e){} }
     function media(){ return document.querySelectorAll('audio:not([data-bc-ignore]),video:not([data-bc-ignore])'); }
     function isMuted(){ return lsGet(LS_MUTE)==='1'; }
     function vol(){ var v=parseFloat(lsGet(LS_VOL)); if(isNaN(v))v=0.75; return Math.max(0,Math.min(1,v)); }
