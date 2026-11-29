@@ -83,18 +83,18 @@ try{
 function clean(){
 var hdr=document.querySelector('header');if(!hdr)return;
 var mns=hdr.querySelectorAll('.mn,.mn36');
-for(var a=0;a<mns.length;a++){mns[a].style.display=mns[a].querySelector('button')?'':'none'}
+for(var a=0;a<mns.length;a++){var display=mns[a].querySelector('button')?'':'none';if(mns[a].style.display!==display)mns[a].style.display=display}
 var rows=hdr.querySelectorAll('.arow36');
 var keep=null;
 for(var b=0;b<rows.length;b++){if(rows[b].querySelector('select'))keep=rows[b]}
-if(keep){for(var c=0;c<rows.length;c++){if(rows[c]!==keep)rows[c].style.display='none'}}
+if(keep){for(var c=0;c<rows.length;c++){if(rows[c]!==keep&&rows[c].style.display!=='none')rows[c].style.display='none'}}
 var divs=hdr.querySelectorAll('div');
 for(var i=0;i<divs.length;i++){var d=divs[i];
 if(d.id==='ar'||d.id==='nav'||d.id==='tot')continue;
 if(d.classList.contains('arow36')||d.classList.contains('mn')||d.classList.contains('mn36'))continue;
 if(d.querySelector('select,input,button,svg,img,a'))continue;
 if((d.textContent||'').trim())continue;
-d.style.display='none';
+if(d.style.display!=='none')d.style.display='none';
 }
 }
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);clean();return x};
@@ -154,8 +154,8 @@ gc.innerHTML='<i>'+ICON+'</i><span>Gestione BC</span>';
 gc.addEventListener('click',function(e){e.stopPropagation();var o=document.getElementById('gcmenu');if(o)closeMenu();else openMenu(gc)});
 if(L.eroi)L.nav.insertBefore(gc,L.eroi);else L.nav.appendChild(gc);
 }
-if(L.eroi)L.eroi.style.display='none';
-if(L.trup)L.trup.style.display='none';
+if(L.eroi&&L.eroi.style.display!=='none')L.eroi.style.display='none';
+if(L.trup&&L.trup.style.display!=='none')L.trup.style.display='none';
 var on=(refs.h&&refs.h.classList.contains('on'))||(refs.t&&refs.t.classList.contains('on'));
 gc.classList.toggle('on',!!on);
 }
