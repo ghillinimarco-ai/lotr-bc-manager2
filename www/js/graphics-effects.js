@@ -269,7 +269,7 @@ var bc=(typeof S!=='undefined'&&S)?(S.bc||''):'';
 var els=[document.documentElement,document.body];
 var t,k,el;
 if(!bc){
-for(t=0;t<2;t++){if(!els[t])continue;for(k in GOLD){els[t].style.setProperty(k,GOLD[k],'important')}}
+for(t=0;t<2;t++){if(!els[t])continue;for(k in GOLD){var st=els[t].style;if(st.getPropertyValue(k)!==GOLD[k]||st.getPropertyPriority(k)!=='important'){st.setProperty(k,GOLD[k],'important')}}}
 }else{
 for(t=0;t<2;t++){if(!els[t])continue;for(k in GOLD){el=els[t];var v=el.style.getPropertyValue(k);if(v&&v.trim()===GOLD[k]){el.style.removeProperty(k)}}}
 }
