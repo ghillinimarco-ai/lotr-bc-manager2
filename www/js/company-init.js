@@ -247,7 +247,7 @@ try{
 if(typeof S!=='undefined'&&S&&(!isFinite(S.oro)||S.oro==null))S.oro=+S.oro||0;
 function fixNest(){var o=document.querySelector('.hlc.o');if(!o)return;var p=o.parentNode;
 if(p&&!p.classList.contains('hl')){var hl=document.querySelector('.hl');if(hl){hl.insertBefore(o,hl.children[1]||null)}}}
-function syncOro(){fixNest();var i=document.querySelector('input[data-p="oro"]');if(i&&document.activeElement!==i)i.value=(S.oro||0)}
+function syncOro(){fixNest();var i=document.querySelector('input[data-p="oro"]');if(i&&document.activeElement!==i&&i.value!==String(S.oro||0))i.value=(S.oro||0)}
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);syncOro();return x};
 document.addEventListener('click',function(e){var t=e.target;window.__og={pre:S.oro,allow:!!(t&&t.hasAttribute&&t.hasAttribute('data-oro'))}},true);
 document.addEventListener('change',function(e){var t=e.target,p=t&&t.dataset?t.dataset.p:null;window.__og={pre:S.oro,allow:p==='oro'}},true);
@@ -279,7 +279,7 @@ try{
 var ORO={"Minas_Tirith":4,"Osgiliath_Ithilien":4,"Fiefdoms":0,"Fornost":1,"Arnor":4,"The_Last_Alliance":1,"Rohan":2,"Helms_Deep":1,"Paths_of_the_Druadan":5,"Erebor_Dale":3,"Defenders_of_the_North":0,"Lothorien":3,"Rivendell":2,"Halls_of_Thranduil":4,"Durins_Folk":6,"Iron_Hills":1,"Lake_Town":1,"Wanderers_in_the_Wild":0,"Rangers_of_the_North":0,"Shire":0,"Mordor":0,"Cirith_Ungol":0,"Minas_Morgul":0,"Angmar_Carn_Dum":4,"Burning_of_the_Westfold":0,"Muster_of_Isengard":0,"Wolves_of_Isengard":3,"Hill_Tribes_of_Dunland":0,"Sharkeys_Rogues":0,"Moria":0,"Mirkwood":0,"Harad":4,"City_of_Umbar":0,"Easterlings":3,"Grand_Army_of_the_South":3,"Dol_Goldur":1,"Goblin_town":0,"Gundabad":0};
 D.presets=D.presets||{};
 for(var id in ORO){D.presets[id]=D.presets[id]||{};D.presets[id].o=ORO[id];D.presets[id].u=D.presets[id].u||[]}
-function syncInput(){var i=document.querySelector('input[data-p="oro"]');if(i&&document.activeElement!==i)i.value=(S.oro||0)}
+function syncInput(){var i=document.querySelector('input[data-p="oro"]');if(i&&document.activeElement!==i&&i.value!==String(S.oro||0))i.value=(S.oro||0)}
 function force(){if(!S.bc)return;S.oro=ORO[S.bc]||0;try{save()}catch(e){}syncInput()}
 function forceIfNoModal(){if(document.querySelector('.mdl'))return;force()}
 if(S.bc&&(S.oro==null||S.oro===''))force();
@@ -373,12 +373,13 @@ function refresh(){if(panel){panel.remove();panel=null}build()}
 function openPanel(){if(!panel)build()}
 function inject(){
 var sel=document.querySelector('select[data-p="bc"]');if(!sel)return;
-sel.style.display='none';
+if(sel.style.display!=='none'||sel.style.getPropertyPriority('display'))sel.style.display='none';
 var host=sel.parentElement;
 var btn=host.querySelector('.bcui-btn');
 if(!btn){btn=document.createElement('button');btn.type='button';btn.className='btn bcui-btn';btn.addEventListener('click',function(e){e.stopPropagation();openPanel()});host.insertBefore(btn,sel)}
 btn.style.cssText='width:100%;font-style:italic;font-weight:700;padding:8px 10px';
-btn.textContent=S.bc?nameOf(S.bc):'Scegli la Battle Company…';
+var label=S.bc?nameOf(S.bc):'Scegli la Battle Company…';
+if(btn.textContent!==label||btn.childNodes.length!==1||btn.firstChild.nodeType!==3)btn.textContent=label;
 }
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);inject();return x};
 inject();
