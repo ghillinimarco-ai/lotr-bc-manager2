@@ -12,6 +12,13 @@ var sp=btn.querySelector('.bat-lupo');
 if(!sp){sp=document.createElement('span');sp.className='bat-lupo';btn.appendChild(sp);}
 var u=window.IMG_LUPO||'';
 var S=58;
+if(window.matchMedia('(min-width: 1440px)').matches){
+    S=86;
+}else if(window.matchMedia('(min-width: 1024px)').matches){
+    S=76;
+}else if(window.matchMedia('(min-width: 768px)').matches){
+    S=66;
+}
 var lb=btn.querySelector('span:not(.bat-lupo)');
 var top=2;
 try{if(lb){var br=btn.getBoundingClientRect(),lr=lb.getBoundingClientRect();var band=Math.max(0,lr.top-br.top);top=Math.max(0,Math.round((band-S)/2));}}catch(e){}
@@ -19,6 +26,17 @@ sp.style.cssText='position:absolute;left:50%;top:'+top+'px;transform:translateX(
 }
 var _r=window.render;
 window.render=function(){var x=_r.apply(this,arguments);applyBat();return x;};
+var resizeFrame=0;
+
+window.addEventListener('resize',function(){
+    if(resizeFrame)return;
+
+    resizeFrame=window.requestAnimationFrame(function(){
+        resizeFrame=0;
+        applyBat();
+    });
+},{passive:true});
+
 setTimeout(applyBat,0);
 applyBat();
 })();
