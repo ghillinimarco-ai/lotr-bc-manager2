@@ -1,3 +1,103 @@
+/* STAT & RATING OPTIMIZATION */
+
+function updateRosterStats(el,p){
+
+    if(tab!=='h'||window.__tutOpen||mo){
+        return false;
+    }
+
+    const match=/^h\.(\d+)\.mod\.([0-8])$/.exec(p);
+
+    if(!match)return false;
+
+    const i=+match[1];
+    const j=+match[2];
+    const h=S.h[i];
+
+    if(!h)return false;
+
+    // Preserve full rendering for Attacks and Wounds.
+    if(j===5||j===6)return false;
+
+    // Preserve linked creature statistics.
+    if((h.g.eq||[]).some(function(eq){
+        return D.creatures&&D.creatures[eq];
+    })){
+        return false;
+    }
+
+    const app=document.getElementById('app');
+    const card=el.closest('.card');
+    const stats=el.closest('.st');
+    const total=document.getElementById('tot');
+
+    if(!app||!app.contains(el)||
+       !card||!stats||!total){
+        return false;
+    }
+
+    const level=card.querySelector('.lvl[data-lv]');
+    const rating=card.querySelector('h3 span:last-child');
+    const values=stats.querySelectorAll('.t.tt');
+
+    if(!level||!rating||values.length!==9){
+        return false;
+    }
+
+    if(level.dataset.lv!=='h.'+i){
+        return false;
+    }
+
+    // Reuse the complete original calculation.
+    const result=hero(h);
+    const companyRating=rH()+rT()+rW();
+
+    if(!result||!result.tot||
+       result.tot.length!==9||
+       !Number.isFinite(result.c.rating)||
+       !Number.isFinite(companyRating)){
+        return false;
+    }
+
+    if(!result.tot.every(Number.isFinite)){
+        return false;
+    }
+
+    // Normalize the edited input.
+    const modifier=String(h.mod[j]);
+
+    if(el.value!==modifier){
+        el.value=modifier;
+    }
+
+    // Update the nine calculated statistics.
+    for(let n=0;n<9;n++){
+
+        const value=String(result.tot[n]);
+
+        if(values[n].textContent!==value){
+            values[n].textContent=value;
+        }
+    }
+
+    const heroRating=result.c.rating+' pt';
+
+    if(rating.textContent!==heroRating){
+        rating.textContent=heroRating;
+    }
+
+    const companyText=
+        (bc().name||'—')+' · '+companyRating+' pt';
+
+    if(total.textContent!==companyText){
+        total.textContent=companyText;
+    }
+
+    save();
+
+    return true;
+}
+
 /* XP BAR OPTIMIZATION */
 
 function updateRosterXP(el,k,i,u,previous){
@@ -170,7 +270,13 @@ document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
  }if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
  const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;
  if(p==='h.'+k[1]+'.path'&&k[2]==='path'){S.h[k[1]].g.sp=Array(5).fill('');S.h[k[1]].g.spl=Array(6).fill('')}
- if(p==='bc')raceTheme(S);const y=scrollY;render();scrollTo(0,y)});
+ if(p==='bc')raceTheme(S);
+
+if(updateRosterStats(el,p))return;
+
+const y=scrollY;
+render();
+scrollTo(0,y)});
 document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.closest('[data-lv]');if(lvb){const id=lvb.dataset.lv,u=(id[0]==='h'?S.h:S.t)[+id.slice(2)];if(u&&u.lvUp){u.lvUp=false;const y=scrollY;render();scrollTo(0,y)}return}
  const exb=e.target.closest&&e.target.closest('[data-ex]');if(exb){const k=exb.dataset.ex;BX.has(k)?BX.delete(k):BX.add(k);const op=BX.has(k),y=scrollY;render();const tg=document.querySelector(op?`[data-exw="${k}"]`:`[data-cmp="${k}"]`);if(tg)tg.scrollIntoView({block:'start',behavior:'smooth'});else scrollTo(0,y);return}
  const vwb=e.target.closest&&e.target.closest('[data-vw]');if(vwb){S.bvc=vwb.dataset.vw==='1';const y=scrollY;render();scrollTo(0,y);return}
