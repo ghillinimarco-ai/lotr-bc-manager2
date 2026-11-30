@@ -50,10 +50,155 @@ function applyAlias(d){let n=0;const A=(c,v)=>{const m=ALIAS[c];if(v&&m&&hasK(m,
  d.t.forEach(t=>{t.model=A('profiles',t.model);const g=t.g;L(g,'bw','wargear');L(g,'aw','wargear');L(g,'eq','equip');L(g,'inj','injuries')});return n}
 let DL=null;try{if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 const slug=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'armata';
-async function doExport(a){const all=a==='expall',obj={app:'lotr-bc-roster',version:1,dataVersion:D.ver.v,exportedAt:new Date().toISOString(),armies:(all?DB.list:[army()]).map(x=>({name:x.name,data:x.data}))},
- fn=all?`lotr-armate-${new Date().toISOString().slice(0,10)}.json`:`armata-${slug(army().name)}.json`,txt=JSON.stringify(obj,null,2);
- if(DL){try{await DL.save({filename:fn,data:txt});toast('Esportato: '+fn)}catch(e){if(!e||e.code!=='declined')toast('Esportazione non riuscita'+(e&&e.code?' ('+e.code+')':''))}return}
- try{const u=URL.createObjectURL(new Blob([txt],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('Esportato: '+fn)}catch(e){toast('Esportazione non disponibile')}}
+/* ==========================================================
+   PORTABLE JSON EXPORT
+   Phase 9 - Step 10D
+   ========================================================== */
+
+function checkPortableImages(d){
+
+    function check(owner,key){
+
+        if(!owner)return;
+
+        const value=owner[key];
+
+        if(typeof value==='string'&&
+           /^(img:|blob:)/i.test(value)){
+
+            throw new Error(
+                'Immagine non ancora ricostruita'
+            );
+        }
+    }
+
+    check(d,'logo');
+    check(d,'bg');
+
+    (d.h||[]).forEach(function(h){
+        check(h,'img');
+    });
+
+    (d.t||[]).forEach(function(t){
+        check(t,'img');
+    });
+
+    Object.values(d.ex||{}).forEach(function(x){
+        check(x,'img');
+    });
+}
+
+function buildPortableExport(all){
+
+    const selected=all?DB.list:[army()];
+
+    selected.forEach(function(a){
+
+        checkPortableImages(a.data);
+    });
+
+    const obj={
+        app:'lotr-bc-roster',
+        version:1,
+        dataVersion:D.ver.v,
+        exportedAt:new Date().toISOString(),
+
+        armies:selected.map(function(a){
+
+            return {
+                name:a.name,
+                data:a.data
+            };
+        })
+    };
+
+    const fn=all?
+
+        'lotr-armate-'+
+        new Date().toISOString().slice(0,10)+
+        '.json':
+
+        'armata-'+slug(army().name)+'.json';
+
+    return {
+        filename:fn,
+        text:JSON.stringify(obj,null,2)
+    };
+}
+
+async function doExport(a){
+
+    let backup;
+
+    try{
+
+        backup=buildPortableExport(a==='expall');
+
+    }catch(err){
+
+        console.error('[JSON-EXPORT]',err);
+
+        toast(
+            'Esportazione non riuscita: immagini non disponibili'
+        );
+
+        return;
+    }
+
+    const fn=backup.filename;
+    const txt=backup.text;
+
+    if(DL){
+
+        try{
+
+            await DL.save({
+                filename:fn,
+                data:txt
+            });
+
+            toast('Esportato: '+fn);
+
+        }catch(e){
+
+            if(!e||e.code!=='declined'){
+                toast('Esportazione non riuscita');
+            }
+        }
+
+        return;
+    }
+
+    try{
+
+        const u=URL.createObjectURL(
+            new Blob([txt],{
+                type:'application/json'
+            })
+        );
+
+        const l=document.createElement('a');
+
+        l.href=u;
+        l.download=fn;
+
+        document.body.appendChild(l);
+
+        l.click();
+        l.remove();
+
+        setTimeout(function(){
+            URL.revokeObjectURL(u);
+        },2000);
+
+        toast('Esportato: '+fn);
+
+    }catch(e){
+
+        toast('Esportazione non disponibile');
+    }
+}
+
 const normG=(g,SL)=>{const r={};for(const k in SL){const a=Array.isArray(g&&g[k])?g[k].slice():[];while(a.length<SL[k][1])a.push('');r[k]=a}return r};
 function normA(d){const o=Object.assign(fresh(),d),ob=x=>x&&typeof x==='object';
  o.h=d.h.filter(ob).map(x=>{const n=Object.assign(newH(),x);n.g=normG(x.g,HS);if(!Array.isArray(n.mod)||n.mod.length!==9)n.mod=Array(9).fill(0);if(!Array.isArray(n.mfw)||n.mfw.length!==3)n.mfw=[0,0,0];return n});
