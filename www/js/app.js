@@ -1,9 +1,84 @@
+/* BATTLE EXPERIENCE OPTIMIZATION */
+
+function updateBattleExperience(el,k,i,u){
+
+    if(tab!=='bat'||window.__tutOpen||mo)return false;
+    if(k!=='h'&&k!=='t')return false;
+
+    const app=document.getElementById('app');
+    const panel=el.closest('.bxd');
+
+    if(!app||!app.contains(el)||!panel)return false;
+    if(panel.dataset.k!=='bx.'+k+'.'+i)return false;
+
+    const summary=panel.querySelector('summary');
+    const kills=panel.querySelector('.klc b');
+
+    if(!summary||!kills)return false;
+
+    const count=Math.max(0,+u.kl||0);
+    const total=(u.bx||[]).filter(Boolean).length+count;
+
+    if(!Number.isFinite(total))return false;
+
+    const checks=panel.querySelectorAll('input[data-bx]');
+
+    for(const input of checks){
+        if(!input.closest('.bxi'))return false;
+    }
+
+    for(const input of checks){
+
+        const index=+input.dataset.bx.split('.')[2];
+        const active=!!(u.bx&&u.bx[index]);
+
+        if(input.checked!==active){
+            input.checked=active;
+        }
+
+        input.closest('.bxi').classList.toggle('on',active);
+    }
+
+    const value=String(count);
+
+    if(kills.textContent!==value){
+        kills.textContent=value;
+    }
+
+    const label='Esperienza aggiuntiva · +1 XP per casella'
+        +(total?' · '+total+' segnati':'');
+
+    if(summary.textContent!==label){
+        summary.textContent=label;
+    }
+
+    save();
+    return true;
+}
+
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.k)OP[d.dataset.k]=d.open},true);
 document.addEventListener('input',e=>{const i=e.target.id;if(i==='c1'||i==='c2'){S[i]=e.target.value;delete S.cAuto;applyTheme();save()}
  if(i==='bgo'||i==='bgb'){S[i]=+e.target.value;e.target.style.setProperty('--p',i==='bgo'?S[i]:Math.round(S[i]/12*100));applyBg();const l=document.getElementById(i==='bgo'?'bgov':'bgbv');if(l)l.textContent=S[i]+(i==='bgo'?'%':'px');save()}});
 document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
  if(el.id==='bgt'){S.bgt=el.checked;render();return}
- if(el.dataset.bx){const[k,i,j]=el.dataset.bx.split('.'),u=(k==='h'?S.h:S.t)[+i];u.bx=u.bx||[false,false,false,false];u.bx[+j]=el.checked;const y=scrollY;render();scrollTo(0,y);return}
+ if(el.dataset.bx){
+
+    const[k,i,j]=el.dataset.bx.split('.');
+    const u=(k==='h'?S.h:S.t)[+i];
+
+    if(!u)return;
+
+    u.bx=u.bx||[false,false,false,false];
+    u.bx[+j]=el.checked;
+
+    if(updateBattleExperience(el,k,i,u))return;
+
+    const y=scrollY;
+    render();
+    scrollTo(0,y);
+    return;
+}
+
  if(el.id==='imp'){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const n=importText(String(r.result));mo=false;render();toast(n>0?`Importate ${n} armat${n>1?'e':'a'}`:'File non valido: nessuna armata importata')};r.onerror=()=>toast('Lettura del file non riuscita');r.readAsText(f);return}
  if(el.id==='asel'){DB.cur=el.value;S=army().data;render();scrollTo(0,0);return}
  if(el.id==='aname'){army().name=el.value.trim()||'Senza nome';render();return}if(el.dataset.img){
@@ -40,7 +115,25 @@ document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
 document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.closest('[data-lv]');if(lvb){const id=lvb.dataset.lv,u=(id[0]==='h'?S.h:S.t)[+id.slice(2)];if(u&&u.lvUp){u.lvUp=false;const y=scrollY;render();scrollTo(0,y)}return}
  const exb=e.target.closest&&e.target.closest('[data-ex]');if(exb){const k=exb.dataset.ex;BX.has(k)?BX.delete(k):BX.add(k);const op=BX.has(k),y=scrollY;render();const tg=document.querySelector(op?`[data-exw="${k}"]`:`[data-cmp="${k}"]`);if(tg)tg.scrollIntoView({block:'start',behavior:'smooth'});else scrollTo(0,y);return}
  const vwb=e.target.closest&&e.target.closest('[data-vw]');if(vwb){S.bvc=vwb.dataset.vw==='1';const y=scrollY;render();scrollTo(0,y);return}
- const kb=e.target.closest&&e.target.closest('[data-kl]');if(kb){const[k,i,d]=kb.dataset.kl.split('.'),u=(k==='h'?S.h:S.t)[+i];u.kl=Math.max(0,(+u.kl||0)+(+d));const y=scrollY;render();scrollTo(0,y);return}
+ const kb=e.target.closest&&e.target.closest('[data-kl]');
+
+if(kb){
+
+    const[k,i,d]=kb.dataset.kl.split('.');
+    const u=(k==='h'?S.h:S.t)[+i];
+
+    if(!u)return;
+
+    u.kl=Math.max(0,(+u.kl||0)+(+d));
+
+    if(updateBattleExperience(kb,k,i,u))return;
+
+    const y=scrollY;
+    render();
+    scrollTo(0,y);
+    return;
+}
+
  if(e.target.id==='endb'){confirmBox('Attenzione: i contatori saranno ripristinati e 1xp sarà assegnato a ogni partecipante. Gli xp aggiuntivi saranno calcolati e assegnati in base alle caselle fleggate. Confermare il punteggio di '+((S.sc||[0,0])[0]||0)+' - '+((S.sc||[0,0])[1]||0)+'?',function(){var part=S.h.concat(S.t).filter(function(u){return (u.model||u.name)&&!u.miss});if(!part.some(function(u){return u.bx&&u.bx[3]})){infoBox(["Attenzione scegliere l'MVP prima di concludere la battaglia"]);return}endBattle()});return}
  if(e.target.id==='afix'){if(pend!=='fix'){pend='fix';render();setTimeout(()=>{if(pend==='fix'){pend='';render()}},3000);return}pend='';const n=audit(S).map(i=>i.clear()).length;render();toast(`Rimosse ${n} voci non valide`);return}
  if(e.target.closest&&e.target.closest('#mbb')){mb=!mb;render();return}
