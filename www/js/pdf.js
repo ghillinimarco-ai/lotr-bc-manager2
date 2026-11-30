@@ -76,7 +76,30 @@ function buildPdf(){
  push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');for(let i=1;i<objs.length;i++){offs[i]=len;push(`${i} 0 obj\n`);objs[i].forEach(push);push('\nendobj\n')}
  const xo=len;push(`xref\n0 ${objs.length}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<< /Size ${objs.length} /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF`);
  const res=new Uint8Array(len);let p=0;out.forEach(b=>{res.set(b,p);p+=b.length});return res}
-async function doPdf(){let bytes;try{bytes=buildPdf()}catch(e){console.error(e);toast('Creazione del PDF non riuscita');return}
+async function doPdf(){
+
+    let bytes;
+
+    try{
+
+        checkPortableImages(S);
+
+        bytes=buildPdf();
+
+    }catch(e){
+
+        console.error(e);
+
+        toast('Creazione del PDF non riuscita');
+
+        return;
+
+    }finally{
+
+        // Release temporary decoded JPEG images.
+        JC.clear();
+    }
+
  const fn=`armata-${slug(army().name)}.pdf`;
  if(DL){try{await DL.save({filename:fn,data:bytes});toast('PDF pronto: '+fn)}catch(e){if(!e||e.code!=='declined')toast('Salvataggio non riuscito'+(e&&e.code?' ('+e.code+')':''))}return}
  try{const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('PDF pronto: '+fn)}catch(e){toast('Salvataggio non disponibile')}}
