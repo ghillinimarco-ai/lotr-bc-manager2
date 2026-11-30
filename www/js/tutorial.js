@@ -1203,6 +1203,10 @@ function alignTail(balloon, mascot){
       fadeOutRemove(ov, OUT_MS);
     }
     function removeSpot(){
+        if(_rsRaf){
+    cancelAnimationFrame(_rsRaf);
+    _rsRaf=0;
+}
       if(spotEls){
         var s=spotEls;
         spotEls=null;
@@ -1509,11 +1513,12 @@ function alignTail(balloon, mascot){
       }
     }
     function settleLayout(){
-      var ks=[220,560,980,1600], i;
+    var tok=stepToken;
+    var ks=[220,560,980,1600], i;
       for(i=0;i<ks.length;i++){
         (function(d){
           setTimeout(function(){
-            if(!window.__tutOpen)return;
+            if(!window.__tutOpen||tok!==stepToken)return;
             var st=STEPS[window.__tutStep];
             if(st&&st.mode==='spot'&&spotEls&&(st.scroll||st.half)&&Date.now()<visUntil){
               var tg=resolveTgts(st);
@@ -1829,8 +1834,31 @@ function alignTail(balloon, mascot){
     window.render=function(){ var x=_r.apply(this,arguments); keepButtons(); bumpVis(900); tutTick(); layoutSpot(); return x; };
 
     keepButtons();
-    if(!keepTimer){ keepTimer=setInterval(keepButtons,700); }
-    if(!menuTimer){ menuTimer=setInterval(function(){ try{ menuCheck(); }catch(e){} },350); }
+    /* Adaptive tutorial maintenance */
+
+if(!keepTimer){
+
+    keepTimer=setInterval(function(){
+
+        if(document.hidden||window.__tutOpen)return;
+
+        keepButtons();
+
+    },2000);
+}
+
+if(!menuTimer){
+
+    menuTimer=setInterval(function(){
+
+        if(document.hidden||window.__tutOpen)return;
+
+        try{
+            menuCheck();
+        }catch(e){}
+
+    },1000);
+}
     setTimeout(keepButtons,300);
     setTimeout(keepButtons,1200);
 
