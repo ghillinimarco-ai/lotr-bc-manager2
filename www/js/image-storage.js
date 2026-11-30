@@ -667,7 +667,7 @@ function prune(){
     let enabled=true;
     let scheduled=false;
     let active=false;
-
+    let refreshAgain=false;
     const counters={
         loaded:0,
         fallback:0
@@ -827,31 +827,45 @@ async function updateBackground(){
     probe.src=url;
 }
 
-    async function refresh(){
+async function refresh(){
 
-        if(!enabled||document.hidden||active)return;
+    if(!enabled||document.hidden)return;
 
-        active=true;
+    if(active){
 
-        try{
+        refreshAgain=true;
+        return;
+    }
 
-            const images=document.querySelectorAll(
-                '#app img, #ar .bgp'
-            );
+    active=true;
 
-            // Sequential processing to limit temporary memory.
-            for(const img of images){
+    try{
 
-                if(!enabled||document.hidden)break;
+        const images=document.querySelectorAll(
+            '#app img, #ar .bgp'
+        );
 
-                await updateImage(img);
-            }
+        for(const img of images){
 
-        }finally{
+            if(!enabled||document.hidden)break;
 
-            active=false;
+            await updateImage(img);
+        }
+
+        await updateBackground();
+
+    }finally{
+
+        active=false;
+
+        if(refreshAgain){
+
+            refreshAgain=false;
+
+            schedule();
         }
     }
+}
 
     function schedule(){
 
