@@ -484,3 +484,122 @@
     });
 
 })();
+/* ==========================================================
+   IMAGE URL CACHE
+   Phase 9 - Step 10C.1
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    const cache=new Map();
+    const pending=new Map();
+
+    let generation=0;
+
+    // Retrieve an image and create a temporary Blob URL.
+    async function acquire(id){
+
+        if(typeof id!=='string'||!id){
+            return null;
+        }
+
+        if(cache.has(id)){
+            return cache.get(id);
+        }
+
+        if(pending.has(id)){
+            return pending.get(id);
+        }
+
+        const token=generation;
+
+        const task=(async function(){
+
+            try{
+
+                const blob=await BCImageStorage.get(id);
+
+                if(token!==generation){
+                    return null;
+                }
+
+                if(!(blob instanceof Blob)||
+                   !/^image\//i.test(blob.type)){
+
+                    return null;
+                }
+
+                const url=URL.createObjectURL(blob);
+
+                cache.set(id,url);
+
+                return url;
+
+            }catch(err){
+
+                console.warn('[IMAGE-URL]',err);
+
+                return null;
+            }
+
+        })();
+
+        pending.set(id,task);
+
+        try{
+
+            return await task;
+
+        }finally{
+
+            if(pending.get(id)===task){
+                pending.delete(id);
+            }
+        }
+    }
+
+    // Retrieve an already available URL synchronously.
+    function peek(id){
+
+        return cache.get(id)||null;
+    }
+
+    // Release every temporary resource.
+    function clear(){
+
+        generation++;
+
+        for(const url of cache.values()){
+            URL.revokeObjectURL(url);
+        }
+
+        cache.clear();
+        pending.clear();
+    }
+
+    // Diagnostic information.
+    function stats(){
+
+        return {
+            cached:cache.size,
+            pending:pending.size
+        };
+    }
+
+    window.BCImageURLs=Object.freeze({
+        acquire:acquire,
+        peek:peek,
+        clear:clear,
+        stats:stats
+    });
+
+    window.addEventListener('pagehide',function(e){
+
+        if(!e.persisted){
+            clear();
+        }
+    });
+
+})();
