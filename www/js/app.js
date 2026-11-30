@@ -394,6 +394,7 @@ if(tab==='bat'&&!window.__tutOpen&&!mo&&
    ========================================================================== */
 
 const tick=()=>{const m=S.tm;if(m&&m.run&&m.mode==='down'&&!m.fired&&tmNow()>=(m.dur||3600000)){m.fired=true;save();alarm()}
+    if(document.hidden)return;
  const v=document.getElementById('tv');if(v&&m&&m.run){const w=tmView(),r=document.getElementById('rg'),l=document.getElementById('tlb');if(v.textContent!==w.t)v.textContent=w.t;
  if(v.classList&&v.classList.contains('ov')!==w.over)v.classList.toggle('ov',w.over);
  if(r&&r.style){const next=(CIR*(1-w.f)).toFixed(1),prev=r.style.strokeDashoffset;
@@ -402,13 +403,37 @@ const tick=()=>{const m=S.tm;if(m&&m.run&&m.mode==='down'&&!m.fired&&tmNow()>=(m
  if(l&&l.textContent!==w.l)l.textContent=w.l}};
 // Keep the clock responsive while running, with a slower idle fallback.
 let appTickHandle=null,appTickDelay=0;
+/* BACKGROUND CLOCK OPTIMIZATION */
+
 function syncAppTick(){
- const delay=S.tm&&S.tm.run?250:1000;
- if(appTickHandle!==null&&appTickDelay===delay)return;
- if(appTickHandle!==null)clearInterval(appTickHandle);
- appTickDelay=delay;
- appTickHandle=setInterval(()=>{try{tick()}finally{syncAppTick()}},delay);
+
+    const running=!!(S.tm&&S.tm.run);
+
+    const delay=document.hidden?
+        (running?1000:5000):
+        (running?250:1000);
+
+    if(appTickHandle!==null&&appTickDelay===delay){
+        return;
+    }
+
+    if(appTickHandle!==null){
+        clearInterval(appTickHandle);
+    }
+
+    appTickDelay=delay;
+
+    appTickHandle=setInterval(function(){
+
+        try{
+            tick();
+        }finally{
+            syncAppTick();
+        }
+
+    },delay);
 }
+
 const appTickRender=window.render;
 window.render=function(){try{return appTickRender.apply(this,arguments)}finally{syncAppTick()}};
 syncAppTick();
