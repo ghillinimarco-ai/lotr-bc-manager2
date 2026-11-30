@@ -330,36 +330,36 @@ var SVG_MALE="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 160'><def
 var SCENES={Bene:{svg:SVG_BENE,bd:'rgba(143,198,189,.85)'},Male:{svg:SVG_MALE,bd:'rgba(232,100,28,.7)'}};
 function sceneBG(sv){if(typeof sv=="string"&&(sv.indexOf("data:")===0||/^assets\/images\/[a-z0-9_-]+\.svg$/i.test(sv)))return 'linear-gradient(180deg,rgba(0,0,0,.02) 0%,rgba(0,0,0,.12) 52%,rgba(0,0,0,.66) 100%), url("'+sv+'") center/cover no-repeat';return 'linear-gradient(180deg,rgba(0,0,0,.02) 0%,rgba(0,0,0,.12) 52%,rgba(0,0,0,.66) 100%), url("data:image/svg+xml,'+encodeURIComponent(sv)+'") center/cover no-repeat'}
 function build(){
-panel=document.createElement('div');panel.className='mdl';
-var box=document.createElement('div');box.className='mb';box.style.cssText='max-width:600px;width:100%;max-height:86vh;display:flex;flex-direction:column;padding:14px 16px';
-var head=document.createElement('div');head.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex:none';
-var left=document.createElement('div');left.style.cssText='display:flex;align-items:center;gap:8px';
-if(view){var back=document.createElement('button');back.className='btn';back.type='button';back.style.margin='0';back.textContent='←';back.addEventListener('click',function(){view=null;refresh()});left.appendChild(back)}
-var t=document.createElement('div');t.style.cssText='font-weight:800;font-size:16px';t.textContent=view?view:'Scegli lo schieramento';left.appendChild(t);
-var x=document.createElement('button');x.className='btn';x.type='button';x.style.margin='0';x.textContent='✕';x.addEventListener('click',closePanel);
+panel=document.createElement('div');panel.className='mdl bcui-dialog';
+var box=document.createElement('div');box.className='mb bcui-panel';
+var head=document.createElement('div');head.className='bcui-head';
+var left=document.createElement('div');left.className='bcui-head-left';
+if(view){var back=document.createElement('button');back.className='btn bcui-head-button';back.type='button';back.textContent='←';back.addEventListener('click',function(){view=null;refresh()});left.appendChild(back)}
+var t=document.createElement('div');t.className='bcui-title';t.textContent=view?view:'Scegli lo schieramento';left.appendChild(t);
+var x=document.createElement('button');x.className='btn bcui-head-button';x.type='button';x.textContent='✕';x.addEventListener('click',closePanel);
 head.appendChild(left);head.appendChild(x);box.appendChild(head);
 var body=document.createElement('div');
 if(!view){
-body.style.cssText='overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 2px';
+body.className='bcui-sides';
 ['Bene','Male'].forEach(function(s){
 var th=SCENES[s];
 var b=document.createElement('button');b.type='button';
-b.style.cssText='display:flex;align-items:flex-end;justify-content:center;padding:0 10px 12px;min-height:138px;border:1px solid '+th.bd+';border-radius:16px;font-size:22px;font-weight:800;letter-spacing:.05em;cursor:pointer;color:#fff;background:'+sceneBG(th.svg)+';box-shadow:0 8px 22px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.10);text-shadow:0 2px 8px rgba(0,0,0,.9);text-transform:uppercase';
+b.className='bcui-side';b.style.cssText='border:1px solid '+th.bd+';background:'+sceneBG(th.svg);
 b.textContent=s;
 b.addEventListener('click',function(){view=s;refresh()});body.appendChild(b)});
 }else{
-body.style.cssText='overflow:auto;display:block;padding:4px 2px';
+body.className='bcui-list';
 var G=SIDES[view];
 for(var g in G){
-var wrap=document.createElement('div');wrap.style.cssText='display:block;margin:0 0 12px';
-var gh=document.createElement('div');gh.style.cssText='display:block;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:var(--ac);margin:8px 0 4px';gh.textContent=g;wrap.appendChild(gh);
+var wrap=document.createElement('div');wrap.className='bcui-group';
+var gh=document.createElement('div');gh.className='bcui-group-title';gh.textContent=g;wrap.appendChild(gh);
 G[g].forEach(function(id){
 var th=(D.themes||{})[id]||{};
 var c1=th.c1||'#3a4652',c2=th.c2||c1,fg=onOf(c1);
 var b=document.createElement('button');b.type='button';
-b.style.cssText='display:flex;align-items:center;gap:8px;width:100%;margin:3px 0;padding:8px 10px;border-radius:10px;cursor:pointer;text-align:left;font-style:italic;font-size:14px;font-weight:600;border:1px solid '+c1+'88;background:linear-gradient(135deg,'+c1+' 0%,'+c2+' 130%);color:'+fg+(id===S.bc?';box-shadow:0 0 0 2px '+fg+' inset;font-weight:800':'');
-var emb=(th.emblem&&th.emblem.d)?'<svg viewBox="'+th.emblem.vb+'" style="width:20px;height:20px;flex:none;opacity:.95" aria-hidden="true"><path fill="'+fg+'" fill-rule="evenodd" d="'+th.emblem.d+'"/></svg>':'';
-b.innerHTML='<span style="flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc2(nameOf(id))+'</span>'+emb;
+b.className='bcui-company';b.style.cssText='border:1px solid '+c1+'88;background:linear-gradient(135deg,'+c1+' 0%,'+c2+' 130%);color:'+fg+(id===S.bc?';box-shadow:0 0 0 2px '+fg+' inset;font-weight:800':'');
+var emb=(th.emblem&&th.emblem.d)?'<svg viewBox="'+th.emblem.vb+'" class="bcui-emblem" aria-hidden="true"><path fill="'+fg+'" fill-rule="evenodd" d="'+th.emblem.d+'"/></svg>':'';
+b.innerHTML='<span class="bcui-name">'+esc2(nameOf(id))+'</span>'+emb;
 b.addEventListener('click',function(){pick(id)});
 wrap.appendChild(b)});
 body.appendChild(wrap);
