@@ -41,7 +41,19 @@ let S=army().data,pend='',mo=false,mc=false,mb=false;const OP={};
 
 const save=()=>{
     try{
+
+        if(window.BCStorageRuntime&&
+           BCStorageRuntime.active){
+
+            BCStorageRuntime.persist(DB);
+
+            save.w=0;
+
+            return;
+        }
+
         const serialized=JSON.stringify(DB);
+
         const stored=localStorage.getItem('lotr_bc_v2');
 
         // Evita scritture se il database è invariato.
