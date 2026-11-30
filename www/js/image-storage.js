@@ -729,6 +729,61 @@ window.BCImageMigration=Object.freeze({
             pending.delete(img);
         }
     }
+/* INDEXEDDB CUSTOM BACKGROUND */
+
+async function updateBackground(){
+
+    if(!enabled||document.hidden)return;
+
+    const layer=document.getElementById('bgl');
+
+    if(!layer||!S.bg||!isImage(S.bg))return;
+
+    const state=S;
+    const original=S.bg;
+
+    const previous=layer.style.backgroundImage;
+
+    const url=await resolve(original);
+
+    if(!url||
+       !enabled||
+       document.hidden||
+       !layer.isConnected||
+       S!==state||
+       S.bg!==original||
+       layer.style.backgroundImage!==previous){
+
+        return;
+    }
+
+    const probe=new Image();
+
+    probe.onload=function(){
+
+        if(enabled&&
+           !document.hidden&&
+           layer.isConnected&&
+           S===state&&
+           S.bg===original&&
+           layer.style.backgroundImage===previous){
+
+            layer.style.backgroundImage=
+                'url("'+url+'")';
+        }
+
+        probe.onload=null;
+        probe.onerror=null;
+    };
+
+    probe.onerror=function(){
+
+        probe.onload=null;
+        probe.onerror=null;
+    };
+
+    probe.src=url;
+}
 
     async function refresh(){
 
