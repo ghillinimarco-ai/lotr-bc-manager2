@@ -17,7 +17,33 @@ function raceTheme(d){const B=D.bcs.find(b=>b.id===d.bc),rm=(D.themes&&D.themes[
  if((!d.c1&&!d.c2)||d.cAuto){d.c1=rm.c1;d.c2=rm.c2;d.cAuto=true}}
 let aliasN=0;DB.list.forEach(a=>{aliasN+=applyAlias(a.data);raceTheme(a.data)});
 let S=army().data,pend='',mo=false,mc=false,mb=false;const OP={};
-const save=()=>{try{localStorage.setItem('lotr_bc_v2',JSON.stringify(DB))}catch(e){if(!save.w){save.w=1;alert('Memoria del browser piena: le ultime modifiche non verranno salvate. Rimuovi qualche immagine.')}}};
+/* DATABASE SAVE OPTIMIZATION */
+
+const save=()=>{
+    try{
+        const serialized=JSON.stringify(DB);
+        const stored=localStorage.getItem('lotr_bc_v2');
+
+        // Evita scritture se il database è invariato.
+        if(serialized!==stored){
+            localStorage.setItem(
+                'lotr_bc_v2',
+                serialized
+            );
+        }
+
+        // Riabilita l'avviso dopo un salvataggio riuscito.
+        save.w=0;
+
+    }catch(e){
+        if(!save.w){
+            save.w=1;
+            alert(
+                'Memoria del browser piena: le ultime modifiche non verranno salvate. Rimuovi qualche immagine.'
+            );
+        }
+    }
+};
 function applyAlias(d){let n=0;const A=(c,v)=>{const m=ALIAS[c];if(v&&m&&hasK(m,v)&&m[v]&&m[v]!==v){n++;return m[v]}return v},L=(g,k,c)=>{if(Array.isArray(g[k]))g[k]=g[k].map(v=>A(c,v))};
  d.bc=A('bc',d.bc);d.wand=A('wanderers',d.wand);
  d.h.forEach(h=>{h.model=A('profiles',h.model);h.path=A('paths',h.path);const g=h.g;L(g,'bw','wargear');L(g,'aw','wargear');L(g,'eq','equip');L(g,'mn','minor');L(g,'sp','special');L(g,'cu','comp');L(g,'spl','spells');L(g,'ha','heroic');L(g,'inj','injuries')});
