@@ -76,6 +76,7 @@ var iv=setInterval(function(){
 <script src="js/image-storage.js"></script>
 <script src="js/storage-bootstrap.js"></script>
 <script>
+window.BCBootReady.then(function(){
 /* ===== Musica di sottofondo: usa interruttore e volume "Musica" gia' presenti nel menu ⋮ dell'app ===== */
 (function(){
 var NAMES=['Brano (1).mp3','Brano (2).mp3','Brano (3).mp3'];
@@ -138,5 +139,8 @@ document.addEventListener(
 syncMusicTimer();
 
 })();
+}).catch(function(err){
+    console.error('[MUSIC-BOOT]',err);
+});
 </script>
 </body></html>
