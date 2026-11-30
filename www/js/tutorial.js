@@ -147,11 +147,43 @@
 
 
     function fadeOutRemove(el, ms){
-      if(!el)return;
-      if(!document.contains(el)){ try{ el.remove(); }catch(e){} return; }
-      try{ el.classList.add('tut-out'); }catch(e){}
-      setTimeout(function(){ try{ el.remove(); }catch(e){} }, ms||OUT_MS);
+
+    if(!el)return;
+
+    if(el.querySelectorAll){
+
+        var balloons=el.querySelectorAll('.tut-balloon');
+
+        for(var i=0;i<balloons.length;i++){
+            clearTailTimers(balloons[i]);
+        }
     }
+
+    if(!document.contains(el)){
+        try{el.remove();}catch(e){}
+        return;
+    }
+
+    try{
+        el.classList.add('tut-out');
+    }catch(e){}
+
+    setTimeout(function(){
+
+        try{
+
+            if(el.tagName==='CANVAS'){
+                el.width=0;
+                el.height=0;
+            }
+
+            el.remove();
+
+        }catch(e){}
+
+    },ms||OUT_MS);
+}
+
     function normTitle(t){ return String(t||'').replace(/\s+/g,' ').trim().replace(/^[^A-Za-z0-9]+/,'').toUpperCase(); }
     function btnText(el){ return String(el.textContent||el.value||'').replace(/\s+/g,' ').trim().toLowerCase(); }
     function labelText(el){ return btnText(el).replace(/^[^a-z0-9]+/,''); }
@@ -303,8 +335,25 @@
       try{ menuCheck(); }catch(e){}
     }
 
-    function alignTail(balloon, mascot){
-      if(!balloon||!mascot)return;
+    function clearTailTimers(balloon){
+
+    if(!balloon||!balloon._tailTimers)return;
+
+    balloon._tailTimers.forEach(function(id){
+        clearTimeout(id);
+    });
+
+    balloon._tailTimers=[];
+}
+
+function alignTail(balloon, mascot){
+
+    if(!balloon||!mascot)return;
+
+    clearTailTimers(balloon);
+
+    balloon._tailTimers=[];
+
       function apply(){
         if(!document.contains(balloon)||!document.contains(mascot))return;
         var br=balloon.getBoundingClientRect();
@@ -320,7 +369,7 @@
       apply();
       var tks=[80, STAG_BALLOON+140, STAG_BALLOON+Math.round(IN_MS*0.65), STAG_BALLOON+IN_MS+160];
       for(var i=0;i<tks.length;i++){
-        (function(d){ setTimeout(apply, d); })(tks[i]);
+        balloon._tailTimers.push(setTimeout(apply,tks[i]));
       }
     }
     function buildScene(title, bodyText, interactive, typewrite, flip){
