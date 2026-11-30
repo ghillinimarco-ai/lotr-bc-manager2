@@ -417,3 +417,130 @@
         --battle-gap: 20px;
     }
 }
+/* ==================================================
+   Step 5 - Tablet Company Selector
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 720px;
+        --company-side: 200px;
+        --company-title: 19px;
+        --company-side-text: 26px;
+        --company-emblem: 26px;
+        --company-font: 16px;
+        --company-gap: 16px;
+        --company-columns: 1;
+    }
+
+    /* Finestra principale */
+
+    .mdl.bcui-dialog .bcui-panel {
+        max-width: var(--company-panel);
+        max-height: 90vh;
+        padding: 20px;
+        border-radius: 20px;
+    }
+
+    .mdl.bcui-dialog .bcui-title {
+        font-size: var(--company-title);
+    }
+
+    .mdl.bcui-dialog .bcui-head {
+        margin-bottom: 16px;
+    }
+
+    .mdl.bcui-dialog .btn.bcui-head-button {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 18px;
+    }
+
+    /* Schieramenti Bene e Male */
+
+    .mdl.bcui-dialog .bcui-sides {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--company-gap);
+        min-height: 0;
+    }
+
+    .mdl.bcui-dialog .bcui-side {
+        min-height: min(var(--company-side), 48vh);
+        padding: 0 14px 18px;
+        border-radius: 20px;
+        font-size: var(--company-side-text);
+    }
+
+    /* Elenco compagnie */
+
+    .mdl.bcui-dialog .bcui-list {
+        display: grid;
+        grid-template-columns:
+            repeat(var(--company-columns), minmax(0, 1fr));
+        align-items: start;
+        gap: var(--company-gap);
+        min-height: 0;
+    }
+
+    .mdl.bcui-dialog .bcui-group {
+        min-width: 0;
+        margin: 0 0 8px;
+    }
+
+    .mdl.bcui-dialog .bcui-group-title {
+        font-size: 14px;
+        margin: 8px 0 8px;
+    }
+
+    .mdl.bcui-dialog .bcui-company {
+        font-size: var(--company-font);
+        min-height: 48px;
+        padding: 10px 14px;
+        gap: 12px;
+        border-radius: 12px;
+    }
+
+    .mdl.bcui-dialog .bcui-emblem {
+        width: var(--company-emblem);
+        height: var(--company-emblem);
+    }
+
+    .mdl.bcui-dialog .bcui-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 920px;
+        --company-side: 260px;
+        --company-title: 22px;
+        --company-side-text: 30px;
+        --company-emblem: 30px;
+        --company-font: 17px;
+        --company-gap: 20px;
+        --company-columns: 2;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 1200px;
+        --company-side: 340px;
+        --company-title: 25px;
+        --company-side-text: 34px;
+        --company-emblem: 36px;
+        --company-font: 18px;
+        --company-gap: 24px;
+        --company-columns: 2;
+    }
+
+    .mdl.bcui-dialog .bcui-panel {
+        padding: 26px;
+    }
+}
