@@ -594,3 +594,137 @@
         --tut-tablet-button: 17px;
     }
 }
+/* ==================================================
+   Step 7 - Tablet Graphics & Overview
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 900px;
+        --overview-crest-w: 126px;
+        --overview-crest-h: 144px;
+        --overview-rating: 36px;
+        --overview-tile-h: 120px;
+        --overview-donut: 150px;
+        --overview-gap: 14px;
+
+        max-width: var(--overview-width) !important;
+    }
+
+    /* Emblema della compagnia */
+
+    #app .ban .crest {
+        width: var(--overview-crest-w);
+        height: var(--overview-crest-h);
+    }
+
+    #app .ban .crestw {
+        flex-shrink: 0;
+    }
+
+    #app .ban .bt {
+        min-width: 0;
+    }
+
+    #app .ban {
+        gap: 20px;
+        border-radius: 20px;
+    }
+
+    /* Schede rating */
+
+    #app .tiles {
+        gap: var(--overview-gap);
+    }
+
+    #app .tiles .tile {
+        min-height: var(--overview-tile-h);
+        padding: 14px 10px;
+    }
+
+    #app .tiles .tile .n {
+        font-size: var(--overview-rating);
+    }
+
+    #app .tiles .tile small {
+        font-size: 13px;
+    }
+
+    #app .tiles .tile em {
+        font-size: 13px;
+    }
+
+    /* Grafico circolare */
+
+    #app .dn .donut,
+    #app .dn .dc {
+        width: var(--overview-donut);
+        height: var(--overview-donut);
+    }
+
+    #app .dn .dc b {
+        font-size: 32px;
+    }
+
+    #app .dn {
+        gap: 24px;
+    }
+
+    /* Influenza, oro e Wanderers */
+
+    #app .hl {
+        gap: var(--overview-gap);
+    }
+
+    #app .hlc {
+        padding: 16px;
+    }
+
+    #app .hlc h4 {
+        font-size: 15px;
+    }
+
+    #app .hlc .stp2 .btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 1100px;
+        --overview-crest-w: 154px;
+        --overview-crest-h: 176px;
+        --overview-rating: 42px;
+        --overview-tile-h: 140px;
+        --overview-donut: 180px;
+        --overview-gap: 18px;
+    }
+
+    #app .dn .dc b {
+        font-size: 38px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 1320px;
+        --overview-crest-w: 182px;
+        --overview-crest-h: 208px;
+        --overview-rating: 48px;
+        --overview-tile-h: 160px;
+        --overview-donut: 210px;
+        --overview-gap: 22px;
+    }
+
+    #app .dn .dc b {
+        font-size: 44px;
+    }
+
+    #app .hlc {
+        padding: 20px;
+    }
+}
