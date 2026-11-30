@@ -2,27 +2,7 @@
 try{
 /*ANIM v49*/
 (function(){
-var css=document.createElement('style');css.id='anim49css';
-css.textContent=
-'@keyframes a48card{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}'+
-'#app.anim-in .grid>*{animation:a48card .55s ease-out both}'+
-'#app.anim-in .grid>*:nth-child(2){animation-delay:55ms}#app.anim-in .grid>*:nth-child(3){animation-delay:110ms}#app.anim-in .grid>*:nth-child(4){animation-delay:165ms}#app.anim-in .grid>*:nth-child(5){animation-delay:220ms}#app.anim-in .grid>*:nth-child(6){animation-delay:275ms}#app.anim-in .grid>*:nth-child(7){animation-delay:330ms}#app.anim-in .grid>*:nth-child(8){animation-delay:385ms}#app.anim-in .grid>*:nth-child(9){animation-delay:440ms}#app.anim-in .grid>*:nth-child(10){animation-delay:495ms}#app.anim-in .grid>*:nth-child(11){animation-delay:550ms}#app.anim-in .grid>*:nth-child(n+12){animation-delay:600ms}'+
-'@keyframes a48mdl{from{opacity:0}to{opacity:1}}@keyframes a48mb{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:none}}'+
-'.mdl{animation:a48mdl .32s ease-out both}.mdl .mb{animation:a48mb .42s cubic-bezier(.2,.9,.3,1.15) both}'+
-'@keyframes a48toast{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}.toast{animation:a48toast .5s ease-out both}'+
-'@keyframes a48shine{from{background-position:-150% 0}to{background-position:250% 0}}'+
-'.btn.pri,#endb.bigstart,.arow36 button.nb36,.arow36 button.mb36{position:relative;overflow:hidden}'+
-'.btn.pri::after,#endb.bigstart::after,.arow36 button.nb36::after,.arow36 button.mb36::after{content:\'\';position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 32%,rgba(255,255,255,.32) 50%,transparent 68%);background-size:220% 100%;animation:a48shine 6s linear infinite}'+
-'.btn:active{transform:scale(.96)}'+
-'@keyframes a48pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 45%,transparent)}50%{box-shadow:0 0 18px 4px color-mix(in srgb,var(--ac) 55%,transparent)}}'+
-'.tm2.on{animation:a48pulse 3s ease-in-out infinite}.tm2 svg circle{transition:stroke-dashoffset .4s linear}'+
-'@keyframes a48breathe{0%,100%{box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 25%,transparent)}50%{box-shadow:0 6px 26px color-mix(in srgb,var(--ac) 60%,transparent)}}'+
-'#endb.bigstart:not(.running){animation:a48breathe 4s ease-in-out infinite}'+
-'@keyframes a48xfade{from{opacity:.25;filter:saturate(.5)}to{opacity:1;filter:none}}body.xfade header,body.xfade #app{animation:a48xfade .8s ease both}'+
-'@keyframes a48xp{from{transform:scaleX(0)}to{transform:scaleX(1)}}.xpb i{transition:width .9s cubic-bezier(.3,.8,.3,1);transform-origin:left center}#app.xp-anim .xpb i{animation:a48xp 1s cubic-bezier(.3,.8,.3,1) both}'+
-'@keyframes a48shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}.shake48{animation:a48shake .7s ease both}'+
-'@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: anim49css */
 var lastTab=null,lastBC=null,lastXP=null,lastBVC=null;
 function animateIn(app){app.classList.remove('anim-in');void app.offsetWidth;app.classList.add('anim-in');clearTimeout(window.__a48t);window.__a48t=setTimeout(function(){app.classList.remove('anim-in')},1400)}
 function xpSig(){try{return S.h.concat(S.t).map(function(u){return u.xp||0}).join(',')}catch(e){return ''}}
@@ -57,21 +37,7 @@ if(typeof infoBox==='function'){var _ib=window.infoBox;window.infoBox=function()
 try{
 /*FACTION-ANIM v52*/
 (function(){
-var css=document.createElement('style');css.id='anim52css';
-css.textContent=
-'@keyframes f52spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'+
-'@keyframes f52teng{from{transform:translateX(-8%)}to{transform:translateX(8%)}}'+
-'@keyframes f52lava{0%,100%{opacity:.3}50%{opacity:.9}}'+
-'@keyframes f52banglow{0%,100%{box-shadow:0 0 0 0 rgba(217,163,30,0)}50%{box-shadow:0 0 30px 5px rgba(217,163,30,.4)}}'+
-'.f52spin{animation:f52spin 16s linear infinite;transform-origin:50% 50%}'+
-'.f52teng{animation:f52teng 3.5s ease-in-out infinite alternate}'+
-'.f52beat{transform-origin:50% 50%}'+
-'.f52glow{border-radius:16px}'+
-'body[data-th="mordor"] .f52ban{position:relative;overflow:hidden}'+
-'body[data-th="mordor"] .f52ban::after{content:\'\';position:absolute;inset:0;pointer-events:none;background:linear-gradient(200deg,transparent 35%,rgba(255,110,30,.45) 50%,transparent 65%),linear-gradient(160deg,transparent 50%,rgba(255,60,20,.35) 65%,transparent 80%);animation:f52lava 2.8s ease-in-out infinite}'+
-'body[data-th="base"] .f52ban{animation:f52banglow 5s ease-in-out infinite}'+
-'@media (prefers-reduced-motion:reduce){.f52spin,.f52teng,.f52beat,.f52glow,.f52ban,.f52ban::after{animation:none!important}}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: anim52css */
 function clearTags(){
 var els=document.querySelectorAll('.f52spin,.f52beat,.f52glow,.f52ban,.f52teng');
 for(var i=0;i<els.length;i++){els[i].classList.remove('f52spin','f52beat','f52glow','f52ban','f52teng')}
@@ -100,18 +66,7 @@ tag();
 try{
 /*FACTION-ANIM v53*/
 (function(){
-var css=document.createElement('style');css.id='anim53css';
-css.textContent=
-'@keyframes f53spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}'+
-'@keyframes f53teng{from{transform:translateX(-3%)}to{transform:translateX(3%)}}'+
-'@keyframes f53pulse{0%,100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(217,163,30,0))}50%{transform:scale(1.06);filter:drop-shadow(0 0 14px rgba(217,163,30,.55))}}'+
-'.f53ring{animation:f53spin 24s linear infinite;transform-origin:50% 50%}'+
-'.f52teng,.f53teng{animation:f53teng 10s ease-in-out infinite alternate}'+
-'.f53pulse{animation:f53pulse 3s ease-in-out infinite;transform-origin:50% 50%}'+
-'body[data-th="base"]::before{animation:f53spin 40s linear infinite}'+
-'#f53bg{animation:f53spin 40s linear infinite}'+
-'@media (prefers-reduced-motion:reduce){.f53ring,.f53pulse,.f52teng,.f53teng,body[data-th="base"]::before,#f53bg{animation:none!important}}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: anim53css */
 function clear53(){
 var els=document.querySelectorAll('.f53ring,.f53pulse,.f52spin');
 for(var i=0;i<els.length;i++){els[i].classList.remove('f53ring','f53pulse','f52spin')}
@@ -170,9 +125,7 @@ tag53();
 try{
 /*RING-FORENSIC v59*/
 (function(){
-var css=document.createElement('style');css.id='anim59css';
-css.textContent='@keyframes f59spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}@keyframes f59osc{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}@keyframes f59glow{0%,100%{filter:drop-shadow(0 0 0 rgba(217,163,30,0))}50%{filter:drop-shadow(0 0 12px rgba(217,163,30,.6))}}.f59spin{animation:f59spin 24s linear infinite;transform-origin:50% 50%}.f59spinbg{animation:f59spin 40s linear infinite;transform-origin:50% 50%}.f59osc{animation:f59osc 5s ease-in-out infinite alternate;transform-origin:50% 50%}.f59glow{animation:f59glow 3s ease-in-out infinite}#f59host::before,#f59host::after{animation:f59spin 40s linear infinite;transform-origin:50% 50%}@media (prefers-reduced-motion:reduce){.f59spin,.f59spinbg,.f59osc,.f59glow,#f59host::before,#f59host::after{animation:none!important}}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: anim59css */
 var EXCL='nav,button,label,.tm2,.mn,.mdl,.stp2,.hlc,.card,.cmpc,.brow,.vtog';
 function hasRing(s){return /url\(\s*(["']?)(data:image\/svg|blob:)/.test(s||'')}
 function urlOf(s){var m=(s||'').match(/url\(\s*(["']?)([^)"']+)\1\s*\)/);return m?m[2]:''}
@@ -284,9 +237,7 @@ sync();
 try{
 /*MENU-INITIAL v78*/
 (function(){
-var css=document.createElement('style');css.id='anim78css';
-css.textContent='.hid78{display:none!important}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: anim78css */
 function norm(s){return String(s==null?'':s).replace(/\s+/g,' ').trim()}
 var P={'Gestione BC':1,'Battaglia':1};
 function cntP(node){var s=norm(node.textContent),c=0;for(var k in P){if(s.indexOf(k)>=0)c++}return c}
@@ -343,10 +294,6 @@ sync();
 try{
 /*MORDOR-SELECTIVE-OFF v81*/
 (function(){
-var css=document.createElement('style');css.id='mordor81css';
-css.textContent=
-'body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] #crest svg,body[data-th="mordor"] .cr svg,.f52beat,.f52glow{animation:none!important}'+
-'body[data-th="mordor"] .ban::after,body[data-th="mordor"] .f52ban::after,body[data-th="mordor"] .f51ban::after{background:none!important;box-shadow:none!important;animation:none!important}';
-document.head.appendChild(css);
+/* CSS extracted to css/effects.css: mordor81css */
 })();
 }catch(e){console.error('[MORDOR-SELECTIVE-OFF v81]',e)}
