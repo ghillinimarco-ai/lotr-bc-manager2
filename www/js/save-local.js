@@ -3,9 +3,98 @@ try{
 /*SAVE-LOCAL v43*/
 (function(){
 var memHandle=null;
-function idbOpen(){return new Promise(function(res){try{var r=indexedDB.open('roster-fs',1);r.onupgradeneeded=function(){r.result.createObjectStore('h')};r.onsuccess=function(){res(r.result)};r.onerror=function(){res(null)}}catch(e){res(null)}})}
-function idbGet(){return idbOpen().then(function(db){if(!db)return null;return new Promise(function(res){try{var q=db.transaction('h','readonly').objectStore('h').get('dir');q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}})})}
-function idbSet(h){idbOpen().then(function(db){if(!db)return;try{db.transaction('h','readwrite').objectStore('h').put(h,'dir')}catch(e){}})}
+/* INDEXEDDB RESOURCE MANAGEMENT */
+
+function idbOpen(){
+    return new Promise(function(res){
+        try{
+            var r=indexedDB.open('roster-fs',1);
+
+            r.onupgradeneeded=function(){
+                if(!r.result.objectStoreNames.contains('h')){
+                    r.result.createObjectStore('h');
+                }
+            };
+
+            r.onsuccess=function(){
+                var db=r.result;
+
+                db.onversionchange=function(){
+                    db.close();
+                };
+
+                res(db);
+            };
+
+            r.onerror=function(){
+                res(null);
+            };
+
+        }catch(e){
+            res(null);
+        }
+    });
+}
+
+function idbGet(){
+    return idbOpen().then(function(db){
+        if(!db)return null;
+
+        return new Promise(function(res){
+            try{
+                var result=null;
+                var tx=db.transaction('h','readonly');
+                var q=tx.objectStore('h').get('dir');
+
+                q.onsuccess=function(){
+                    result=q.result||null;
+                };
+
+                tx.oncomplete=function(){
+                    db.close();
+                    res(result);
+                };
+
+                tx.onabort=function(){
+                    db.close();
+                    res(null);
+                };
+
+            }catch(e){
+                db.close();
+                res(null);
+            }
+        });
+    });
+}
+
+function idbSet(h){
+    return idbOpen().then(function(db){
+        if(!db)return false;
+
+        return new Promise(function(res){
+            try{
+                var tx=db.transaction('h','readwrite');
+
+                tx.oncomplete=function(){
+                    db.close();
+                    res(true);
+                };
+
+                tx.onabort=function(){
+                    db.close();
+                    res(false);
+                };
+
+                tx.objectStore('h').put(h,'dir');
+
+            }catch(e){
+                db.close();
+                res(false);
+            }
+        });
+    });
+}
 function perm(h){return h.queryPermission({mode:'readwrite'}).then(function(p){if(p==='granted')return true;return h.requestPermission({mode:'readwrite'}).then(function(q){return q==='granted'})}).catch(function(){return false})}
 function ensureDir(force){
 if(!force&&memHandle)return perm(memHandle).then(function(ok){if(ok)return memHandle;memHandle=null;return ensureDir(true)});
