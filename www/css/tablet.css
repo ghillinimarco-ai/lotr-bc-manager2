@@ -728,3 +728,27 @@
         padding: 20px;
     }
 }
+/* Step 8 - Universal tutorial positioning: append to tablet.css. */
+/* Keep the scene within the screen even on narrow phones. */
+@media (max-width: 399px) {
+    :root { --tut-phone-mascot-w: 100px; }
+    .tut-scene .tut-mascot { width: var(--tut-phone-mascot-w); height: 129px; }
+}
+@media (max-width: 349px) {
+    :root { --tut-phone-mascot-w: 80px; }
+    .tut-scene .tut-mascot { height: 103px; }
+}
+@media (max-width: 767px) {
+    .tut-scene .tut-balloon { min-width: 0; overflow-wrap: anywhere; }
+    .tut-scene .tut-foot { flex-wrap: wrap; }
+    .tut-ov .tut-balloon { max-width: calc(100vw - var(--tut-phone-mascot-w, 140px) - 48px); }
+}
+/* Preserve buttons and permit scrolling long text in short viewports. */
+.tut-scene .tut-balloon {
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+}
+.tut-ov .tut-balloon { max-height: calc(100vh - 40px); }
+.tut-scene .tut-h, .tut-scene .tut-foot { flex: none; }
+.tut-scene .tut-b { min-height: 0; overflow-y: auto; }
