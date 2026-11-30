@@ -234,3 +234,186 @@
         --roster-xp: 34px;
     }
 }
+/* ==================================================
+   Step 4 - Tablet Battle Optimization
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 200px;
+        --battle-time: 33px;
+        --battle-play: 70px;
+        --battle-width: 350px;
+        --battle-compact: 280px;
+        --battle-photo: 200px;
+        --battle-thumb: 72px;
+        --battle-control: 32px;
+        --battle-gap: 14px;
+    }
+
+    /* Cronometro */
+
+    #app .tm2 {
+        gap: 24px;
+        padding: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    #app .tm2 .ringw {
+        width: var(--battle-ring);
+    }
+
+    #app .tm2 .tc .tv {
+        font-size: var(--battle-time);
+    }
+
+    #app .tm2 .tc small {
+        font-size: 13px;
+    }
+
+    #app .tm2 .tr {
+        max-width: 260px;
+    }
+
+    #app .tm2 .pl {
+        font-size: 16px;
+        padding: 10px 8px;
+    }
+
+    #app .tm2 .rb.go {
+        width: var(--battle-play);
+        height: var(--battle-play);
+    }
+
+    #app .tm2 .rb:not(.go) {
+        width: 52px;
+        height: 52px;
+    }
+
+    /* Selettore visualizzazione */
+
+    #app .vtog .btn {
+        max-width: 280px;
+        padding: 10px 14px;
+        font-size: 15px;
+        min-height: 44px;
+    }
+
+    /* Griglie Battaglia */
+
+    main#app:has(.tm2) > .grid:not(.cmpg) {
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--battle-width), 1fr));
+        gap: var(--battle-gap);
+    }
+
+    main#app:has(.tm2) > .grid.cmpg {
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--battle-compact), 1fr));
+        gap: var(--battle-gap);
+    }
+
+    /* Schede complete */
+
+    main#app:has(.tm2) .grid .card:not(.cmpc) {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    main#app:has(.tm2) .grid .bph:not(.ph0) {
+        height: var(--battle-photo);
+    }
+
+    main#app:has(.tm2) .grid .card h3 {
+        font-size: 16px;
+    }
+
+    main#app:has(.tm2) .grid .st.bst .tt {
+        font-size: 24px;
+    }
+
+    /* Schede compatte */
+
+    main#app:has(.tm2) .cmpc {
+        grid-template-columns:
+            var(--battle-thumb) minmax(0, 1fr);
+        padding: 12px;
+        gap: 8px 10px;
+    }
+
+    main#app:has(.tm2) .cmpc .cph {
+        width: var(--battle-thumb);
+        height: var(--battle-thumb);
+    }
+
+    main#app:has(.tm2) .cmpc .cinfo b {
+        font-size: 16px;
+    }
+
+    main#app:has(.tm2) .cmpc .cinfo small {
+        font-size: 12px;
+    }
+
+    main#app:has(.tm2) .cmpc .cmw {
+        gap: 7px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc .btn {
+        width: var(--battle-control);
+        height: var(--battle-control);
+        font-size: 18px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc b {
+        font-size: 12px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc em {
+        font-size: 21px;
+    }
+
+    /* Contatori schede complete */
+
+    main#app:has(.tm2) .grid .cv .btn {
+        min-width: 32px;
+        min-height: 36px;
+    }
+
+    /* Titoli delle sezioni */
+
+    main#app:has(.tm2) .sec {
+        font-size: 18px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 224px;
+        --battle-time: 37px;
+        --battle-play: 76px;
+        --battle-width: 380px;
+        --battle-compact: 300px;
+        --battle-photo: 230px;
+        --battle-thumb: 84px;
+        --battle-control: 36px;
+        --battle-gap: 16px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 250px;
+        --battle-time: 42px;
+        --battle-play: 84px;
+        --battle-width: 400px;
+        --battle-compact: 320px;
+        --battle-photo: 260px;
+        --battle-thumb: 96px;
+        --battle-control: 40px;
+        --battle-gap: 20px;
+    }
+}
