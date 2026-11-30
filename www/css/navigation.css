@@ -1,0 +1,25 @@
+/* ==================================================
+   NAVIGATION CSS
+   Estratto da AROW-FIX v37
+   ================================================== */
+
+.arow36 {
+    overflow: visible;
+}
+
+.mn36,
+.arow36 .mn {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 95;
+    min-width: 230px;
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+}
+
+.arow36 button {
+    position: relative;
+    z-index: 2;
+}
