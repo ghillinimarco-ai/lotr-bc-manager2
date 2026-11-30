@@ -56,7 +56,25 @@ document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.close
  if(e.target.id==='mbtn'){mo=!mo;render();return}
  if(mo&&!(e.target.closest&&e.target.closest('.mn'))){mo=false;render()}
  if(e.target.id==='bres'){S.h.concat(S.t).forEach(u=>{delete u.bt;u.kl=0;u.bx=[]});Object.values(S.ex||{}).forEach(x=>delete x.bt);render();return}
- const bt=e.target.closest&&e.target.closest('[data-bt]');if(bt){const[k,i,j,d]=bt.dataset.bt.split('.');let u;if(k==='x'){const ex=exFind(i);if(!ex)return;u=exs(i);u.model=ex.model;u.mfw=ex.mfw}else u=(k==='h'?S.h:S.t)[+i];u.bt=u.bt||[null,null,null,null];u.bt[+j]=Math.max(0,Math.min(mx(u,k,+j),cur(u,k,+j)+(+d)));const y=scrollY;render();scrollTo(0,y);return}
+ const bt=e.target.closest&&e.target.closest('[data-bt]');if(bt){
+  const[k,i,j,d]=bt.dataset.bt.split('.');let u;
+  if(k==='x'){const ex=exFind(i);if(!ex)return;u=exs(i);u.model=ex.model;u.mfw=ex.mfw}else u=(k==='h'?S.h:S.t)[+i];
+  if(!u)return;
+  u.bt=u.bt||[null,null,null,null];
+  const previous=cur(u,k,+j),maximum=mx(u,k,+j);
+  u.bt[+j]=Math.max(0,Math.min(maximum,previous+(+d)));
+  // MWF only: keep the full render for wounds, tutorial and unexpected markup.
+  if(tab==='bat'&&!window.__tutOpen&&!mo&&(k==='h'||k==='x')&&/^[012]$/.test(j)&&Number.isFinite(maximum)&&Number.isFinite(previous)&&Number.isFinite(u.bt[+j])){
+   const app=document.getElementById('app'),counter=bt.closest('.cv,.cc');
+   const value=counter&&counter.querySelector('em');
+   if(app&&app.contains(bt)&&value&&value.textContent===String(previous)){
+    const next=String(cur(u,k,+j));
+    if(value.textContent!==next)value.textContent=next;
+    save();return;
+   }
+  }
+  const y=scrollY;render();scrollTo(0,y);return
+ }
  if(e.target.id==='cr'){delete S.c1;delete S.c2;delete S.cAuto;raceTheme(S);render();return}
  const z=e.target.closest&&e.target.closest('[data-zoom]');if(z){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000d;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';o.innerHTML=`<img src="${z.src}" style="max-width:100%;max-height:100%;border-radius:8px">`;o.onclick=()=>o.remove();document.body.appendChild(o);return}
  const ac=e.target.closest('[data-act]');
