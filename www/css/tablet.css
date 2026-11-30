@@ -544,3 +544,53 @@
         padding: 26px;
     }
 }
+/* ==================================================
+   Step 6 - Tablet Tutorial
+   Geometry is read by tutorial.js. Short viewports retain base dimensions.
+   ================================================== */
+@media (min-width: 768px) and (min-height: 480px) {
+    :root {
+        --tut-tablet-mascot-w: 160px;
+        --tut-tablet-mascot-h: 206px;
+        --tut-tablet-balloon-w: 440px;
+        --tut-tablet-text: 16px;
+        --tut-tablet-title: 20px;
+        --tut-tablet-button: 15px;
+    }
+    .tut-scene .tut-mascot {
+        width: var(--tut-tablet-mascot-w);
+        height: var(--tut-tablet-mascot-h);
+    }
+    .tut-scene .tut-balloon {
+        max-width: var(--tut-tablet-balloon-w);
+    }
+    .tut-ov .tut-balloon {
+        width: min(var(--tut-tablet-balloon-w), calc(100vw - var(--tut-tablet-mascot-w) - 48px));
+    }
+    .tut-scene .tut-b { font-size: var(--tut-tablet-text); }
+    .tut-scene .tut-h { font-size: var(--tut-tablet-title); }
+    .tut-scene .tut-btn {
+        font-size: var(--tut-tablet-button);
+        min-height: 44px;
+    }
+}
+@media (min-width: 1024px) and (min-height: 560px) {
+    :root {
+        --tut-tablet-mascot-w: 180px;
+        --tut-tablet-mascot-h: 231px;
+        --tut-tablet-balloon-w: 500px;
+        --tut-tablet-text: 18px;
+        --tut-tablet-title: 22px;
+        --tut-tablet-button: 16px;
+    }
+}
+@media (min-width: 1440px) and (min-height: 640px) {
+    :root {
+        --tut-tablet-mascot-w: 200px;
+        --tut-tablet-mascot-h: 257px;
+        --tut-tablet-balloon-w: 560px;
+        --tut-tablet-text: 19px;
+        --tut-tablet-title: 24px;
+        --tut-tablet-button: 17px;
+    }
+}
