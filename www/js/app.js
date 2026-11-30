@@ -63,8 +63,18 @@ document.addEventListener('click',e=>{const lvb=e.target.closest&&e.target.close
   u.bt=u.bt||[null,null,null,null];
   const previous=cur(u,k,+j),maximum=mx(u,k,+j);
   u.bt[+j]=Math.max(0,Math.min(maximum,previous+(+d)));
-  // MWF only: keep the full render for wounds, tutorial and unexpected markup.
-  if(tab==='bat'&&!window.__tutOpen&&!mo&&(k==='h'||k==='x')&&/^[012]$/.test(j)&&Number.isFinite(maximum)&&Number.isFinite(previous)&&Number.isFinite(u.bt[+j])){
+// Selective update for MWF and wounds without death-state transitions.
+const mwfCounter=(k==='h'||k==='x')&&/^[012]$/.test(j);
+
+const woundCounter=(k==='h'||k==='t'||k==='x')&&j==='3'&&
+    ((previous>0&&u.bt[+j]>0)||
+     (previous===0&&u.bt[+j]===0));
+
+if(tab==='bat'&&!window.__tutOpen&&!mo&&
+   (mwfCounter||woundCounter)&&
+   Number.isFinite(maximum)&&
+   Number.isFinite(previous)&&
+   Number.isFinite(u.bt[+j])){
    const app=document.getElementById('app'),counter=bt.closest('.cv,.cc');
    const value=counter&&counter.querySelector('em');
    if(app&&app.contains(bt)&&value&&value.textContent===String(previous)){
