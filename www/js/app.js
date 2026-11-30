@@ -219,6 +219,8 @@ if(xb){
 
     u.xp=next;
 
+    if(updateRosterXP(xb,k,i,u,previous))return;
+
     const y=scrollY;
     render();
     scrollTo(0,y);
