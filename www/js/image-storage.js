@@ -866,3 +866,68 @@ window.BCImageMigration=Object.freeze({
     }
 
 })();
+/* ==========================================================
+   NEW IMAGE STORAGE
+   Phase 9 - Step 10C.3
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    async function store(source){
+
+        try{
+
+            const migration=BCImageMigration;
+
+            const blob=migration.decodeImage(source);
+            const id=await migration.imageId(blob);
+
+            const existing=await BCImageStorage.get(id);
+
+            if(existing!==undefined){
+
+                if(!await migration.equalImages(blob,existing)){
+
+                    throw new Error(
+                        'Immagine archiviata non corrispondente'
+                    );
+                }
+
+            }else{
+
+                await BCImageStorage.put(id,blob);
+
+                const saved=await BCImageStorage.get(id);
+
+                if(!await migration.equalImages(blob,saved)){
+
+                    throw new Error(
+                        'Verifica salvataggio fallita'
+                    );
+                }
+            }
+
+            return {
+                ok:true,
+                id:id,
+                size:blob.size
+            };
+
+        }catch(err){
+
+            console.warn('[NEW-IMAGE-STORAGE]',err);
+
+            return {
+                ok:false,
+                error:String(err&&err.message||err)
+            };
+        }
+    }
+
+    window.BCNewImages=Object.freeze({
+        store:store
+    });
+
+})();
