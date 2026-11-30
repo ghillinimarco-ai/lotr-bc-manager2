@@ -490,6 +490,7 @@ window.BCImageMigration=Object.freeze({
         });
     }
 });
+})();
 
 /* ==========================================================
    IMAGE URL CACHE
