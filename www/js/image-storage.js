@@ -1042,3 +1042,255 @@ async function refresh(){
     });
 
 })();
+/* ==========================================================
+   COMPACT DATABASE ENGINE
+   Phase 9 - Step 10E.1
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    function clone(value){
+
+        return JSON.parse(JSON.stringify(value));
+    }
+
+    // Locate all user image fields.
+    function imageFields(database){
+
+        const fields=[];
+
+        function add(owner,key){
+
+            if(owner&&
+               typeof owner[key]==='string'&&
+               owner[key]){
+
+                fields.push({
+                    owner:owner,
+                    key:key
+                });
+            }
+        }
+
+        database.list.forEach(function(a){
+
+            const d=a.data;
+
+            if(!d)return;
+
+            add(d,'logo');
+            add(d,'bg');
+
+            (d.h||[]).forEach(function(h){
+                add(h,'img');
+            });
+
+            (d.t||[]).forEach(function(t){
+                add(t,'img');
+            });
+
+            Object.values(d.ex||{}).forEach(function(x){
+                add(x,'img');
+            });
+        });
+
+        return fields;
+    }
+
+    function isReference(value){
+
+        return /^img:image\/[a-z0-9.+-]+:[a-f0-9]{64}$/
+            .test(value);
+    }
+
+    // Build a compact copy without modifying the live database.
+    async function compact(database){
+
+        const output=clone(database);
+        const fields=imageFields(output);
+
+        const known=new Map();
+
+        for(const field of fields){
+
+            const source=field.owner[field.key];
+
+            if(isReference(source))continue;
+
+            if(!/^data:image\/[a-z0-9.+-]+;base64,/i
+                .test(source)){
+
+                throw new Error(
+                    'Formato immagine non supportato'
+                );
+            }
+
+            let id=known.get(source);
+
+            if(!id){
+
+                const result=await BCNewImages.store(source);
+
+                if(!result.ok){
+
+                    throw new Error(
+                        result.error||
+                        'Archiviazione immagine fallita'
+                    );
+                }
+
+                id=result.id;
+
+                known.set(source,id);
+            }
+
+            field.owner[field.key]=id;
+        }
+
+        return output;
+    }
+
+    // Convert an archived Blob back to a portable data URL.
+    function toDataURL(blob){
+
+        return new Promise(function(resolve,reject){
+
+            const reader=new FileReader();
+
+            reader.onload=function(){
+                resolve(String(reader.result));
+            };
+
+            reader.onerror=function(){
+                reject(reader.error);
+            };
+
+            reader.onabort=function(){
+                reject(new Error('Lettura annullata'));
+            };
+
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    // Restore every referenced image.
+    async function hydrate(database){
+
+        const output=clone(database);
+        const fields=imageFields(output);
+
+        const known=new Map();
+
+        for(const field of fields){
+
+            const id=field.owner[field.key];
+
+            if(!isReference(id))continue;
+
+            let source=known.get(id);
+
+            if(!source){
+
+                const blob=await BCImageStorage.get(id);
+
+                if(!(blob instanceof Blob)){
+
+                    throw new Error(
+                        'Immagine mancante: '+id
+                    );
+                }
+
+                const actualId=
+                    await BCImageMigration.imageId(blob);
+
+                if(actualId!==id){
+
+                    throw new Error(
+                        'Integrità immagine non valida: '+id
+                    );
+                }
+
+                source=await toDataURL(blob);
+
+                known.set(id,source);
+            }
+
+            field.owner[field.key]=source;
+        }
+
+        return output;
+    }
+
+    // Verify a complete round trip without replacing localStorage.
+    async function selfTest(){
+
+        const original=JSON.stringify(DB);
+        const snapshot=JSON.parse(original);
+
+        const fields=imageFields(snapshot);
+
+        const packed=await compact(snapshot);
+
+        const compactText=JSON.stringify(packed);
+
+        const restored=await hydrate(packed);
+
+        const restoredText=JSON.stringify(restored);
+
+        const identical=original===restoredText;
+
+        const unchanged=
+            JSON.stringify(DB)===original;
+
+        const references=imageFields(packed)
+            .filter(function(field){
+
+                return isReference(
+                    field.owner[field.key]
+                );
+            });
+
+        return {
+
+            ok:identical&&unchanged,
+
+            armies:snapshot.list.length,
+
+            images:fields.length,
+
+            references:references.length,
+
+            uniqueImages:new Set(
+                references.map(function(field){
+                    return field.owner[field.key];
+                })
+            ).size,
+
+            originalChars:original.length,
+
+            compactChars:compactText.length,
+
+            reductionPercent:Math.round(
+                (1-compactText.length/original.length)*100
+            ),
+
+            restoredIdentically:identical,
+
+            databaseUnchanged:unchanged
+        };
+    }
+
+    window.BCCompactDB=Object.freeze({
+
+        compact:compact,
+
+        hydrate:hydrate,
+
+        isReference:isReference,
+
+        selfTest:selfTest
+    });
+
+})();
