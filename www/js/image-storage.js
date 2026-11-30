@@ -585,6 +585,47 @@ window.BCImageMigration=Object.freeze({
         cache.clear();
         pending.clear();
     }
+/* SELECTIVE IMAGE CACHE CLEANUP */
+
+function prune(){
+
+    if(pending.size)return 0;
+
+    const used=new Set();
+
+    document.querySelectorAll('img').forEach(
+        function(img){
+
+            const src=img.getAttribute('src');
+
+            if(src&&src.startsWith('blob:')){
+                used.add(src);
+            }
+        }
+    );
+
+    const layer=document.getElementById('bgl');
+
+    const background=layer?
+        layer.style.backgroundImage:'';
+
+    let released=0;
+
+    for(const [id,url] of cache){
+
+        if(used.has(url))continue;
+
+        if(background.includes(url))continue;
+
+        URL.revokeObjectURL(url);
+
+        cache.delete(id);
+
+        released++;
+    }
+
+    return released;
+}
 
     // Diagnostic information.
     function stats(){
@@ -596,11 +637,12 @@ window.BCImageMigration=Object.freeze({
     }
 
     window.BCImageURLs=Object.freeze({
-        acquire:acquire,
-        peek:peek,
-        clear:clear,
-        stats:stats
-    });
+    acquire:acquire,
+    peek:peek,
+    clear:clear,
+    prune:prune,
+    stats:stats
+});
 
     window.addEventListener('pagehide',function(e){
 
