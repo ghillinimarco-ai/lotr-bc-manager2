@@ -610,3 +610,259 @@ window.BCImageMigration=Object.freeze({
     });
 
 })();
+/* ==========================================================
+   IMAGE DISPLAY MANAGER
+   Phase 9 - Step 10C.2
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    const pending=new WeakSet();
+    const verified=new Set();
+
+    let enabled=true;
+    let scheduled=false;
+    let active=false;
+
+    const counters={
+        loaded:0,
+        fallback:0
+    };
+
+    function isImage(source){
+
+        return typeof source==='string'&&
+            /^data:image\/[a-z0-9.+-]+;base64,/i
+                .test(source);
+    }
+
+    async function resolve(source){
+
+        if(!isImage(source))return null;
+
+        try{
+
+            const migration=BCImageMigration;
+            const blob=migration.decodeImage(source);
+            const id=await migration.imageId(blob);
+
+            if(!verified.has(id)){
+
+                const saved=await BCImageStorage.get(id);
+
+                if(!await migration.equalImages(blob,saved)){
+                    return null;
+                }
+
+                verified.add(id);
+            }
+
+            return await BCImageURLs.acquire(id);
+
+        }catch(err){
+
+            return null;
+        }
+    }
+
+    async function updateImage(img){
+
+        if(!enabled||pending.has(img))return;
+
+        const original=img.getAttribute('src');
+
+        if(!isImage(original))return;
+
+        pending.add(img);
+
+        try{
+
+            const url=await resolve(original);
+
+            if(!enabled||!img.isConnected||
+               img.getAttribute('src')!==original){
+
+                return;
+            }
+
+            if(!url){
+
+                counters.fallback++;
+
+                return;
+            }
+
+            // Preserve the original image on loading errors.
+            const restore=function(){
+
+                if(img.getAttribute('src')===url){
+
+                    img.setAttribute('src',original);
+
+                    counters.fallback++;
+                }
+            };
+
+            img.addEventListener(
+                'error',
+                restore,
+                {once:true}
+            );
+
+            img.addEventListener('load',function(){
+
+                img.removeEventListener(
+                    'error',
+                    restore
+                );
+
+            },{once:true});
+
+            img.setAttribute('src',url);
+
+            counters.loaded++;
+
+        }finally{
+
+            pending.delete(img);
+        }
+    }
+
+    async function refresh(){
+
+        if(!enabled||document.hidden||active)return;
+
+        active=true;
+
+        try{
+
+            const images=document.querySelectorAll(
+                '#app img, #ar .bgp'
+            );
+
+            // Sequential processing to limit temporary memory.
+            for(const img of images){
+
+                if(!enabled||document.hidden)break;
+
+                await updateImage(img);
+            }
+
+        }finally{
+
+            active=false;
+        }
+    }
+
+    function schedule(){
+
+        if(!enabled||scheduled||document.hidden)return;
+
+        scheduled=true;
+
+        setTimeout(function(){
+
+            scheduled=false;
+
+            refresh();
+
+        },0);
+    }
+
+    function boot(){
+
+        const app=document.getElementById('app');
+        const ar=document.getElementById('ar');
+
+        const observer=new MutationObserver(function(records){
+
+            for(const record of records){
+
+                for(const node of record.addedNodes){
+
+                    if(node.nodeType===1){
+
+                        schedule();
+                        return;
+                    }
+                }
+            }
+        });
+
+        if(app){
+
+            observer.observe(app,{
+                childList:true,
+                subtree:true
+            });
+        }
+
+        if(ar){
+
+            observer.observe(ar,{
+                childList:true,
+                subtree:true
+            });
+        }
+
+        document.addEventListener(
+            'visibilitychange',
+            function(){
+
+                if(!document.hidden)schedule();
+            }
+        );
+
+        schedule();
+    }
+
+    window.BCImageDisplay=Object.freeze({
+
+        refresh:refresh,
+
+        stats:function(){
+
+            return {
+                enabled:enabled,
+                loaded:counters.loaded,
+                fallback:counters.fallback,
+                verified:verified.size,
+                cache:BCImageURLs.stats()
+            };
+        },
+
+        disable:function(){
+
+            enabled=false;
+
+            if(typeof render==='function'){
+                render();
+            }
+
+            BCImageURLs.clear();
+            verified.clear();
+        },
+
+        enable:function(){
+
+            enabled=true;
+            schedule();
+        }
+    });
+
+    if(document.readyState==='loading'){
+
+        document.addEventListener(
+            'DOMContentLoaded',
+            boot,
+            {once:true}
+        );
+
+    }else{
+
+        boot();
+    }
+
+})();
