@@ -139,7 +139,33 @@ if(kb){
  if(e.target.closest&&e.target.closest('#mbb')){mb=!mb;render();return}
  if(e.target.closest&&e.target.closest('#mcb')){mc=!mc;render();return}
  const inf=e.target.closest&&e.target.closest('[data-inf]');if(inf){S.infl=Math.max(0,(+S.infl||0)+(+inf.dataset.inf));const y=scrollY;render();scrollTo(0,y);return}
- const xb=e.target.closest&&e.target.closest('[data-xp]');if(xb){const[k,i,d]=xb.dataset.xp.split('.'),u=(k==='h'?S.h:S.t)[+i];u.xp=Math.max(0,(parseInt(u.xp)||0)+(+d));const y=scrollY;render();scrollTo(0,y);return}
+const xb=e.target.closest&&e.target.closest('[data-xp]');
+
+if(xb){
+
+    const[k,i,d]=xb.dataset.xp.split('.');
+    const u=(k==='h'?S.h:S.t)[+i];
+
+    if(!u)return;
+
+    const previous=Math.max(0,parseInt(u.xp)||0);
+    const next=Math.max(0,previous+(+d));
+
+    // Skip unnecessary rendering without changing tutorial behavior.
+    if(!window.__tutOpen&&
+       Number.isFinite(next)&&
+       u.xp===next){
+        return;
+    }
+
+    u.xp=next;
+
+    const y=scrollY;
+    render();
+    scrollTo(0,y);
+    return;
+}
+
  if(e.target.id==='tgo'){const m=S.tm=S.tm||{run:false,t0:0,acc:0};if(m.run){m.acc=tmNow();m.run=false}else{m.t0=Date.now();m.run=true}render();return}
  if(e.target.id==='trs'){const o=S.tm||{};S.tm={mode:o.mode,dur:o.dur,run:false,t0:0,acc:0,fired:false};render();return}
  const tm=e.target.closest&&e.target.closest('[data-tm]');if(tm){const[a,b]=tm.dataset.tm.split(':'),o=S.tm||{},dur=o.dur||3600000;
