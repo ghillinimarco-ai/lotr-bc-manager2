@@ -103,22 +103,112 @@ return window.showDirectoryPicker({mode:'readwrite'}).then(function(d){memHandle
 }
 function slug(s){return String(s||'armata').replace(/[\\/:*?"<>|]+/g,'-').trim()||'armata'}
 function fallback(fn,txt){var u=URL.createObjectURL(new Blob([txt],{type:'application/json'}));var a=document.createElement('a');a.href=u;a.download=fn;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
-function exportJSON(force){
-var fn=slug(S.name)+'.json';
-var txt=JSON.stringify(S,null,2);
-if(!window.showDirectoryPicker){fallback(fn,txt);return}
-ensureDir(force).then(function(dir){return dir.getFileHandle(fn,{create:true})}).then(function(fh){return fh.createWritable().then(function(w){return w.write(new Blob([txt],{type:'application/json'})).then(function(){return w.close()})})}).then(function(){try{toast('💾 Salvato in locale: '+fn)}catch(e){}}).catch(function(err){if(err&&err.name==='NotAllowedError'){try{toast('Salvataggio annullato')}catch(e){}}else{fallback(fn,txt)}});
+/* PORTABLE LOCAL BACKUP */
+
+function exportJSON(force,all){
+
+    let backup;
+
+    try{
+
+        backup=buildPortableExport(!!all);
+
+    }catch(err){
+
+        console.error('[LOCAL-BACKUP]',err);
+
+        toast('Backup non riuscito: immagini non disponibili');
+
+        return;
+    }
+
+    var fn=backup.filename;
+    var txt=backup.text;
+
+    if(!window.showDirectoryPicker){
+
+        fallback(fn,txt);
+
+        return;
+    }
+
+    ensureDir(force)
+
+        .then(function(dir){
+
+            return dir.getFileHandle(
+                fn,{create:true}
+            );
+
+        })
+
+        .then(function(fh){
+
+            return fh.createWritable()
+                .then(function(w){
+
+                    return w.write(
+                        new Blob([txt],{
+                            type:'application/json'
+                        })
+                    ).then(function(){
+                        return w.close();
+                    });
+                });
+
+        })
+
+        .then(function(){
+
+            toast('💾 Salvato in locale: '+fn);
+
+        })
+
+        .catch(function(err){
+
+            if(err&&err.name==='NotAllowedError'){
+
+                toast('Salvataggio annullato');
+
+            }else{
+
+                fallback(fn,txt);
+            }
+        });
 }
+
 window.__exportJSON=exportJSON;
+
 document.addEventListener('click',function(e){
-var t=e.target&&e.target.closest?e.target.closest('[data-act="export"]'):null;
-if(!t&&e.target&&e.target.closest){var mb=e.target.closest('.mn button');if(mb&&/esporta/i.test(mb.textContent||''))t=mb}
-if(!t)return;
-e.stopPropagation();e.preventDefault();
-if(typeof mo!=='undefined')mo=false;
-exportJSON(!!e.shiftKey);
-try{render()}catch(err){}
+
+    var t=e.target&&e.target.closest?
+
+        e.target.closest(
+            '[data-act="exp1"],'+
+            '[data-act="expall"],'+
+            '[data-act="export"]'
+        ):null;
+
+    if(!t)return;
+
+    e.stopPropagation();
+    e.preventDefault();
+
+    if(typeof mo!=='undefined'){
+        mo=false;
+    }
+
+    exportJSON(
+        !!e.shiftKey,
+        t.dataset.act==='expall'
+    );
+
+    try{
+        render();
+    }catch(err){}
+
 },true);
+
 })();
 }catch(e){console.error('[SAVE-LOCAL v43]',e)}
 ;
