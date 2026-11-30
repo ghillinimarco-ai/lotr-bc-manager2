@@ -125,7 +125,34 @@ document.addEventListener('visibilitychange',tick);
 ['pointerup','click','touchend'].forEach(function(ev){document.addEventListener(ev,tick,{passive:true});});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',attach);else attach();
 load(Math.floor(Math.random()*NAMES.length));
-setInterval(tick,800);
+/* BACKGROUND MUSIC MAINTENANCE */
+
+var musicTimer=null;
+
+function syncMusicTimer(){
+
+    if(document.hidden){
+
+        if(musicTimer!==null){
+            clearInterval(musicTimer);
+            musicTimer=null;
+        }
+
+        return;
+    }
+
+    if(musicTimer===null){
+        musicTimer=setInterval(tick,800);
+    }
+}
+
+document.addEventListener(
+    'visibilitychange',
+    syncMusicTimer
+);
+
+syncMusicTimer();
+
 })();
 </script>
 </body></html>
