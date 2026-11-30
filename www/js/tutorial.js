@@ -1235,14 +1235,14 @@
       var r=sb.getBoundingClientRect();
       return [{left:r.left-12,top:r.top-12,right:r.right+12,bottom:r.bottom+12}];
     }
-    // Tablet geometry is defined in tablet.css; phones retain the original layout.
-    function tabletTutGeometry(){
+    // Shared positioning: tablet sizes come from CSS, phones use their own defaults.
+    function tutorialGeometry(){
       var cs=getComputedStyle(document.documentElement);
       var w=parseFloat(cs.getPropertyValue('--tut-tablet-mascot-w'));
-      if(!w)return null;
-      return {mw:w, pw:parseFloat(cs.getPropertyValue('--tut-tablet-balloon-w'))||420};
+      var phoneW=parseFloat(cs.getPropertyValue('--tut-phone-mascot-w'));
+      return {mw:w||phoneW||MASCOT_W, pw:w?(parseFloat(cs.getPropertyValue('--tut-tablet-balloon-w'))||420):360};
     }
-    function tabletPopHeight(scene,st,pw){
+    function measurePop(scene,st,pw){
       var key=window.innerWidth+'x'+window.innerHeight+':'+pw;
       if(scene._tutMeasure&&scene._tutMeasure.key===key)return scene._tutMeasure.height;
       var clone=scene.cloneNode(true);
@@ -1262,52 +1262,31 @@
       var W=window.innerWidth,H=window.innerHeight;
       var minL=1e9,minT=1e9,maxR=-1e9,maxB=-1e9;
       for(var k=0;k<rects.length;k++){var q=rects[k];if(q.left<minL)minL=q.left;if(q.top<minT)minT=q.top;if(q.right>maxR)maxR=q.right;if(q.bottom>maxB)maxB=q.bottom;}
-      var geom=scene?tabletTutGeometry():null;
-      var mascotW=geom?geom.mw:MASCOT_W;
-      var pw=Math.min(geom?geom.pw:360, Math.max(220, W-24-mascotW));
-      var total=pw+mascotW;
+      var geom=tutorialGeometry();
+      var pw=Math.min(geom.pw,Math.max(1,W-24-geom.mw));
+      var total=pw+geom.mw;
       var cx=(minL+maxR)/2;
-      var left;
-      if(st.popAlign==='left')left=8;
-      else if(st.popAlign==='right')left=Math.max(8,W-total-8);
-      else left=Math.max(8,Math.min(cx-pw/2,W-total-8));
-      if(left+total>W-8)left=Math.max(8,W-total-8);
-      var popH=interactive?150:140;
-      if(geom){
-        popH=tabletPopHeight(scene,st,pw);
-        var gap=st.gap||12;
-        var candidates=[[left,maxB+gap],[left,minT-popH-gap],
-                        [maxR+gap,(minT+maxB-popH)/2],
-                        [minL-total-gap,(minT+maxB-popH)/2]];
-        var avoid=avoidRects(st)||[], best=null, bestScore=Infinity;
-        function overlap(x,y,r){
-          return Math.max(0,Math.min(x+total,r.right)-Math.max(x,r.left))*
-                 Math.max(0,Math.min(y+popH,r.bottom)-Math.max(y,r.top));
-        }
-        for(var c=0;c<candidates.length;c++){
-          var x=Math.max(8,Math.min(candidates[c][0],W-total-8));
-          var y=Math.max(8,Math.min(candidates[c][1],H-popH-8));
-          var score=0;
-          for(var j=0;j<rects.length;j++)score+=overlap(x,y,rects[j]);
-          for(var j=0;j<avoid.length;j++)score+=10*overlap(x,y,avoid[j]);
-          if(score<bestScore){bestScore=score;best={left:x,top:y,pw:pw};}
-        }
-        return best;
+      var left=st.popAlign==='left'?8:st.popAlign==='right'?W-total-8:cx-pw/2;
+      left=Math.max(8,Math.min(left,W-total-8));
+      var popH=scene?measurePop(scene,st,pw):(interactive?150:140);
+      var gap=st.gap||12;
+      var candidates=[[left,maxB+gap],[left,minT-popH-gap],
+                      [maxR+gap,(minT+maxB-popH)/2],
+                      [minL-total-gap,(minT+maxB-popH)/2]];
+      var avoid=avoidRects(st)||[], best=null, bestScore=Infinity;
+      function overlap(x,y,r){
+        return Math.max(0,Math.min(x+total,r.right)-Math.max(x,r.left))*
+               Math.max(0,Math.min(y+popH,r.bottom)-Math.max(y,r.top));
       }
-      var top=maxB+(st.gap||12);
-      if(top+popH>H){ top=Math.max(8,minT-popH-(st.gap||12)); }
-      var av=avoidRects(st);
-      if(av){
-        for(var a=0;a<av.length;a++){
-          var v=av[a];
-          var ovV=(top<v.bottom+10)&&(top+popH>v.top-10);
-          var ovH=(left<v.right+10)&&(left+pw>v.left-10);
-          if(ovV&&ovH){ top=v.bottom+18; }
-        }
+      for(var c=0;c<candidates.length;c++){
+        var x=Math.max(8,Math.min(candidates[c][0],W-total-8));
+        var y=Math.max(8,Math.min(candidates[c][1],H-popH-8));
+        var score=0;
+        for(var j=0;j<rects.length;j++)score+=overlap(x,y,rects[j]);
+        for(var j=0;j<avoid.length;j++)score+=10*overlap(x,y,avoid[j]);
+        if(score<bestScore){bestScore=score;best={left:x,top:y,pw:pw};}
       }
-      if(top+popH>H)top=Math.max(8,H-popH-8);
-      if(top<8)top=8;
-      return {left:left,top:top,pw:pw};
+      return best;
     }
 
     function positionSpot(tgts,st,typewrite){
