@@ -69,25 +69,77 @@ try{
 /*FACTION-ANIM v52*/
 (function(){
 /* CSS extracted to css/effects.css: anim52css */
-function clearTags(){
-var els=document.querySelectorAll('.f52spin,.f52beat,.f52glow,.f52ban,.f52teng');
-for(var i=0;i<els.length;i++){els[i].classList.remove('f52spin','f52beat','f52glow','f52ban','f52teng')}
-}
+/* GRAPHICS CLASS OPTIMIZATION */
+
 function tag(){
-try{
-var bc=(typeof S!=='undefined'&&S)?(S.bc||''):'';
-var mode=bc==='Mordor'?'mordor':(bc?'other':'base');
-document.body.setAttribute('data-th',mode);
-clearTags();
-var csv=document.querySelector('header svg');
-var ban=document.querySelector('.ban')||document.querySelector('.banner')||document.querySelector('#ban')||document.querySelector('header [class*="ban"]');
-var teng=document.querySelector('[class*="teng"]');
-if(ban)ban.classList.add('f52ban');
-if(teng)teng.classList.add('f52teng');
-if(mode==='base'&&csv)csv.classList.add('f52spin');
-if(mode==='mordor'&&csv){csv.classList.add('f52beat');if(csv.parentElement)csv.parentElement.classList.add('f52glow')}
-}catch(e){}
+
+    try{
+
+        var bc=(typeof S!=='undefined'&&S)?
+            (S.bc||''):'';
+
+        var mode=bc==='Mordor'?
+            'mordor':(bc?'other':'base');
+
+        if(document.body.getAttribute('data-th')!==mode){
+            document.body.setAttribute('data-th',mode);
+        }
+
+        var csv=document.querySelector('header svg');
+
+        var ban=document.querySelector('.ban')||
+            document.querySelector('.banner')||
+            document.querySelector('#ban')||
+            document.querySelector('header [class*="ban"]');
+
+        var teng=document.querySelector('[class*="teng"]');
+
+        var targets={
+            f52spin:mode==='base'?csv:null,
+            f52beat:mode==='mordor'?csv:null,
+            f52glow:mode==='mordor'&&csv?
+                csv.parentElement:null,
+            f52ban:ban,
+            f52teng:teng
+        };
+
+        var classes=Object.keys(targets);
+
+        var existing=document.querySelectorAll(
+            '.f52spin,.f52beat,.f52glow,.f52ban,.f52teng'
+        );
+
+        // Remove classes only from obsolete targets.
+        for(var i=0;i<existing.length;i++){
+
+            var el=existing[i];
+
+            for(var j=0;j<classes.length;j++){
+
+                var cls=classes[j];
+
+                if(el!==targets[cls]&&
+                   el.classList.contains(cls)){
+
+                    el.classList.remove(cls);
+                }
+            }
+        }
+
+        // Add only missing classes.
+        for(var k=0;k<classes.length;k++){
+
+            var name=classes[k];
+            var target=targets[name];
+
+            if(target&&!target.classList.contains(name)){
+                target.classList.add(name);
+            }
+        }
+
+    }catch(e){}
 }
+
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments);tag();return x};
 tag();
 })();
@@ -111,8 +163,33 @@ function bg53(){
 var o=document.getElementById('f53bg');
 var pseudo='';
 try{pseudo=getComputedStyle(document.body,'::before').backgroundImage||''}catch(e){}
-if(/data:image\/svg/.test(pseudo)){if(o)o.style.display='none';return}
-if(o){o.style.display='';if(o.dataset.rest!=null)document.body.style.backgroundImage=o.dataset.rest||'none';return}
+if(/data:image\/svg/.test(pseudo)){
+
+    if(o&&o.style.display!=='none'){
+        o.style.display='none';
+    }
+
+    return;
+}
+
+if(o){
+
+    if(o.style.display!==''){
+        o.style.display='';
+    }
+
+    if(o.dataset.rest!=null){
+
+        var background=o.dataset.rest||'none';
+
+        if(document.body.style.backgroundImage!==background){
+            document.body.style.backgroundImage=background;
+        }
+    }
+
+    return;
+}
+
 var bi='';
 try{bi=getComputedStyle(document.body).backgroundImage||''}catch(e){}
 var m=bi.match(/url\([^)]*data:image\/svg[^)]*\)/);
@@ -142,8 +219,16 @@ else (container||host.parentElement||host).classList.add('f53pulse');
 }else if(container){container.classList.add('f53pulse')}
 bg53();
 }else{
-var o=document.getElementById('f53bg');if(o)o.style.display='none';
-document.body.style.backgroundImage='';
+var o=document.getElementById('f53bg');
+
+if(o&&o.style.display!=='none'){
+    o.style.display='none';
+}
+
+if(document.body.style.backgroundImage!==''){
+    document.body.style.backgroundImage='';
+}
+
 }
 }catch(e){}
 }
