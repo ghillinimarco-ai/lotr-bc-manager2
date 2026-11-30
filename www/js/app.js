@@ -261,8 +261,33 @@ document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
     }catch(e){fail();return}
     release();
     if(S!==state||(unit&&state[a][i]!==unit)){toast('Foto non applicata: armata o unità cambiata');return}
-    if(a==='logo')S.logo=u;else if(a==='bg'){S.bg=u;if(S.bgo==null)S.bgo=40;if(S.bgb==null)S.bgb=0}else if(a==='ex')exs(i).img=u;else unit.img=u;
-    render();
+    if(a==='logo')S.logo=u;
+else if(a==='bg'){
+    S.bg=u;
+    if(S.bgo==null)S.bgo=40;
+    if(S.bgb==null)S.bgb=0;
+}
+else if(a==='ex')exs(i).img=u;
+else unit.img=u;
+
+render();
+
+// Store a verified copy in IndexedDB.
+if(window.BCNewImages){
+
+    BCNewImages.store(u).then(function(result){
+
+        if(result.ok&&window.BCImageDisplay){
+
+            BCImageDisplay.refresh();
+        }
+
+    }).catch(function(err){
+
+        console.warn('[IMAGE-STORAGE]',err);
+    });
+}
+
    };
    im.src=url;
   }catch(e){fail()}
