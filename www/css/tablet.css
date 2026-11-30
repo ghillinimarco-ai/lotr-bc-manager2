@@ -1,0 +1,28 @@
+/* ==================================================
+   TABLET RESPONSIVE OPTIMIZATION
+   Step 1 - Base Layout
+   Smartphone layout preserved
+   ================================================== */
+
+/* Tablet compatto */
+@media (min-width: 768px) {
+    main#app {
+        padding: 16px;
+    }
+}
+
+/* Tablet grande */
+@media (min-width: 1024px) {
+    main#app {
+        max-width: 1600px;
+        padding: 20px;
+    }
+}
+
+/* Tablet con viewport ampio e desktop */
+@media (min-width: 1440px) {
+    main#app {
+        max-width: 1800px;
+        padding: 24px;
+    }
+}
