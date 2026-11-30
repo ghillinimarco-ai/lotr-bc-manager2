@@ -473,17 +473,24 @@
         return running;
     }
 
-    window.BCImageMigration=Object.freeze({
-        run:run,
+window.BCImageMigration=Object.freeze({
 
-        inventory:function(){
-            return collectImages().map(function(item){
-                return {path:item.path};
-            });
-        }
-    });
+    run:run,
 
-})();
+    decodeImage:decodeImage,
+
+    imageId:imageId,
+
+    equalImages:equalImages,
+
+    inventory:function(){
+
+        return collectImages().map(function(item){
+            return {path:item.path};
+        });
+    }
+});
+
 /* ==========================================================
    IMAGE URL CACHE
    Phase 9 - Step 10C.1
