@@ -121,3 +121,116 @@
         height: 52px;
     }
 }
+/* ==================================================
+   Step 3 - Tablet Roster Cards
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 350px;
+        --roster-gap: 14px;
+        --roster-padding: 12px;
+        --roster-photo: 260px;
+        --roster-thumb: 84px;
+        --roster-title: 16px;
+        --roster-stat: 22px;
+        --roster-xp: 28px;
+
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--roster-width), 1fr));
+        gap: var(--roster-gap);
+    }
+
+    main#app > .grid:has(> .card.add) > .card:not(.add) {
+        padding: var(--roster-padding);
+        border-radius: 12px;
+    }
+
+    main#app > .grid:has(> .card.add) .card h3 {
+        font-size: var(--roster-title);
+    }
+
+    main#app > .grid:has(> .card.add) .pic img,
+    main#app > .grid:has(> .card.add) .pic .ph {
+        width: var(--roster-thumb);
+        height: var(--roster-thumb);
+    }
+
+    main#app > .grid:has(> .card.add) .pic.big img {
+        width: 100%;
+        height: var(--roster-photo);
+    }
+
+    main#app > .grid:has(> .card.add) .pic.big .ph {
+        width: 100%;
+        height: 110px;
+    }
+
+    main#app > .grid:has(> .card.add) .st {
+        gap: 3px;
+    }
+
+    main#app > .grid:has(> .card.add) .st b {
+        font-size: 12px;
+    }
+
+    main#app > .grid:has(> .card.add) .st .t {
+        font-size: 17px;
+    }
+
+    main#app > .grid:has(> .card.add) .st .tt {
+        font-size: var(--roster-stat);
+    }
+
+    main#app > .grid:has(> .card.add) .st input {
+        min-width: 0;
+        font-size: 14px;
+        padding: 5px 2px;
+    }
+
+    main#app > .grid:has(> .card.add) .xpb {
+        height: var(--roster-xp);
+    }
+
+    main#app > .grid:has(> .card.add) .xpb span {
+        font-size: 13px;
+    }
+
+    main#app > .grid:has(> .card.add) .xpc .btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    main#app > .grid:has(> .card.add) summary {
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 380px;
+        --roster-gap: 16px;
+        --roster-padding: 16px;
+        --roster-photo: 300px;
+        --roster-thumb: 96px;
+        --roster-title: 17px;
+        --roster-stat: 24px;
+        --roster-xp: 30px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 400px;
+        --roster-gap: 20px;
+        --roster-padding: 18px;
+        --roster-photo: 340px;
+        --roster-thumb: 112px;
+        --roster-title: 18px;
+        --roster-stat: 26px;
+        --roster-xp: 34px;
+    }
+}
