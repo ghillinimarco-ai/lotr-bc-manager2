@@ -1,0 +1,110 @@
+/* BCUI-PATCH v25: fixed company selector styles. Dynamic colours and backgrounds remain inline. */
+.mdl.bcui-dialog .bcui-panel {
+    max-width:600px;
+    width:100%;
+    max-height:86vh;
+    display:flex;
+    flex-direction:column;
+    padding:14px 16px;
+}
+
+.mdl.bcui-dialog .bcui-head {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin-bottom:10px;
+    flex:none;
+}
+
+.mdl.bcui-dialog .bcui-head-left {
+    display:flex;
+    align-items:center;
+    gap:8px;
+}
+
+.mdl.bcui-dialog .bcui-title {
+    font-weight:800;
+    font-size:16px;
+}
+
+.mdl.bcui-dialog .bcui-group {
+    display:block;
+    margin:0 0 12px;
+}
+
+.mdl.bcui-dialog .bcui-group-title {
+    display:block;
+    font-size:11px;
+    font-weight:800;
+    text-transform:uppercase;
+    letter-spacing:.09em;
+    color:var(--ac);
+    margin:8px 0 4px;
+}
+
+.mdl.bcui-dialog .btn.bcui-head-button {
+    margin:0;
+}
+
+.mdl.bcui-dialog .bcui-sides {
+    overflow:auto;
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+    padding:6px 2px;
+}
+
+.mdl.bcui-dialog .bcui-list {
+    overflow:auto;
+    display:block;
+    padding:4px 2px;
+}
+
+.mdl.bcui-dialog .bcui-side {
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    padding:0 10px 12px;
+    min-height:138px;
+    border-radius:16px;
+    font-size:22px;
+    font-weight:800;
+    letter-spacing:.05em;
+    cursor:pointer;
+    color:#fff;
+    box-shadow:0 8px 22px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.10);
+    text-shadow:0 2px 8px rgba(0,0,0,.9);
+    text-transform:uppercase;
+}
+
+.mdl.bcui-dialog .bcui-company {
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    margin:3px 0;
+    padding:8px 10px;
+    border-radius:10px;
+    cursor:pointer;
+    text-align:left;
+    font-style:italic;
+    font-size:14px;
+    font-weight:600;
+}
+
+.mdl.bcui-dialog .bcui-emblem {
+    width:20px;
+    height:20px;
+    flex:none;
+    opacity:.95;
+}
+
+.mdl.bcui-dialog .bcui-name {
+    flex:1 1 auto;
+    min-width:0;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+}
+
