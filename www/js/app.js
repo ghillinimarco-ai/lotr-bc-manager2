@@ -6,7 +6,34 @@ document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
  if(el.dataset.bx){const[k,i,j]=el.dataset.bx.split('.'),u=(k==='h'?S.h:S.t)[+i];u.bx=u.bx||[false,false,false,false];u.bx[+j]=el.checked;const y=scrollY;render();scrollTo(0,y);return}
  if(el.id==='imp'){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const n=importText(String(r.result));mo=false;render();toast(n>0?`Importate ${n} armat${n>1?'e':'a'}`:'File non valido: nessuna armata importata')};r.onerror=()=>toast('Lettura del file non riuscita');r.readAsText(f);return}
  if(el.id==='asel'){DB.cur=el.value;S=army().data;render();scrollTo(0,0);return}
- if(el.id==='aname'){army().name=el.value.trim()||'Senza nome';render();return}if(el.dataset.img){const[a,i]=el.dataset.img.split('.'),f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,(a==='bg'?1280:480)/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);const u=c.toDataURL('image/jpeg',a==='bg'?.78:.82);if(a==='logo')S.logo=u;else if(a==='bg'){S.bg=u;if(S.bgo==null)S.bgo=40;if(S.bgb==null)S.bgb=0}else if(a==='ex')exs(i).img=u;else S[a][i].img=u;render()};im.src=r.result};r.readAsDataURL(f);return}if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
+ if(el.id==='aname'){army().name=el.value.trim()||'Senza nome';render();return}if(el.dataset.img){
+  const[a,i]=el.dataset.img.split('.'),f=el.files[0];if(!f)return;
+  const state=S,unit=(a==='h'||a==='t')&&state[a]&&state[a][i];
+  if(a!=='logo'&&a!=='bg'&&a!=='ex'&&!unit)return;
+  let url,im,c;
+  const release=()=>{if(url){URL.revokeObjectURL(url);url=null}if(im){im.onload=null;im.onerror=null;im.removeAttribute('src')}if(c){c.width=0;c.height=0}};
+  const fail=()=>{release();toast('Elaborazione della foto non riuscita')};
+  try{
+   url=URL.createObjectURL(f);im=new Image();
+   im.onerror=fail;
+   im.onload=()=>{
+    let u;
+    try{
+     const w=im.naturalWidth,h=im.naturalHeight;if(!w||!h)throw Error('Invalid image');
+     const scale=Math.min(1,(a==='bg'?1280:480)/Math.max(w,h));
+     c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
+     c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+     u=c.toDataURL('image/jpeg',a==='bg'?.78:.82);if(!u.startsWith('data:image/jpeg'))throw Error('Encoding failed');
+    }catch(e){fail();return}
+    release();
+    if(S!==state||(unit&&state[a][i]!==unit)){toast('Foto non applicata: armata o unità cambiata');return}
+    if(a==='logo')S.logo=u;else if(a==='bg'){S.bg=u;if(S.bgo==null)S.bgo=40;if(S.bgb==null)S.bgb=0}else if(a==='ex')exs(i).img=u;else unit.img=u;
+    render();
+   };
+   im.src=url;
+  }catch(e){fail()}
+  return
+ }if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
  const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;
  if(p==='h.'+k[1]+'.path'&&k[2]==='path'){S.h[k[1]].g.sp=Array(5).fill('');S.h[k[1]].g.spl=Array(6).fill('')}
  if(p==='bc')raceTheme(S);const y=scrollY;render();scrollTo(0,y)});

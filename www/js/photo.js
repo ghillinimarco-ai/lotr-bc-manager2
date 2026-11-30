@@ -56,7 +56,7 @@ orig.addEventListener('cancel',endSession,{once:true});cam.addEventListener('can
 try{if(typeof mo!=='undefined'&&mo){mo=false;render()}}catch(e){}
 }
 function closeSheet(){var s=document.getElementById('photoSheet');if(s)s.remove()}
-function closePrev(){var p=document.getElementById('photoPrev');if(p)p.remove()}
+function closePrev(){var p=document.getElementById('photoPrev');if(p){p.remove();if(p._photoURL){URL.revokeObjectURL(p._photoURL);p._photoURL=null}}}
 function sheet(orig,cam){
 closeSheet();
 var o=document.createElement('div');o.className='mdl';o.id='photoSheet';
@@ -71,11 +71,11 @@ document.body.appendChild(o);
 }
 function preview(el,src){
 var f=el.files&&el.files[0];if(!f)return;
-var fr=new FileReader();
-fr.onload=function(){
 closePrev();
-var o=document.createElement('div');o.className='mdl';o.id='photoPrev';
-o.innerHTML='<div class="mb" role="dialog" aria-modal="true" style="max-width:380px"><p style="font-weight:800;margin:0 0 8px">Anteprima foto</p><img src="'+fr.result+'" style="width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:rgba(0,0,0,.35)" alt=""><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-pp="ok" style="margin:0">✔ Applica</button>'+(src==='cam'?'<button class="btn" data-pp="re" style="margin:0">📸 Scatta di nuovo</button>':'')+'<button class="btn" data-pp="no" style="margin:0">✕ Annulla</button></div></div>';
+var url;
+try{url=URL.createObjectURL(f)}catch(e){try{toast('Lettura della foto non riuscita')}catch(e2){}el.value='';endSession();return}
+var o=document.createElement('div');o.className='mdl';o.id='photoPrev';o._photoURL=url;
+o.innerHTML='<div class="mb" role="dialog" aria-modal="true" style="max-width:380px"><p style="font-weight:800;margin:0 0 8px">Anteprima foto</p><img src="'+url+'" style="width:100%;max-height:46vh;object-fit:contain;border-radius:10px;background:rgba(0,0,0,.35)" alt=""><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn pri" data-pp="ok" style="margin:0">✔ Applica</button>'+(src==='cam'?'<button class="btn" data-pp="re" style="margin:0">📸 Scatta di nuovo</button>':'')+'<button class="btn" data-pp="no" style="margin:0">✕ Annulla</button></div></div>';
 o.addEventListener('click',function(e){
 if(e.target===o){closePrev();el.value='';endSession();return}
 var c=e.target&&e.target.dataset?e.target.dataset.pp:null;if(!c)return;
@@ -85,8 +85,8 @@ else if(c==='re'){el.value='';openPicker(el)}
 else{el.value='';endSession()}
 });
 document.body.appendChild(o);
-};
-fr.readAsDataURL(f);
+var image=o.querySelector('img');
+image.onerror=function(){if(document.getElementById('photoPrev')!==o)return;closePrev();el.value='';endSession();try{toast('Immagine non leggibile')}catch(e){}};
 }
 /* tocco su "Carica/Cambia foto": mostra il menu fotocamera/galleria */
 document.addEventListener('click',function(e){
@@ -100,7 +100,7 @@ e.preventDefault();e.stopPropagation();
 if(lab.closest('.mn'))leaveMenu(orig,cam);else endSession();
 sheet(orig,cam);
 },true);
-/* file scelto: ridimensiona -> anteprima -> (Applica) -> l'app riceve il change */
+/* data-img: anteprima originale, elaborazione unica in app.js. Altri input: percorso precedente. */
 document.addEventListener('change',function(e){
 var el=e.target;
 if(!isImgInput(el))return;
@@ -108,6 +108,7 @@ if(el.dataset.photopass){delete el.dataset.photopass;return}
 if(!el.files||!el.files[0])return;
 e.stopImmediatePropagation();e.preventDefault();
 var src=(el.getAttribute('capture')!=null)?'cam':'gal';
+if(el.dataset.img){preview(el,src);return}
 shrink(el.files[0]).then(function(nf){
 if(nf){if(setFiles(el,[nf])){try{toast('📷 Foto ottimizzata: '+Math.round(nf.size/1024)+' KB')}catch(e){}}else{try{toast('📷 Foto troppo grande: prova con uno scatto più piccolo')}catch(e){}}}
 preview(el,src);
