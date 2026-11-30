@@ -1141,7 +1141,12 @@
       spotEls.menuHole.style.height=(r.height+8)+'px';
     }
 
+    function onResizeModal(){
+      var ov=document.getElementById('tutOverlay');
+      if(ov)alignTail(ov.querySelector('.tut-balloon'),ov.querySelector('.tut-mascot'));
+    }
     function removeModal(){
+      window.removeEventListener('resize',onResizeModal);
       var ov=document.getElementById('tutOverlay');
       if(!ov)return;
       ov.removeAttribute('id');
@@ -1168,6 +1173,7 @@
       var sc=buildScene(s.title||'Tutorial', s.body||'', true, true, false);
       ov.appendChild(sc.scene);
       document.body.appendChild(ov);
+      window.addEventListener('resize',onResizeModal);
       alignTail(sc.balloon, sc.mascot);
       if(sc.skip)sc.skip.addEventListener('click',closeTut);
       if(sc.ok)sc.ok.addEventListener('click',nextStep);
@@ -1229,12 +1235,37 @@
       var r=sb.getBoundingClientRect();
       return [{left:r.left-12,top:r.top-12,right:r.right+12,bottom:r.bottom+12}];
     }
-    function popPos(rects,st,interactive){
+    // Tablet geometry is defined in tablet.css; phones retain the original layout.
+    function tabletTutGeometry(){
+      var cs=getComputedStyle(document.documentElement);
+      var w=parseFloat(cs.getPropertyValue('--tut-tablet-mascot-w'));
+      if(!w)return null;
+      return {mw:w, pw:parseFloat(cs.getPropertyValue('--tut-tablet-balloon-w'))||420};
+    }
+    function tabletPopHeight(scene,st,pw){
+      var key=window.innerWidth+'x'+window.innerHeight+':'+pw;
+      if(scene._tutMeasure&&scene._tutMeasure.key===key)return scene._tutMeasure.height;
+      var clone=scene.cloneNode(true);
+      clone.style.cssText='position:fixed;left:0;top:0;visibility:hidden;pointer-events:none;';
+      var balloon=clone.querySelector('.tut-balloon');
+      balloon.style.width=pw+'px';
+      clone.querySelector('.tut-b').textContent=st.body||'';
+      balloon.style.animation='none';
+      clone.querySelector('.tut-mascot-wrap').style.animation='none';
+      document.body.appendChild(clone);
+      var height=clone.offsetHeight;
+      clone.remove();
+      scene._tutMeasure={key:key,height:height};
+      return height;
+    }
+    function popPos(rects,st,interactive,scene){
       var W=window.innerWidth,H=window.innerHeight;
       var minL=1e9,minT=1e9,maxR=-1e9,maxB=-1e9;
       for(var k=0;k<rects.length;k++){var q=rects[k];if(q.left<minL)minL=q.left;if(q.top<minT)minT=q.top;if(q.right>maxR)maxR=q.right;if(q.bottom>maxB)maxB=q.bottom;}
-      var pw=Math.min(360, Math.max(220, W-24-MASCOT_W));
-      var total=pw+MASCOT_W;
+      var geom=scene?tabletTutGeometry():null;
+      var mascotW=geom?geom.mw:MASCOT_W;
+      var pw=Math.min(geom?geom.pw:360, Math.max(220, W-24-mascotW));
+      var total=pw+mascotW;
       var cx=(minL+maxR)/2;
       var left;
       if(st.popAlign==='left')left=8;
@@ -1242,6 +1273,27 @@
       else left=Math.max(8,Math.min(cx-pw/2,W-total-8));
       if(left+total>W-8)left=Math.max(8,W-total-8);
       var popH=interactive?150:140;
+      if(geom){
+        popH=tabletPopHeight(scene,st,pw);
+        var gap=st.gap||12;
+        var candidates=[[left,maxB+gap],[left,minT-popH-gap],
+                        [maxR+gap,(minT+maxB-popH)/2],
+                        [minL-total-gap,(minT+maxB-popH)/2]];
+        var avoid=avoidRects(st)||[], best=null, bestScore=Infinity;
+        function overlap(x,y,r){
+          return Math.max(0,Math.min(x+total,r.right)-Math.max(x,r.left))*
+                 Math.max(0,Math.min(y+popH,r.bottom)-Math.max(y,r.top));
+        }
+        for(var c=0;c<candidates.length;c++){
+          var x=Math.max(8,Math.min(candidates[c][0],W-total-8));
+          var y=Math.max(8,Math.min(candidates[c][1],H-popH-8));
+          var score=0;
+          for(var j=0;j<rects.length;j++)score+=overlap(x,y,rects[j]);
+          for(var j=0;j<avoid.length;j++)score+=10*overlap(x,y,avoid[j]);
+          if(score<bestScore){bestScore=score;best={left:x,top:y,pw:pw};}
+        }
+        return best;
+      }
       var top=maxB+(st.gap||12);
       if(top+popH>H){ top=Math.max(8,minT-popH-(st.gap||12)); }
       var av=avoidRects(st);
@@ -1276,10 +1328,10 @@
       var interactive=(st.advance==='next');
       var scene=null, balloon=null, mascot=null;
       if(!st.noPop && !(st.lock&&popHidden&&(st.lock==='truppe'||st.lock==='eroi'))){
-        var pp=popPos(rects,st,interactive);
         var sc=buildScene(st.title||'', st.body||'', interactive, typewrite, true);
         scene=sc.scene; balloon=sc.balloon; mascot=sc.mascot;
         scene.className='tut-pop-scene tut-scene tut-flip';
+        var pp=popPos(rects,st,interactive,scene);
         scene.style.left=pp.left+'px';
         scene.style.top=pp.top+'px';
         balloon.style.width=pp.pw+'px';
@@ -1288,7 +1340,7 @@
         if(sc.skip)sc.skip.addEventListener('click',closeTut);
         if(sc.ok)sc.ok.addEventListener('click',nextStep);
       }
-      spotEls={cv:cv,holes:holes,scene:scene,balloon:balloon,mascot:mascot,tgts:tgts,rects:rects,menuHole:null,menuBtn:null};
+      spotEls={cv:cv,holes:holes,scene:scene,balloon:balloon,mascot:mascot,tgts:tgts,rects:rects,menuHole:null,menuBtn:null,viewportW:window.innerWidth,viewportH:window.innerHeight};
       window.addEventListener('resize',onResizeSpot);
       window.addEventListener('scroll',onResizeSpot,true);
       if(curLock()==='truppe'||curLock()==='eroi')decorateMenu();
@@ -1304,11 +1356,14 @@
       var rects=computeRects(tg,st);
       if(!rects.length)return;
       if(rects.length!==spotEls.holes.length){ positionSpot(tg,st,false); return; }
-      if(!rectsEqual(rects,spotEls.rects)){
+      var viewportChanged=spotEls.viewportW!==window.innerWidth||spotEls.viewportH!==window.innerHeight;
+      if(viewportChanged||!rectsEqual(rects,spotEls.rects)){
+        spotEls.viewportW=window.innerWidth;
+        spotEls.viewportH=window.innerHeight;
         paintCanvas(spotEls.cv,rects);
         for(var i=0;i<rects.length;i++)placeHole(spotEls.holes[i],rects[i]);
         if(spotEls.scene){
-          var pp=popPos(rects,st,st.advance==='next');
+          var pp=popPos(rects,st,st.advance==='next',spotEls.scene);
           spotEls.scene.style.left=pp.left+'px';
           spotEls.scene.style.top=pp.top+'px';
           if(spotEls.balloon){
