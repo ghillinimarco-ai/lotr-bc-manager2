@@ -6,7 +6,27 @@ const newH=()=>({name:'',model:'',rank:'',path:'',mod:Array(9).fill(0),mfw:[0,0,
 const newT=()=>({name:'',model:'',rank:'',g:mk(TS),xp:'',miss:false,img:''});
 const fresh=()=>({bc:'',infl:0,wand:'',notes:'',h:Array.from({length:3},newH),t:Array.from({length:5},newT)});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
-let DB;try{DB=JSON.parse(localStorage.getItem('lotr_bc_v2'))}catch(e){}
+let DB;
+
+if(window.BCStorageRuntime&&BCStorageRuntime.active){
+
+    DB=BCStorageRuntime.takeInitial();
+
+    if(!DB){
+        throw new Error(
+            'Database compatto non disponibile'
+        );
+    }
+
+}else{
+
+    try{
+        DB=JSON.parse(
+            localStorage.getItem('lotr_bc_v2')
+        );
+    }catch(e){}
+}
+
 if(!DB||!DB.list||!DB.list.length){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}DB={cur:'',list:[{id:uid(),name:'Armata 1',data:o||fresh()}]};DB.cur=DB.list[0].id}
 const army=()=>DB.list.find(a=>a.id===DB.cur)||DB.list[0];
 const emp=x=>!x.name&&!x.model&&!x.img&&!x.xp&&Object.values(x.g).every(a=>a.every(v=>!v))&&(x.mfw||[]).every(v=>!v)&&(x.mod||[]).every(v=>!v);
