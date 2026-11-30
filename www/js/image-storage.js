@@ -1295,3 +1295,120 @@ async function refresh(){
     });
 
 })();
+/* ==========================================================
+   COMPACT DATABASE PERSISTENCE
+   Phase 9 - Step 10E.2
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    const KEY='lotr_bc_v3';
+    let running=null;
+
+    async function prepare(){
+
+        const original=JSON.stringify(DB);
+        const snapshot=JSON.parse(original);
+
+        const packed=await BCCompactDB.compact(snapshot);
+        const serialized=JSON.stringify(packed);
+
+        // Verify all archived images before saving.
+        const restored=await BCCompactDB.hydrate(packed);
+
+        if(JSON.stringify(restored)!==original){
+
+            throw new Error(
+                'Verifica ricostruzione fallita'
+            );
+        }
+
+        // Do not save an outdated snapshot.
+        if(JSON.stringify(DB)!==original){
+
+            throw new Error(
+                'Database modificato durante la preparazione'
+            );
+        }
+
+        localStorage.setItem(KEY,serialized);
+
+        const stored=localStorage.getItem(KEY);
+
+        if(stored!==serialized){
+
+            throw new Error(
+                'Verifica salvataggio compatto fallita'
+            );
+        }
+
+        return {
+
+            ok:true,
+
+            key:KEY,
+
+            originalChars:original.length,
+
+            compactChars:serialized.length,
+
+            reductionPercent:Math.round(
+                (1-serialized.length/original.length)*100
+            ),
+
+            legacyPreserved:true
+        };
+    }
+
+    function stage(){
+
+        if(running)return running;
+
+        running=prepare().finally(function(){
+            running=null;
+        });
+
+        return running;
+    }
+
+    async function verify(){
+
+        const raw=localStorage.getItem(KEY);
+
+        if(!raw){
+
+            throw new Error(
+                'Database compatto non presente'
+            );
+        }
+
+        const packed=JSON.parse(raw);
+
+        const restored=await BCCompactDB.hydrate(packed);
+
+        return {
+
+            ok:true,
+
+            armies:restored.list.length,
+
+            matchesCurrent:
+                JSON.stringify(restored)===JSON.stringify(DB),
+
+            compactChars:raw.length,
+
+            legacyPresent:
+                localStorage.getItem('lotr_bc_v2')!==null
+        };
+    }
+
+    window.BCCompactPersistence=Object.freeze({
+
+        stage:stage,
+
+        verify:verify
+    });
+
+})();
