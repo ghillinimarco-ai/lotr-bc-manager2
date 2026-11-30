@@ -73,7 +73,89 @@ return '<div class="card" style="margin-top:12px"><h3>Punteggio di partita</h3><
 '</div><p class="mu" style="margin:8px 0 0;font-weight:700">Esito: '+es+'</p></div>';
 }
 window.scoreSec=scoreSec;
-document.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-sc]'):null;if(!b)return;var q=b.dataset.sc.split('.');var i=+q[0],d=+q[1];if(!Array.isArray(S.sc))S.sc=[0,0];S.sc[i]=Math.max(0,(+S.sc[i]||0)+d);try{save()}catch(e2){}render()},false);
+/* SCORE COUNTER OPTIMIZATION */
+
+function updateBattleScore(button){
+
+    if(tab!=='bat'||window.__tutOpen||mo){
+        return false;
+    }
+
+    var app=document.getElementById('app');
+    var card=button.closest('.card');
+
+    if(!app||!app.contains(button)||!card){
+        return false;
+    }
+
+    var mine=card.querySelector('input[data-p="sc.0"]');
+    var opponent=card.querySelector('input[data-p="sc.1"]');
+    var result=card.querySelector('p.mu');
+
+    if(!mine||!opponent||!result){
+        return false;
+    }
+
+    var m=+S.sc[0]||0;
+    var a=+S.sc[1]||0;
+
+    if(!Number.isFinite(m)||!Number.isFinite(a)){
+        return false;
+    }
+
+    var es;
+
+    if(m===0&&a===0){
+        es="inserisci i punteggi per calcolare l'esito";
+    }else{
+        es=m>a?
+            'VITTORIA · +4 influenza':
+            (m===a?
+                'PAREGGIO · +3 influenza':
+                'SCONFITTA · +2 influenza');
+    }
+
+    if(mine.value!==String(m)){
+        mine.value=String(m);
+    }
+
+    if(opponent.value!==String(a)){
+        opponent.value=String(a);
+    }
+
+    var label='Esito: '+es;
+
+    if(result.textContent!==label){
+        result.textContent=label;
+    }
+
+    save();
+
+    return true;
+}
+
+document.addEventListener('click',function(e){
+
+    var b=e.target&&e.target.closest?
+        e.target.closest('[data-sc]'):null;
+
+    if(!b)return;
+
+    var q=b.dataset.sc.split('.');
+    var i=+q[0];
+    var d=+q[1];
+
+    if(!Array.isArray(S.sc)){
+        S.sc=[0,0];
+    }
+
+    S.sc[i]=Math.max(0,(+S.sc[i]||0)+d);
+
+    if(updateBattleScore(b))return;
+
+    render();
+
+},false);
 render();
 })();
 }catch(e){console.error('[SCORE-UI v33]',e)}
