@@ -1590,10 +1590,39 @@ function alignTail(balloon, mascot){
       var i=window.__tutStep;
       if(i<STEPS.length-1){ enterStep(i+1); } else { closeTut(); }
     }
-    function startTick(){
-      if(tickTimer)return;
-      tickTimer=setInterval(function(){ if(!window.__tutOpen){stopTick();return;} tutTick(); layoutSpot(); },300);
+  function startTick(){
+
+    if(tickTimer)return;
+
+    tickTimer=setInterval(function(){
+
+        if(!window.__tutOpen){
+            stopTick();
+            return;
+        }
+
+        if(document.hidden)return;
+
+        tutTick();
+        layoutSpot();
+
+    },300);
+}
+
+document.addEventListener('visibilitychange',function(){
+
+    if(document.hidden)return;
+
+    if(window.__tutOpen){
+
+        tutTick();
+        layoutSpot();
+
+    }else{
+
+        keepButtons();
     }
+});
     function stopTick(){ if(tickTimer){clearInterval(tickTimer);tickTimer=null;} }
     function openTut(){
       if(window.__tutOpen)return;
