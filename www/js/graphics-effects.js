@@ -6,6 +6,38 @@ try{
 var lastTab=null,lastBC=null,lastXP=null,lastBVC=null;
 function animateIn(app){app.classList.remove('anim-in');void app.offsetWidth;app.classList.add('anim-in');clearTimeout(window.__a48t);window.__a48t=setTimeout(function(){app.classList.remove('anim-in')},1400)}
 function xpSig(){try{return S.h.concat(S.t).map(function(u){return u.xp||0}).join(',')}catch(e){return ''}}
+/* XP ANIMATION API */
+
+function syncXPAnimation(app){
+
+    if(!app)return;
+
+    var xs=xpSig();
+
+    if(xs===lastXP)return;
+
+    if(lastXP!==null){
+
+        app.classList.remove('xp-anim');
+
+        void app.offsetWidth;
+
+        app.classList.add('xp-anim');
+
+        clearTimeout(window.__xp48t);
+
+        window.__xp48t=setTimeout(function(){
+            app.classList.remove('xp-anim');
+        },1300);
+    }
+
+    lastXP=xs;
+}
+
+window.__syncXPAnimation=function(){
+    syncXPAnimation(document.getElementById('app'));
+};
+
 var _r=window.render;window.render=function(){var x=_r.apply(this,arguments),animated=false;
 try{
 var app=document.getElementById('app');
@@ -13,8 +45,7 @@ if(app){
 if(typeof tab!=='undefined'&&tab!==lastTab){lastTab=tab;animateIn(app);animated=true}
 var bc=S?S.bc:null;
 if(bc!==lastBC){if(lastBC!==null){document.body.classList.add('xfade');clearTimeout(window.__x48t);window.__x48t=setTimeout(function(){document.body.classList.remove('xfade')},900)}lastBC=bc}
-var xs=xpSig();
-if(xs!==lastXP){if(lastXP!==null){app.classList.remove('xp-anim');void app.offsetWidth;app.classList.add('xp-anim');clearTimeout(window.__xp48t);window.__xp48t=setTimeout(function(){app.classList.remove('xp-anim')},1300)}lastXP=xs}
+syncXPAnimation(app);
 }
 }catch(e){}
 try{
