@@ -1,3 +1,62 @@
+/* XP BAR OPTIMIZATION */
+
+function updateRosterXP(el,k,i,u,previous){
+
+    if(window.__tutOpen||mo)return false;
+
+    if((k!=='h'&&k!=='t')||tab!==k)return false;
+
+    if(typeof window.__syncXPAnimation!=='function'){
+        return false;
+    }
+
+    const app=document.getElementById('app');
+    const bar=el.closest('.xpw');
+
+    if(!app||!app.contains(el)||!bar)return false;
+
+    const level=bar.querySelector('.lvl');
+    const number=bar.querySelector('.lvl b');
+    const progress=bar.querySelector('.xpb i');
+    const label=bar.querySelector('.xpb span');
+
+    if(!level||!number||!progress||!label)return false;
+
+    if(level.dataset.lv!==k+'.'+i)return false;
+
+    if(label.textContent!==previous+' XP · '+(previous%5)+'/5'){
+        return false;
+    }
+
+    const n=u.xp;
+
+    if(!Number.isFinite(n)||n<0)return false;
+
+    // Preserve full rendering on level transitions.
+    if(Math.floor(previous/5)!==Math.floor(n/5)){
+        return false;
+    }
+
+    const lv=Math.floor(n/5)+1;
+    const p=n%5;
+
+    number.textContent=String(lv);
+    progress.style.width=(p*20)+'%';
+    label.textContent=n+' XP · '+p+'/5';
+
+    level.classList.toggle('blink',!!u.lvUp);
+
+    level.title=u.lvUp?
+        'Tocca per confermare il nuovo livello':
+        'Livello';
+
+    save();
+
+    window.__syncXPAnimation();
+
+    return true;
+}
+
 /* BATTLE EXPERIENCE OPTIMIZATION */
 
 function updateBattleExperience(el,k,i,u){
