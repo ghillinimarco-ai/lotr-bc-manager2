@@ -121,8 +121,9 @@
             }
         }
         for(const name of ['state-storage','rating','cards','battle','render','app',
-            'company-init','roster-extensions','battle-extensions','navigation','save-local',
-            'photo','graphics-effects','mfw-ui','faction-icons','tutorial','interface-guards','post-battle']){
+    'company-init','roster-extensions','battle-extensions','navigation','save-local',
+    'photo','graphics-effects','mfw-ui','faction-icons','tutorial','interface-guards','post-battle',
+    'storage-ui']){
             await loadScript(name);
         }
     }
