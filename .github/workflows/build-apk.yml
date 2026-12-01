@@ -29,7 +29,14 @@ jobs:
       - name: Crea progetto Android
         run: |
           npx cap add android
+          
+          JAVA_DIR=android/app/src/main/java/com/tuonome/lotrroster
+          mkdir -p "$JAVA_DIR"
+          cp native-android/SaveDocumentPlugin.java "$JAVA_DIR/"
+          cp native-android/MainActivity.java "$JAVA_DIR/"
+
           sudo apt-get update -qq
+
           sudo apt-get install -y imagemagick
           RES=android/app/src/main/res
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
