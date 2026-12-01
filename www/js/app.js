@@ -487,11 +487,11 @@ if(a==='storage'){
  const dl=e.target.closest('[data-del]');if(dl){const id=dl.dataset.del;if(pend!=='d'+id){pend='d'+id;render();setTimeout(()=>{if(pend==='d'+id){pend='';render()}},3000);return}pend='';const[a,i]=id.split('.');S[a].splice(+i,1);Object.keys(OP).forEach(k=>{if(k.startsWith(a+'.'))delete OP[k]});render();return}const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();scrollTo(0,0)}
  if(e.target.id==='rs'){if(pend!=='rs'){pend='rs';e.target.textContent='Conferma azzeramento?';setTimeout(()=>{pend='';render()},3000)}else{pend='';army().data=S=fresh();render()}}});
 /* ==========================================================================
-   LOTR Battle Company Roster - SCRIPT UNICO (v82)
-   Consolida in un solo blocco il core (dati + logica) e le 36 patch v6-v81,
-   mantenendo lo stesso ordine di esecuzione dell'originale.
-   Ogni patch gira in un proprio try/catch: un errore in una patch non
-   blocca le successive (come accadeva con i blocchi separati).
+   LOTR Battle Company Roster
+   BATTLE CLOCK & APPLICATION LIFECYCLE
+
+   Gestione del timer, degli allarmi e degli aggiornamenti periodici.
+   Ottimizzazione delle risorse in primo piano e in background.
    ========================================================================== */
 
 const tick=()=>{const m=S.tm;if(m&&m.run&&m.mode==='down'&&!m.fired&&tmNow()>=(m.dur||3600000)){m.fired=true;save();alarm()}
