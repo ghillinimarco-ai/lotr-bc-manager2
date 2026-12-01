@@ -1412,3 +1412,150 @@ async function refresh(){
     });
 
 })();
+/* ==========================================================
+   STORAGE MAINTENANCE
+   Phase 9 - Step 10E.5
+   ========================================================== */
+
+(function(){
+
+    'use strict';
+
+    function collectReferences(database){
+
+        const refs=new Set();
+
+        function add(owner,key){
+
+            if(!owner)return;
+
+            const value=owner[key];
+
+            if(BCCompactDB.isReference(value)){
+                refs.add(value);
+            }
+        }
+
+        for(const army of database.list){
+
+            const d=army.data;
+
+            if(!d)continue;
+
+            add(d,'logo');
+            add(d,'bg');
+
+            for(const h of d.h||[]){
+                add(h,'img');
+            }
+
+            for(const t of d.t||[]){
+                add(t,'img');
+            }
+
+            for(const x of Object.values(d.ex||{})){
+                add(x,'img');
+            }
+        }
+
+        return refs;
+    }
+
+    async function audit(){
+
+        if(!window.BCStorageRuntime||
+           !BCStorageRuntime.active){
+
+            throw new Error(
+                'Persistenza compatta non attiva'
+            );
+        }
+
+        const status=BCStorageRuntime.status();
+
+        if(status.pending||
+           status.failed||
+           status.worker){
+
+            throw new Error(
+                'Archiviazione immagini non completata'
+            );
+        }
+
+        const raw=localStorage.getItem('lotr_bc_v3');
+
+        if(!raw){
+
+            throw new Error(
+                'Database compatto assente'
+            );
+        }
+
+        const packed=JSON.parse(raw);
+        const snapshot=JSON.stringify(DB);
+
+        const restored=await BCCompactDB.hydrate(packed);
+
+        if(JSON.stringify(restored)!==snapshot){
+
+            throw new Error(
+                'Database persistente non corrispondente'
+            );
+        }
+
+        const used=collectReferences(packed);
+
+        const keys=await BCImageStorage.keys();
+
+        const available=new Set(keys);
+
+        const missing=Array.from(used).filter(
+            id=>!available.has(id)
+        );
+
+        const unused=keys.filter(
+            id=>BCCompactDB.isReference(id)&&
+                !used.has(id)
+        );
+
+        const currentStatus=BCStorageRuntime.status();
+
+        const unchanged=
+            localStorage.getItem('lotr_bc_v3')===raw&&
+            JSON.stringify(DB)===snapshot&&
+            !currentStatus.pending&&
+            !currentStatus.failed&&
+            !currentStatus.worker;
+
+        return {
+
+            ok:missing.length===0&&unchanged,
+
+            armies:packed.list.length,
+
+            storedImages:keys.length,
+
+            referencedImages:used.size,
+
+            missingImages:missing.length,
+
+            unusedImages:unused.length,
+
+            unusedIds:unused,
+
+            compactChars:raw.length,
+
+            legacyChars:(
+                localStorage.getItem('lotr_bc_v2')||''
+            ).length,
+
+            unchanged:unchanged
+        };
+    }
+
+    window.BCStorageMaintenance=Object.freeze({
+
+        audit:audit
+    });
+
+})();
