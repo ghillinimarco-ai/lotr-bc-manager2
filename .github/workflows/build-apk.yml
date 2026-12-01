@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -29,40 +30,111 @@ jobs:
       - name: Crea progetto Android
         run: |
           npx cap add android
-          
+
           JAVA_DIR=android/app/src/main/java/com/tuonome/lotrroster
           mkdir -p "$JAVA_DIR"
           cp native-android/SaveDocumentPlugin.java "$JAVA_DIR/"
           cp native-android/MainActivity.java "$JAVA_DIR/"
 
           sudo apt-get update -qq
-
           sudo apt-get install -y imagemagick
+
           RES=android/app/src/main/res
+
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
             IFS=: read dens L F <<< "$d"
             convert icon-only.png -resize ${L}x${L} $RES/mipmap-$dens/ic_launcher.png
             convert icon-only.png -resize ${L}x${L} $RES/mipmap-$dens/ic_launcher_round.png
             convert icon-only.png -resize ${F}x${F} $RES/mipmap-$dens/ic_launcher_foreground.png
           done
+
           echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0d1620</color></resources>' > $RES/values/ic_launcher_background.xml
+
           npx cap sync android
 
-      - name: Compila APK
+      - name: Configura versione automatica
+        run: |
+          set -euo pipefail
+
+          FILE=android/app/build.gradle
+
+          VERSION_CODE=$GITHUB_RUN_NUMBER
+          VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"
+
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $VERSION_CODE/" "$FILE"
+
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$FILE"
+
+          grep -F "versionCode $VERSION_CODE" "$FILE"
+          grep -F "versionName \"$VERSION_NAME\"" "$FILE"
+
+      - name: Compila APK Release
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+
+      - name: Firma APK con chiave permanente
+        env:
+          KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$KS_BASE64" ] || [ -z "$KS_PASSWORD" ] || [ -z "$KS_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Errore: configurazione Secrets incompleta"
+            exit 1
+          fi
+
+          umask 077
+
+          KS_FILE="$RUNNER_TEMP/lotr-roster.p12"
+
+          trap 'rm -f "$KS_FILE"' EXIT
+
+          printf '%s' "$KS_BASE64" | base64 --decode > "$KS_FILE"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1 | xargs dirname)
+
+          UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+          ALIGNED="$RUNNER_TEMP/app-release-aligned.apk"
+
+          mkdir -p dist
+
+          "$BUILD_TOOLS/zipalign" -f -v 4 \
+            "$UNSIGNED" \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KS_FILE" \
+            --ks-type PKCS12 \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass env:KS_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out dist/LOTR-Roster.apk \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" verify \
+            --verbose \
+            --print-certs \
+            dist/LOTR-Roster.apk
 
       - name: Salva APK come artifact
         uses: actions/upload-artifact@v4
         with:
           name: LOTR-Roster-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: dist/LOTR-Roster.apk
+          if-no-files-found: error
 
       - name: Pubblica release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ github.run_number }}
           name: LOTR Roster v${{ github.run_number }}
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: dist/LOTR-Roster.apk
+          fail_on_unmatched_files: true
