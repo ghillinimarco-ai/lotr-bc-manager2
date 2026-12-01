@@ -401,6 +401,81 @@ if(tab==='bat'&&!window.__tutOpen&&!mo&&
  const ac=e.target.closest('[data-act]');
  if(ac){const a=ac.dataset.act;if(a==='pdf'){mo=false;render();doPdf();return}
   if(a==='exp1'||a==='expall'){mo=false;render();doExport(a);return}
+  /* COMPACT STORAGE UI */
+
+if(a==='storage'){
+
+    mo=false;
+    render();
+
+    if(!window.BCStorageRuntime){
+
+        toast('Gestione archivio non disponibile');
+        return;
+    }
+
+    if(BCStorageRuntime.active){
+
+        const status=BCStorageRuntime.status();
+
+        alert(
+            'Archivio ottimizzato attivo\n\n'+
+            'Dimensione database: '+
+            (status.compactChars/1024).toFixed(2)+
+            ' KiB\n'+
+            'Immagini in elaborazione: '+
+            status.pending+'\n'+
+            'Errori di archiviazione: '+
+            status.failed
+        );
+
+        return;
+    }
+
+    const accepted=confirm(
+
+        'Ottimizzare l\'archivio delle armate?\n\n'+
+
+        'Le fotografie verranno archiviate in IndexedDB.\n'+
+        'Il database originale sarà conservato.\n\n'+
+
+        'Prima di continuare assicurati di avere '+
+        'un backup JSON completo.\n\n'+
+
+        'L\'applicazione verrà riavviata.'
+    );
+
+    if(!accepted)return;
+
+    if(window.BCStorageActivating)return;
+
+    window.BCStorageActivating=true;
+
+    toast('Ottimizzazione archivio in corso...');
+
+    BCStorageRuntime.activate()
+
+        .catch(function(err){
+
+            console.error(
+                '[STORAGE-ACTIVATION]',err
+            );
+
+            alert(
+                'Ottimizzazione non riuscita:\n'+
+                (err.message||String(err))
+            );
+
+        })
+
+        .finally(function(){
+
+            window.BCStorageActivating=false;
+        });
+
+    return;
+}
+
   if(a==='addh'||a==='addt'){a==='addh'?S.h.push(newH()):S.t.push(newT());render();return}if(a==='del'&&pend!=='del'){pend='del';render();setTimeout(()=>{pend='';render()},3000);return}pend='';mo=false;
   if(a==='new'||a==='dup'){const n={id:uid(),name:a==='new'?'Armata '+(DB.list.length+1):army().name+' (copia)',data:a==='new'?fresh():JSON.parse(JSON.stringify(S))};DB.list.push(n);DB.cur=n.id}
   if(a==='del'){if(DB.list.length>1){DB.list=DB.list.filter(x=>x.id!==DB.cur);DB.cur=DB.list[0].id}else army().data=fresh()}
