@@ -101,5 +101,30 @@ async function doPdf(){
     }
 
  const fn=`armata-${slug(army().name)}.pdf`;
+
+/* ANDROID NATIVE PDF EXPORT */
+
+if(window.BCNativeExport&&
+   BCNativeExport.isNative()){
+
+    try{
+
+        await BCNativeExport.save(fn,bytes);
+
+    }catch(err){
+
+        console.error(
+            '[ANDROID-PDF]',err
+        );
+
+        toast(
+            'Esportazione PDF: '+
+            (err.message||String(err))
+        );
+    }
+
+    return;
+}
+
  if(DL){try{await DL.save({filename:fn,data:bytes});toast('PDF pronto: '+fn)}catch(e){if(!e||e.code!=='declined')toast('Salvataggio non riuscito'+(e&&e.code?' ('+e.code+')':''))}return}
  try{const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),l=document.createElement('a');l.href=u;l.download=fn;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);toast('PDF pronto: '+fn)}catch(e){toast('Salvataggio non disponibile')}}
