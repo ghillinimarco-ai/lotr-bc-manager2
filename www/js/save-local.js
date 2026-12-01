@@ -123,9 +123,32 @@ function exportJSON(force,all){
     }
 
     var fn=backup.filename;
-    var txt=backup.text;
+var txt=backup.text;
 
-    if(!window.showDirectoryPicker){
+/* ANDROID NATIVE EXPORT */
+
+if(window.BCNativeExport&&
+   BCNativeExport.isNative()){
+
+    BCNativeExport.save(fn,txt)
+
+        .catch(function(err){
+
+            console.error(
+                '[ANDROID-EXPORT]',err
+            );
+
+            toast(
+                'Esportazione Android: '+
+                (err.message||String(err))
+            );
+        });
+
+    return;
+}
+
+if(!window.showDirectoryPicker){
+
 
         fallback(fn,txt);
 
