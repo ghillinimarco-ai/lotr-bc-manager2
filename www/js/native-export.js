@@ -45,24 +45,41 @@
         });
     }
 
-    async function save(filename,data){
+let exporting=false;
+
+async function save(filename,data){
+
+    if(exporting)return;
+
+    exporting=true;
+
+    try{
 
         const cap=window.Capacitor;
 
         if(!isNative()){
-            throw new Error('Piattaforma non nativa');
+
+            throw new Error(
+                'Piattaforma non nativa'
+            );
         }
 
         if(!cap.isPluginAvailable('Filesystem')||
-           !cap.isPluginAvailable('Share')){
+           !cap.isPluginAvailable('Share')||
+           !cap.isPluginAvailable('SaveDocument')){
 
             throw new Error(
-                'Plugin di esportazione non installati'
+                'Plugin di esportazione non disponibili'
             );
         }
 
         const fs=cap.Plugins.Filesystem;
         const share=cap.Plugins.Share;
+        const saver=cap.Plugins.SaveDocument;
+
+        const choice=await saver.choose();
+
+        if(choice.action==='cancel')return;
 
         const options={
 
@@ -86,19 +103,49 @@
         if(!file.uri){
 
             throw new Error(
-                'File nativo non disponibile'
+                'File temporaneo non disponibile'
             );
         }
 
-        await share.share({
+        if(choice.action==='save'){
 
-            title:filename,
+            const result=await saver.saveFile({
 
-            files:[file.uri],
+                filename:filename,
 
-            dialogTitle:'Esporta '+filename
-        });
+                mimeType:filename.endsWith('.pdf')?
+
+                    'application/pdf':
+
+                    'application/json'
+            });
+
+            if(result.saved){
+
+                toast('File salvato: '+filename);
+
+            }else{
+
+                toast('Salvataggio annullato');
+            }
+
+        }else if(choice.action==='share'){
+
+            await share.share({
+
+                title:filename,
+
+                files:[file.uri],
+
+                dialogTitle:'Esporta '+filename
+            });
+        }
+
+    }finally{
+
+        exporting=false;
     }
+}
 
     window.BCNativeExport=Object.freeze({
 
