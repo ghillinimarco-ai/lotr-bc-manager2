@@ -414,23 +414,24 @@ if(a==='storage'){
         return;
     }
 
-    if(BCStorageRuntime.active){
+   if(BCStorageRuntime.active){
 
-        const status=BCStorageRuntime.status();
+    if(window.BCStorageUI){
 
-        alert(
-            'Archivio ottimizzato attivo\n\n'+
-            'Dimensione database: '+
-            (status.compactChars/1024).toFixed(2)+
-            ' KiB\n'+
-            'Immagini in elaborazione: '+
-            status.pending+'\n'+
-            'Errori di archiviazione: '+
-            status.failed
-        );
+        BCStorageUI.open().catch(function(err){
 
-        return;
+            console.error('[STORAGE-UI]',err);
+
+            toast('Gestione archivio non disponibile');
+        });
+
+    }else{
+
+        toast('Modulo gestione archivio non disponibile');
     }
+
+    return;
+}
 
     const accepted=confirm(
 
