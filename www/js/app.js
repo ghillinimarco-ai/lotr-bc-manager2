@@ -288,14 +288,28 @@ if(el.id==='imp'){
             return;
         }
 
-        mo=false;
+                mo=false;
 
         render();
 
-        toast(
-            `Importate ${n} armat${n>1?'e':'a'}`
-        );
-    };
+        if(save()){
+
+            toast(
+                `Importate ${n} armat${n>1?'e':'a'}`
+            );
+
+        }else{
+
+            alert(
+
+                'Le armate sono state importate in memoria, '+
+                'ma il salvataggio non è riuscito.\n\n'+
+
+                'Esporta subito un backup JSON e non '+
+                'chiudere l’applicazione.'
+
+            );
+        }
 
     r.onerror=()=>{
 
