@@ -125,6 +125,18 @@
     'photo','graphics-effects','mfw-ui','faction-icons','tutorial','interface-guards','post-battle',
     'storage-ui']){
             await loadScript(name);
+
+            if(name==='state-storage'){
+
+                if(typeof DB==='undefined'||
+                   typeof S==='undefined'||
+                   typeof save!=='function'){
+
+                    throw new Error(
+                        'Inizializzazione archivio non riuscita'
+                    );
+                }
+            }
         }
     }
     window.BCBootReady=boot().catch(function(err){
