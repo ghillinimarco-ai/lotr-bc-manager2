@@ -158,7 +158,10 @@ let aliasN=0;DB.list.forEach(a=>{aliasN+=applyAlias(a.data);raceTheme(a.data)});
 let S=army().data,pend='',mo=false,mc=false,mb=false;const OP={};
 /* DATABASE SAVE OPTIMIZATION */
 
+/* VERIFIED DATABASE SAVE */
+
 const save=()=>{
+
     try{
 
         if(window.BCStorageRuntime&&
@@ -166,33 +169,63 @@ const save=()=>{
 
             BCStorageRuntime.persist(DB);
 
-            save.w=0;
+        }else{
 
-            return;
-        }
+            const serialized=JSON.stringify(DB);
 
-        const serialized=JSON.stringify(DB);
-
-        const stored=localStorage.getItem('lotr_bc_v2');
-
-        // Evita scritture se il database è invariato.
-        if(serialized!==stored){
-            localStorage.setItem(
-                'lotr_bc_v2',
-                serialized
+            const stored=localStorage.getItem(
+                'lotr_bc_v2'
             );
+
+            if(serialized!==stored){
+
+                localStorage.setItem(
+                    'lotr_bc_v2',
+                    serialized
+                );
+            }
         }
 
-        // Riabilita l'avviso dopo un salvataggio riuscito.
         save.w=0;
+        save.lastError='';
 
-    }catch(e){
+        return true;
+
+    }catch(err){
+
+        console.error('[DATABASE-SAVE]',err);
+
+        const quotaError=
+
+            err&&(
+                err.name==='QuotaExceededError'||
+                err.name==='NS_ERROR_DOM_QUOTA_REACHED'
+            );
+
+        save.lastError=quotaError?
+
+            'Spazio di archiviazione insufficiente':
+
+            'Impossibile salvare il database';
+
         if(!save.w){
+
             save.w=1;
+
             alert(
-                'Memoria del browser piena: le ultime modifiche non verranno salvate. Rimuovi qualche immagine.'
+
+                save.lastError+'.\n\n'+
+
+                'Le ultime modifiche potrebbero '+
+                'non essere state salvate.\n\n'+
+
+                'Esporta un backup JSON prima di '+
+                'chiudere o ricaricare l’applicazione.'
+
             );
         }
+
+        return false;
     }
 };
 function applyAlias(d){let n=0;const A=(c,v)=>{const m=ALIAS[c];if(v&&m&&hasK(m,v)&&m[v]&&m[v]!==v){n++;return m[v]}return v},L=(g,k,c)=>{if(Array.isArray(g[k]))g[k]=g[k].map(v=>A(c,v))};
