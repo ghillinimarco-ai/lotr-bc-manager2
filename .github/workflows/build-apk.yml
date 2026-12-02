@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
 
       - uses: actions/setup-java@v5
         with:
@@ -27,8 +29,20 @@ jobs:
       - name: Valida codice applicazione
         run: node scripts/validate-code.cjs
 
-      - name: Installa dipendenze
-        run: npm install
+      - name: Verifica Package Lock
+        run: |
+          test -s package-lock.json
+          node -e "JSON.parse(require('fs').readFileSync('package-lock.json','utf8'))"
+
+      - name: Installa dipendenze bloccate
+        run: npm ci
+
+      - name: Verifica dipendenze installate
+        run: npm ls --depth=0
+
+      - name: Analizza vulnerabilita npm
+        continue-on-error: true
+        run: npm audit --audit-level=high
 
       - name: Crea progetto Android
         run: |
