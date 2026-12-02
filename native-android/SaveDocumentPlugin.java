@@ -98,9 +98,19 @@ public class SaveDocumentPlugin extends Plugin {
         intent.setType(mimeType);
         intent.putExtra(Intent.EXTRA_TITLE, filename);
 
-        startActivityForResult(
-            call, intent, "saveResult"
-        );
+        try {
+
+    startActivityForResult(
+        call, intent, "saveResult"
+    );
+
+} catch (Exception e) {
+
+    call.reject(
+        "Impossibile aprire la destinazione: " +
+        e.getMessage()
+    );
+}
     }
 
     @ActivityCallback
