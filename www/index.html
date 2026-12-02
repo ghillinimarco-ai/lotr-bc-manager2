@@ -7,37 +7,7 @@
 <meta name="apple-mobile-web-app-title" content="LOTR Roster">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
-<script>
-/* SERVICE WORKER - GITHUB PAGES ONLY */
-
-if('serviceWorker' in navigator &&
-   /\.github\.io$/.test(location.hostname)){
-
-    window.addEventListener('load',function(){
-
-        navigator.serviceWorker.register('sw.js',{
-
-            updateViaCache:'none'
-
-        }).then(function(registration){
-
-            registration.update().catch(function(err){
-
-                console.warn('[PWA-UPDATE]',err);
-
-            });
-
-        }).catch(function(err){
-
-            console.error('[PWA-REGISTER]',err);
-
-        });
-
-    });
-
-}
-
-</script>
+<script src="js/pwa-update.js" defer></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="css/navigation.css">
 <link rel="stylesheet" href="css/effects.css">
