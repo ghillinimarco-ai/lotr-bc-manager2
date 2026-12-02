@@ -1,3 +1,4 @@
+/* PWA UPDATE MANAGER - UPDATE VALIDATION TEST */
 /* ==========================================================
    PWA UPDATE MANAGER
    Phase 10 - Step 10.3F
