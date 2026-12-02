@@ -1473,12 +1473,30 @@ async function refresh(){
 
         const status=BCStorageRuntime.status();
 
-        if(status.pending||
-           status.failed||
-           status.worker){
+        if(status.saveFailed){
 
             throw new Error(
-                'Archiviazione immagini non completata'
+
+                status.saveError||
+
+                'Ultimo salvataggio non riuscito'
+            );
+        }
+
+        if(status.failed){
+
+            throw new Error(
+
+                'Archiviazioni immagini fallite: '+
+
+                status.failed
+            );
+        }
+
+        if(status.pending||status.worker){
+
+            throw new Error(
+                'Archiviazione immagini ancora in corso'
             );
         }
 
