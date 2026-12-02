@@ -24,6 +24,9 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Valida codice applicazione
+        run: node scripts/validate-code.cjs
+
       - name: Installa dipendenze
         run: npm install
 
