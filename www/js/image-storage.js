@@ -1520,12 +1520,13 @@ async function refresh(){
 
         const currentStatus=BCStorageRuntime.status();
 
-        const unchanged=
-            localStorage.getItem('lotr_bc_v3')===raw&&
-            JSON.stringify(DB)===snapshot&&
-            !currentStatus.pending&&
-            !currentStatus.failed&&
-            !currentStatus.worker;
+       const unchanged=
+    localStorage.getItem('lotr_bc_v3')===raw&&
+    JSON.stringify(DB)===snapshot&&
+    !currentStatus.pending&&
+    !currentStatus.failed&&
+    !currentStatus.worker&&
+    !currentStatus.saveFailed;
 
         return {
 
