@@ -235,6 +235,115 @@ function applyAlias(d){let n=0;const A=(c,v)=>{const m=ALIAS[c];if(v&&m&&hasK(m,
 let DL=null;try{if(typeof window!=='undefined'&&window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
 const slug=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'armata';
 /* ==========================================================
+   SAFE IMAGE & THEME VALIDATION
+   Phase 10 - Step 10.3C
+   ========================================================== */
+
+function isSafeImageData(value){
+
+    if(typeof value!=='string')return false;
+
+    const match=value.match(
+
+        /^data:image\/(jpeg|jpg|png|webp|gif);base64,([A-Za-z0-9+/]+={0,2})$/i
+
+    );
+
+    if(!match)return false;
+
+    if(match[2].length%4!==0)return false;
+
+    return true;
+}
+
+function safeThemeColor(value,fallback=''){
+
+    return typeof value==='string'&&
+        /^#[0-9a-f]{6}$/i.test(value)?
+
+        value:fallback;
+}
+
+function safeThemeNumber(value,min,max,fallback){
+
+    if(value===null||
+       value===undefined||
+       value==='')return fallback;
+
+    if(typeof value!=='number'&&
+       typeof value!=='string')return fallback;
+
+    const number=Number(value);
+
+    return Number.isFinite(number)?
+
+        Math.min(max,Math.max(min,number)):
+
+        fallback;
+}
+
+function validateArmyMedia(d){
+
+    function check(owner,key){
+
+        if(!owner)return;
+
+        const value=owner[key];
+
+        if(value===undefined||
+           value===null||
+           value==='')return;
+
+        if(!isSafeImageData(value)){
+
+            throw new Error(
+                'Formato immagine non consentito: '+key
+            );
+        }
+    }
+
+    check(d,'logo');
+    check(d,'bg');
+
+    for(const h of d.h){
+
+        check(h,'img');
+    }
+
+    for(const t of d.t){
+
+        check(t,'img');
+    }
+
+    for(const x of Object.values(d.ex||{})){
+
+        check(x,'img');
+    }
+
+    for(const key of ['c1','c2']){
+
+        if(d[key]!=null&&
+           d[key]!==''&&
+           !safeThemeColor(d[key])){
+
+            throw new Error(
+                'Colore personalizzato non valido'
+            );
+        }
+    }
+
+    if(d.bgo!=null){
+
+        d.bgo=safeThemeNumber(d.bgo,0,100,40);
+    }
+
+    if(d.bgb!=null){
+
+        d.bgb=safeThemeNumber(d.bgb,0,12,0);
+    }
+}
+
+/* ==========================================================
    PORTABLE JSON EXPORT
    Phase 9 - Step 10D
    ========================================================== */
