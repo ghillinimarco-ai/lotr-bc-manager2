@@ -236,9 +236,288 @@ function normA(d){const o=Object.assign(fresh(),d),ob=x=>x&&typeof x==='object';
  o.h=d.h.filter(ob).map(x=>{const n=Object.assign(newH(),x);n.g=normG(x.g,HS);if(!Array.isArray(n.mod)||n.mod.length!==9)n.mod=Array(9).fill(0);if(!Array.isArray(n.mfw)||n.mfw.length!==3)n.mfw=[0,0,0];return n});
  o.t=d.t.filter(ob).map(x=>{const n=Object.assign(newT(),x);n.g=normG(x.g,TS);return n});
  if(!o.h.length)o.h=fresh().h;if(!o.t.length)o.t=fresh().t;return o}
-function importText(txt){let o;try{o=JSON.parse(txt)}catch(e){return -1}
- const list=Array.isArray(o)?o:o&&Array.isArray(o.armies)?o.armies:o&&Array.isArray(o.h)&&Array.isArray(o.t)?[{name:o.name,data:o}]:null;if(!list)return -1;
- let n=0;for(const a of list){const d=a&&(a.data||(Array.isArray(a.h)&&Array.isArray(a.t)?a:null));if(!d||!Array.isArray(d.h)||!Array.isArray(d.t))continue;
-  const base=String(a.name||'Armata importata').slice(0,60);let name=base,k=0;while(DB.list.some(x=>x.name===name)){k++;name=base+' (importata'+(k>1?' '+k:'')+')'}
-  const nd=normA(d);applyAlias(nd);raceTheme(nd);DB.list.push({id:uid(),name,data:nd});n++}
- if(n){DB.cur=DB.list[DB.list.length-1].id;S=army().data}return n}
+/* ==========================================================
+   SAFE JSON IMPORT
+   Phase 10 - Step 10.3A
+   ========================================================== */
+
+const BC_IMPORT_MAX_BYTES=64*1024*1024;
+
+function importText(txt){
+
+    importText.lastError='';
+
+    try{
+
+        if(typeof txt!=='string'||!txt.trim()){
+
+            throw new Error('File vuoto');
+        }
+
+        if(txt.length>BC_IMPORT_MAX_BYTES){
+
+            throw new Error('File troppo grande');
+        }
+
+        let o;
+
+        try{
+
+            o=JSON.parse(txt);
+
+        }catch(err){
+
+            throw new Error('Formato JSON non valido');
+        }
+
+        const isRecord=value=>
+
+            value!==null&&
+            typeof value==='object'&&
+            !Array.isArray(value);
+
+        // Reject unsafe properties and excessive nesting.
+
+        const forbidden=new Set([
+
+            '__proto__',
+            'prototype',
+            'constructor'
+
+        ]);
+
+        function validateTree(value,depth){
+
+            if(depth>64){
+
+                throw new Error(
+                    'Struttura JSON troppo complessa'
+                );
+            }
+
+            if(value===null||
+               typeof value!=='object'){
+
+                if(typeof value==='number'&&
+                   !Number.isFinite(value)){
+
+                    throw new Error(
+                        'Valore numerico non valido'
+                    );
+                }
+
+                return;
+            }
+
+            for(const key of Object.keys(value)){
+
+                if(forbidden.has(key)){
+
+                    throw new Error(
+                        'Proprietà JSON non consentita'
+                    );
+                }
+
+                validateTree(value[key],depth+1);
+            }
+        }
+
+        validateTree(o,0);
+
+        // Validate backup metadata when present.
+
+        if(isRecord(o)&&
+           Object.prototype.hasOwnProperty.call(o,'app')&&
+           o.app!=='lotr-bc-roster'){
+
+            throw new Error(
+                'Backup appartenente a un’altra applicazione'
+            );
+        }
+
+        if(isRecord(o)&&
+           Array.isArray(o.armies)&&
+           Object.prototype.hasOwnProperty.call(o,'version')&&
+           o.version!==1){
+
+            throw new Error(
+                'Versione backup non supportata'
+            );
+        }
+
+        // Preserve compatibility with legacy formats.
+
+        const list=Array.isArray(o)?
+
+            o:
+
+            isRecord(o)&&Array.isArray(o.armies)?
+
+                o.armies:
+
+                isRecord(o)&&
+                Array.isArray(o.h)&&
+                Array.isArray(o.t)?
+
+                    [{name:o.name,data:o}]:
+
+                    null;
+
+        if(!list||!list.length){
+
+            throw new Error(
+                'Nessuna armata presente nel file'
+            );
+        }
+
+        const staged=[];
+
+        const names=new Set(
+            DB.list.map(a=>a.name)
+        );
+
+        const ids=new Set(
+            DB.list.map(a=>a.id)
+        );
+
+        for(let i=0;i<list.length;i++){
+
+            const a=list[i];
+
+            if(!isRecord(a)){
+
+                throw new Error(
+                    'Armata non valida: '+(i+1)
+                );
+            }
+
+            const d=a.data||
+                (
+                    Array.isArray(a.h)&&
+                    Array.isArray(a.t)?
+                    a:null
+                );
+
+            if(!isRecord(d)||
+               !Array.isArray(d.h)||
+               !Array.isArray(d.t)){
+
+                throw new Error(
+                    'Struttura armata non valida: '+(i+1)
+                );
+            }
+
+            for(const unit of [...d.h,...d.t]){
+
+                if(!isRecord(unit)){
+
+                    throw new Error(
+                        'Profilo non valido nell’armata '+(i+1)
+                    );
+                }
+
+                if(unit.g!=null&&!isRecord(unit.g)){
+
+                    throw new Error(
+                        'Equipaggiamento non valido'
+                    );
+                }
+
+                for(const values of Object.values(unit.g||{})){
+
+                    if(!Array.isArray(values)){
+
+                        throw new Error(
+                            'Gruppo equipaggiamento non valido'
+                        );
+                    }
+
+                    if(values.some(v=>
+                        v!==null&&typeof v==='object'
+                    )){
+
+                        throw new Error(
+                            'Voce equipaggiamento non valida'
+                        );
+                    }
+                }
+            }
+
+            if(d.ex!=null&&!isRecord(d.ex)){
+
+                throw new Error(
+                    'Dati aggiuntivi armata non validi'
+                );
+            }
+
+            // Prepare without modifying the live database.
+
+            const nd=normA(d);
+
+            checkPortableImages(nd);
+
+            applyAlias(nd);
+            raceTheme(nd);
+
+            const base=String(
+
+                typeof a.name==='string'&&a.name?
+
+                    a.name:
+
+                    'Armata importata'
+
+            ).slice(0,60);
+
+            let name=base;
+            let k=0;
+
+            while(names.has(name)){
+
+                k++;
+
+                name=base+' (importata'+
+                    (k>1?' '+k:'')+')';
+            }
+
+            names.add(name);
+
+            let id;
+
+            do{
+
+                id=uid();
+
+            }while(ids.has(id));
+
+            ids.add(id);
+
+            staged.push({
+
+                id:id,
+                name:name,
+                data:nd
+
+            });
+        }
+
+        // Commit only after every army has passed validation.
+
+        DB.list=DB.list.concat(staged);
+
+        DB.cur=staged[staged.length-1].id;
+
+        S=army().data;
+
+        return staged.length;
+
+    }catch(err){
+
+        console.warn('[JSON-IMPORT]',err);
+
+        importText.lastError=
+            err.message||'Importazione non riuscita';
+
+        return -1;
+    }
+}
