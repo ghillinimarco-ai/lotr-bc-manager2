@@ -484,7 +484,7 @@ if(tab==='bat'&&!window.__tutOpen&&!mo&&
   const y=scrollY;render();scrollTo(0,y);return
  }
  if(e.target.id==='cr'){delete S.c1;delete S.c2;delete S.cAuto;raceTheme(S);render();return}
- const z=e.target.closest&&e.target.closest('[data-zoom]');if(z){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000d;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';o.innerHTML=`<img src="${z.src}" style="max-width:100%;max-height:100%;border-radius:8px">`;o.onclick=()=>o.remove();document.body.appendChild(o);return}
+ const z=e.target.closest&&e.target.closest('[data-zoom]');if(z){const o=document.createElement('div');o.style.cssText='position:fixed;inset:0;background:#000d;z-index:99;display:flex;align-items:center;justify-content:center;padding:16px;cursor:zoom-out';const enlarged=document.createElement('img');enlarged.src=z.src;enlarged.style.cssText='max-width:100%;max-height:100%;border-radius:8px';o.appendChild(enlarged);o.onclick=()=>o.remove();document.body.appendChild(o);return}
  const ac=e.target.closest('[data-act]');
  if(ac){const a=ac.dataset.act;if(a==='pdf'){mo=false;render();doPdf();return}
   if(a==='exp1'||a==='expall'){mo=false;render();doExport(a);return}
