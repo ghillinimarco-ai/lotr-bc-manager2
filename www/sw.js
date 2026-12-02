@@ -143,6 +143,71 @@ self.addEventListener('activate',event=>{
 
 });
 
+/* USER REQUESTED UPDATE */
+
+self.addEventListener('message',event=>{
+
+    if(!event.data||
+       event.data.type!=='BC_ACTIVATE_UPDATE'){
+
+        return;
+    }
+
+    event.waitUntil((async()=>{
+
+        const port=event.ports[0];
+
+        try{
+
+            const windows=await self.clients.matchAll({
+
+                type:'window',
+                includeUncontrolled:true
+
+            });
+
+            const others=windows.filter(client=>
+
+                client.url.startsWith(SCOPE)&&
+
+                client.id!==event.source?.id
+
+            );
+
+            if(others.length){
+
+                throw new Error(
+
+                    'Chiudi le altre schede o finestre '+
+                    'dell’applicazione prima di aggiornare.'
+
+                );
+            }
+
+            await self.skipWaiting();
+
+            if(port){
+
+                port.postMessage({ok:true});
+            }
+
+        }catch(err){
+
+            if(port){
+
+                port.postMessage({
+
+                    ok:false,
+                    error:err.message
+
+                });
+            }
+        }
+
+    })());
+
+});
+
 /* FETCH */
 
 self.addEventListener('fetch',event=>{
