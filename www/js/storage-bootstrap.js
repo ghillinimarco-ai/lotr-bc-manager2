@@ -85,17 +85,70 @@
         localStorage.setItem(FLAG,'1');
         location.reload();
     }
-    function status(){
-        return {active,compactChars:(localStorage.getItem(KEY)||'').length,
-            legacyChars:(localStorage.getItem('lotr_bc_v2')||'').length,
-            pending:Array.from(wanted).filter(s=>!known.has(s)&&!failed.has(s)).length,
-            failed:failed.size,worker};
-    }
-    window.BCStorageRuntime=Object.freeze({
-        get active(){return active;},takeInitial,persist,activate,status,
-        retry:function(){failed.clear();if(active)save();}
-    });
+     function status(){
 
+        return {
+
+            active:active,
+
+            compactChars:
+                (localStorage.getItem(KEY)||'').length,
+
+            legacyChars:
+                (localStorage.getItem('lotr_bc_v2')||'').length,
+
+            pending:Array.from(wanted).filter(
+
+                s=>!known.has(s)&&!failed.has(s)
+
+            ).length,
+
+            failed:failed.size,
+
+            worker:worker,
+
+            saveError:typeof save==='function'?
+
+                (save.lastError||''):'',
+
+            saveFailed:typeof save==='function'?
+
+                !!save.w:false
+        };
+    }
+
+    function retry(){
+
+        if(!active){
+
+            throw new Error(
+                'Archivio ottimizzato non attivo'
+            );
+        }
+
+        if(worker){
+
+            throw new Error(
+                'Archiviazione già in corso'
+            );
+        }
+
+        failed.clear();
+
+        return save();
+    }
+
+    window.BCStorageRuntime=Object.freeze({
+
+        get active(){return active;},
+
+        takeInitial,
+        persist,
+        activate,
+        status,
+        retry
+
+    });
     function loadScript(name){
         return new Promise(function(resolve,reject){
             const script=document.createElement('script');
