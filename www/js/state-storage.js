@@ -6,28 +6,147 @@ const newH=()=>({name:'',model:'',rank:'',path:'',mod:Array(9).fill(0),mfw:[0,0,
 const newT=()=>({name:'',model:'',rank:'',g:mk(TS),xp:'',miss:false,img:''});
 const fresh=()=>({bc:'',infl:0,wand:'',notes:'',h:Array.from({length:3},newH),t:Array.from({length:5},newT)});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+/* SAFE DATABASE INITIALIZATION */
+
 let DB;
 
-if(window.BCStorageRuntime&&BCStorageRuntime.active){
+function validateStoredArmy(d){
 
-    DB=BCStorageRuntime.takeInitial();
+    const isRecord=x=>
+        x!==null&&
+        typeof x==='object'&&
+        !Array.isArray(x);
 
-    if(!DB){
+    const validUnit=x=>
+        isRecord(x)&&
+        isRecord(x.g)&&
+        Object.values(x.g).every(
+            values=>Array.isArray(values)
+        );
+
+    return isRecord(d)&&
+        Array.isArray(d.h)&&
+        Array.isArray(d.t)&&
+        d.h.every(validUnit)&&
+        d.t.every(validUnit);
+}
+
+function validateStoredDB(db){
+
+    if(!db||
+       !Array.isArray(db.list)||
+       !db.list.length){
+
         throw new Error(
-            'Database compatto non disponibile'
+            'Struttura database non valida'
         );
     }
 
-}else{
+    const ids=new Set();
 
-    try{
-        DB=JSON.parse(
-            localStorage.getItem('lotr_bc_v2')
-        );
-    }catch(e){}
+    for(const a of db.list){
+
+        if(!a||
+           typeof a.id!=='string'||
+           !a.id||
+           typeof a.name!=='string'||
+           ids.has(a.id)||
+           !validateStoredArmy(a.data)){
+
+            throw new Error(
+                'Archivio armate non valido'
+            );
+        }
+
+        ids.add(a.id);
+    }
+
+    if(!ids.has(db.cur)){
+
+        db.cur=db.list[0].id;
+    }
+
+    return db;
 }
 
-if(!DB||!DB.list||!DB.list.length){let o;try{o=JSON.parse(localStorage.getItem(K))}catch(e){}DB={cur:'',list:[{id:uid(),name:'Armata 1',data:o||fresh()}]};DB.cur=DB.list[0].id}
+function readStoredJSON(key){
+
+    const raw=localStorage.getItem(key);
+
+    if(raw===null)return null;
+
+    try{
+
+        const parsed=JSON.parse(raw);
+
+        if(parsed===null){
+
+            throw new Error('Archivio nullo');
+        }
+
+        return parsed;
+
+    }catch(err){
+
+        throw new Error(
+            'Archivio danneggiato: '+key
+        );
+    }
+}
+
+if(window.BCStorageRuntime&&
+   BCStorageRuntime.active){
+
+    DB=validateStoredDB(
+        BCStorageRuntime.takeInitial()
+    );
+
+}else{
+
+    const stored=readStoredJSON(
+        'lotr_bc_v2'
+    );
+
+    if(stored!==null){
+
+        DB=validateStoredDB(stored);
+
+    }else{
+
+        if(localStorage.getItem('lotr_bc_v3')!==null){
+
+            throw new Error(
+                'Archivio compatto presente ma non attivo. '+
+                'Verificare i dati prima di continuare.'
+            );
+        }
+
+        const legacy=readStoredJSON(K);
+
+        if(legacy!==null&&
+           !validateStoredArmy(legacy)){
+
+            throw new Error(
+                'Archivio precedente non valido'
+            );
+        }
+
+        const id=uid();
+
+        DB={
+
+            cur:id,
+
+            list:[{
+
+                id:id,
+                name:'Armata 1',
+                data:legacy||fresh()
+
+            }]
+        };
+    }
+}
 const army=()=>DB.list.find(a=>a.id===DB.cur)||DB.list[0];
 const emp=x=>!x.name&&!x.model&&!x.img&&!x.xp&&Object.values(x.g).every(a=>a.every(v=>!v))&&(x.mfw||[]).every(v=>!v)&&(x.mod||[]).every(v=>!v);
 DB.list.forEach(a=>{const d=a.data;while(d.h.length>3&&emp(d.h[d.h.length-1]))d.h.pop();while(d.t.length>5&&emp(d.t[d.t.length-1]))d.t.pop()});
