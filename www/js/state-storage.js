@@ -604,9 +604,11 @@ function importText(txt){
 
             // Prepare without modifying the live database.
 
-            const nd=normA(d);
+const nd=normA(d);
 
-            checkPortableImages(nd);
+checkPortableImages(nd);
+
+validateArmyMedia(nd);
 
             applyAlias(nd);
             raceTheme(nd);
