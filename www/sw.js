@@ -72,8 +72,8 @@ const SHELL=[
     'js/tutorial.js',
     'js/interface-guards.js',
     'js/post-battle.js',
-    'js/storage-ui.js'
-
+    'js/storage-ui.js',
+'js/pwa-update.js'
 ];
 
 const SCOPE=self.registration.scope;
