@@ -238,7 +238,80 @@ document.addEventListener('change',e=>{const el=e.target,p=el.dataset.p;
     return;
 }
 
- if(el.id==='imp'){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const n=importText(String(r.result));mo=false;render();toast(n>0?`Importate ${n} armat${n>1?'e':'a'}`:'File non valido: nessuna armata importata')};r.onerror=()=>toast('Lettura del file non riuscita');r.readAsText(f);return}
+ /* SAFE JSON FILE READER */
+
+if(el.id==='imp'){
+
+    const f=el.files[0];
+
+    if(!f)return;
+
+    el.value='';
+
+    if(f.size===0){
+
+        alert('Il file selezionato è vuoto.');
+        return;
+    }
+
+    if(f.size>BC_IMPORT_MAX_BYTES){
+
+        alert(
+            'File troppo grande.\n'+
+            'Dimensione massima consentita: 64 MiB.'
+        );
+
+        return;
+    }
+
+    const r=new FileReader();
+
+    r.onload=()=>{
+
+        const n=importText(String(r.result));
+
+        if(n<1){
+
+            alert(
+
+                'Importazione annullata.\n\n'+
+
+                (
+                    importText.lastError||
+                    'File non valido'
+                )+
+
+                '\n\nNessuna armata aggiunta.'
+
+            );
+
+            return;
+        }
+
+        mo=false;
+
+        render();
+
+        toast(
+            `Importate ${n} armat${n>1?'e':'a'}`
+        );
+    };
+
+    r.onerror=()=>{
+
+        alert('Lettura del file non riuscita.');
+    };
+
+    r.onabort=()=>{
+
+        toast('Importazione annullata');
+    };
+
+    r.readAsText(f);
+
+    return;
+}
+
  if(el.id==='asel'){DB.cur=el.value;S=army().data;render();scrollTo(0,0);return}
  if(el.id==='aname'){army().name=el.value.trim()||'Senza nome';render();return}if(el.dataset.img){
   const[a,i]=el.dataset.img.split('.'),f=el.files[0];if(!f)return;
