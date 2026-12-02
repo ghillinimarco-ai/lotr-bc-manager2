@@ -28,36 +28,85 @@ public class SaveDocumentPlugin extends Plugin {
         call.resolve(result);
     }
 
-    @PluginMethod
+        @PluginMethod
     public void choose(PluginCall call) {
 
-        getActivity().runOnUiThread(() -> {
+        Activity activity = getActivity();
 
-            new AlertDialog.Builder(getActivity())
-                .setTitle("Esporta file")
-                .setItems(
-                    new String[]{
-                        "Salva sul dispositivo",
-                        "Condividi"
-                    },
-                    (dialog, which) -> {
+        if (activity == null ||
+            activity.isFinishing() ||
+            activity.isDestroyed()) {
 
-                        choiceResult(
-                            call,
-                            which == 0 ? "save" : "share"
-                        );
-                    }
-                )
-                .setNegativeButton(
-                    "Annulla",
-                    (dialog, which) ->
-                        choiceResult(call, "cancel")
-                )
-                .setOnCancelListener(
-                    dialog ->
-                        choiceResult(call, "cancel")
-                )
-                .show();
+            call.reject(
+                "Interfaccia Android non disponibile"
+            );
+
+            return;
+        }
+
+        activity.runOnUiThread(() -> {
+
+            try {
+
+                if (activity.isFinishing() ||
+                    activity.isDestroyed()) {
+
+                    call.reject(
+                        "Interfaccia Android non disponibile"
+                    );
+
+                    return;
+                }
+
+                new AlertDialog.Builder(activity)
+
+                    .setTitle("Esporta file")
+
+                    .setItems(
+
+                        new String[]{
+                            "Salva sul dispositivo",
+                            "Condividi"
+                        },
+
+                        (dialog, which) ->
+
+                            choiceResult(
+                                call,
+                                which == 0 ?
+                                    "save" : "share"
+                            )
+                    )
+
+                    .setNegativeButton(
+
+                        "Annulla",
+
+                        (dialog, which) ->
+
+                            choiceResult(
+                                call, "cancel"
+                            )
+                    )
+
+                    .setOnCancelListener(
+
+                        dialog ->
+
+                            choiceResult(
+                                call, "cancel"
+                            )
+                    )
+
+                    .show();
+
+            } catch (Exception e) {
+
+                call.reject(
+                    "Impossibile aprire il menu: " +
+                    e.getMessage()
+                );
+            }
         });
     }
 
