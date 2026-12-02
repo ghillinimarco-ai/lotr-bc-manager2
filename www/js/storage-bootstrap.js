@@ -39,7 +39,13 @@
                         if(!result.ok)throw new Error(result.error||'Copia fallita');
                         if(wanted.has(source)){
                             known.set(source,result.id);
-                            save(); // Save the current DB, never the older snapshot.
+                           if(!save()){
+
+    console.warn(
+        '[COMPACT-STORAGE]',
+        'Immagine archiviata, ma snapshot non salvato'
+    );
+}
                         }
                     }catch(err){
                         if(wanted.has(source))failed.add(source);
