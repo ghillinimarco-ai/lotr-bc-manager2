@@ -310,7 +310,7 @@ if(el.id==='imp'){
 
             );
         }
-
+    }; // Fine callback FileReader.onload
     r.onerror=()=>{
 
         alert('Lettura del file non riuscita.');
