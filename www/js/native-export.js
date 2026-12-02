@@ -1,11 +1,14 @@
 /* ==========================================================
    NATIVE FILE EXPORT
    Android JSON and PDF support
+   Phase 10 - Step 10.3E
    ========================================================== */
 
 (function(){
 
     'use strict';
+
+    let exporting=false;
 
     function isNative(){
 
@@ -18,6 +21,11 @@
         );
     }
 
+    function isBusy(){
+
+        return exporting;
+    }
+
     function binaryToBase64(bytes){
 
         return new Promise(function(resolve,reject){
@@ -26,17 +34,35 @@
 
             reader.onload=function(){
 
-                resolve(
-                    String(reader.result).split(',')[1]
-                );
+                const result=String(reader.result);
+
+                const index=result.indexOf(',');
+
+                if(index<0){
+
+                    reject(new Error(
+                        'Conversione file non riuscita'
+                    ));
+
+                    return;
+                }
+
+                resolve(result.slice(index+1));
             };
 
             reader.onerror=function(){
-                reject(reader.error);
+
+                reject(
+                    reader.error||
+                    new Error('Lettura file non riuscita')
+                );
             };
 
             reader.onabort=function(){
-                reject(new Error('Conversione annullata'));
+
+                reject(new Error(
+                    'Conversione annullata'
+                ));
             };
 
             reader.readAsDataURL(
@@ -45,91 +71,209 @@
         });
     }
 
-let exporting=false;
+    function validateFilename(filename){
 
-async function save(filename,data){
-
-    if(exporting)return;
-
-    exporting=true;
-
-    try{
-
-        const cap=window.Capacitor;
-
-        if(!isNative()){
+        if(typeof filename!=='string'||
+           !filename||
+           /[\\/\x00-\x1f]/.test(filename)||
+           !/\.(json|pdf)$/i.test(filename)){
 
             throw new Error(
-                'Piattaforma non nativa'
+                'Nome file non valido'
             );
         }
+    }
 
-        if(!cap.isPluginAvailable('Filesystem')||
-           !cap.isPluginAvailable('Share')||
-           !cap.isPluginAvailable('SaveDocument')){
+    function uniqueShareName(filename){
 
-            throw new Error(
-                'Plugin di esportazione non disponibili'
-            );
-        }
+        const extension=filename.slice(
+            filename.lastIndexOf('.')
+        );
 
-        const fs=cap.Plugins.Filesystem;
-        const share=cap.Plugins.Share;
-        const saver=cap.Plugins.SaveDocument;
+        const base=filename.slice(
+            0,filename.lastIndexOf('.')
+        );
 
-        const choice=await saver.choose();
+        const suffix=Date.now().toString(36)+
+            '-'+Math.random().toString(36).slice(2,8);
 
-        if(choice.action==='cancel')return;
+        return base+'-'+suffix+extension;
+    }
 
-        const options={
+    async function removeTemporary(fs,path){
 
-            path:filename,
+        if(!fs||!path)return;
 
-            directory:'CACHE'
-        };
+        try{
 
-        if(typeof data==='string'){
+            await fs.deleteFile({
 
-            options.data=data;
-            options.encoding='utf8';
+                path:path,
+                directory:'CACHE'
 
-        }else{
-
-            options.data=await binaryToBase64(data);
-        }
-
-        const file=await fs.writeFile(options);
-
-        if(!file.uri){
-
-            throw new Error(
-                'File temporaneo non disponibile'
-            );
-        }
-
-        if(choice.action==='save'){
-
-            const result=await saver.saveFile({
-
-                filename:filename,
-
-                mimeType:filename.endsWith('.pdf')?
-
-                    'application/pdf':
-
-                    'application/json'
             });
 
-            if(result.saved){
+        }catch(err){
 
-                toast('File salvato: '+filename);
+            console.warn(
+                '[EXPORT-CACHE-CLEANUP]',err
+            );
+        }
+    }
+
+    async function save(filename,data){
+
+        if(exporting){
+
+            toast(
+                'Esportazione già in corso'
+            );
+
+            return {
+                ok:false,
+                busy:true
+            };
+        }
+
+        exporting=true;
+
+        let fs=null;
+        let temporaryPath=null;
+        let keepTemporary=false;
+
+        try{
+
+            validateFilename(filename);
+
+            const cap=window.Capacitor;
+
+            if(!isNative()){
+
+                throw new Error(
+                    'Piattaforma non nativa'
+                );
+            }
+
+            if(!cap.isPluginAvailable('Filesystem')||
+               !cap.isPluginAvailable('Share')||
+               !cap.isPluginAvailable('SaveDocument')){
+
+                throw new Error(
+                    'Plugin di esportazione non disponibili'
+                );
+            }
+
+            fs=cap.Plugins.Filesystem;
+
+            const share=cap.Plugins.Share;
+
+            const saver=cap.Plugins.SaveDocument;
+
+            const choice=await saver.choose();
+
+            if(choice.action==='cancel'){
+
+                return {
+                    ok:false,
+                    cancelled:true
+                };
+            }
+
+            if(choice.action!=='save'&&
+               choice.action!=='share'){
+
+                throw new Error(
+                    'Operazione di esportazione non valida'
+                );
+            }
+
+            temporaryPath=choice.action==='share'?
+
+                uniqueShareName(filename):
+
+                filename;
+
+            const options={
+
+                path:temporaryPath,
+                directory:'CACHE'
+            };
+
+            if(typeof data==='string'){
+
+                if(!data.length){
+
+                    throw new Error(
+                        'Documento vuoto'
+                    );
+                }
+
+                options.data=data;
+
+                options.encoding='utf8';
 
             }else{
 
-                toast('Salvataggio annullato');
+                options.data=
+                    await binaryToBase64(data);
+
+                if(!options.data){
+
+                    throw new Error(
+                        'Documento vuoto'
+                    );
+                }
             }
 
-        }else if(choice.action==='share'){
+            const file=await fs.writeFile(options);
+
+            if(!file||!file.uri){
+
+                throw new Error(
+                    'File temporaneo non disponibile'
+                );
+            }
+
+            if(choice.action==='save'){
+
+                const result=await saver.saveFile({
+
+                    filename:temporaryPath,
+
+                    mimeType:/\.pdf$/i.test(filename)?
+
+                        'application/pdf':
+
+                        'application/json'
+                });
+
+                if(result.saved){
+
+                    toast(
+                        'File salvato: '+filename
+                    );
+
+                    return {
+
+                        ok:true,
+                        saved:true
+
+                    };
+                }
+
+                toast('Salvataggio annullato');
+
+                return {
+
+                    ok:false,
+                    cancelled:true
+
+                };
+            }
+
+            // Keep shared files available for receiving apps.
+
+            keepTemporary=true;
 
             await share.share({
 
@@ -138,20 +282,42 @@ async function save(filename,data){
                 files:[file.uri],
 
                 dialogTitle:'Esporta '+filename
+
             });
+
+            return {
+
+                ok:true,
+                shareCompleted:true
+
+            };
+
+        }finally{
+
+            try{
+
+                if(temporaryPath&&!keepTemporary){
+
+                    await removeTemporary(
+                        fs,temporaryPath
+                    );
+                }
+
+            }finally{
+
+                exporting=false;
+            }
         }
-
-    }finally{
-
-        exporting=false;
     }
-}
 
     window.BCNativeExport=Object.freeze({
 
         isNative:isNative,
 
+        isBusy:isBusy,
+
         save:save
+
     });
 
 })();
