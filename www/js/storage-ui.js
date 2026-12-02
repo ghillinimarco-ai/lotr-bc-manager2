@@ -1,6 +1,6 @@
 /* ==========================================================
    STORAGE MANAGEMENT UI
-   Phase 9 - Step 11F.5
+   Phase 10 - Step 10.3D
    ========================================================== */
 
 (function(){
@@ -9,7 +9,8 @@
 
     function formatSize(chars){
 
-        return (chars/1024).toFixed(2)+' KiB';
+        return (chars/1024).toFixed(2)+
+            ' KiB (stima)';
     }
 
     async function open(){
@@ -58,11 +59,20 @@
                 Verifica archivio...
             </div>
 
+            <div id="bc-storage-status"
+                 style="line-height:1.7;margin-bottom:15px">
+            </div>
+
             <div style="display:grid;gap:10px">
 
                 <button class="btn"
                         id="bc-storage-audit">
                     🛡 Verifica integrità
+                </button>
+
+                <button class="btn"
+                        id="bc-storage-retry">
+                    ↻ Ripeti salvataggio
                 </button>
 
                 <button class="btn"
@@ -86,8 +96,16 @@
             '#bc-storage-info'
         );
 
+        const statusBox=panel.querySelector(
+            '#bc-storage-status'
+        );
+
         const auditButton=panel.querySelector(
             '#bc-storage-audit'
+        );
+
+        const retryButton=panel.querySelector(
+            '#bc-storage-retry'
         );
 
         const cleanupButton=panel.querySelector(
@@ -105,6 +123,7 @@
             busy=value;
 
             auditButton.disabled=value;
+            retryButton.disabled=value;
             closeButton.disabled=value;
 
             if(value){
@@ -112,12 +131,51 @@
             }
         }
 
+        function showStatus(){
+
+            const s=BCStorageRuntime.status();
+
+            statusBox.textContent='';
+
+            const rows=[
+
+                ['Immagini in elaborazione',s.pending],
+
+                ['Archiviazioni fallite',s.failed],
+
+                ['Processo attivo',s.worker?'Sì':'No'],
+
+                ['Errore salvataggio',
+                    s.saveError||'Nessuno']
+
+            ];
+
+            for(const row of rows){
+
+                const line=document.createElement('div');
+
+                const value=document.createElement('b');
+
+                line.textContent=row[0]+': ';
+
+                value.textContent=String(row[1]);
+
+                line.appendChild(value);
+
+                statusBox.appendChild(line);
+            }
+
+            return s;
+        }
+
         function showError(err){
 
             console.error('[STORAGE-UI]',err);
 
             info.textContent=
+
                 '⚠ Verifica non riuscita: '+
+
                 (err.message||String(err));
 
             cleanupButton.disabled=true;
@@ -170,10 +228,13 @@
             `;
 
             cleanupButton.disabled=
+
                 !report.ok||
+
                 report.legacyChars===0;
 
             cleanupButton.textContent=
+
                 report.legacyChars===0?
 
                 '✅ Vecchio archivio già rimosso':
@@ -204,6 +265,85 @@
             }finally{
 
                 lock(false);
+
+                try{
+                    showStatus();
+                }catch(err){
+                    showError(err);
+                }
+            }
+        }
+
+        async function retry(){
+
+            if(busy)return;
+
+            lock(true);
+
+            info.textContent=
+                'Nuovo tentativo di salvataggio...';
+
+            try{
+
+                const s=BCStorageRuntime.status();
+
+                if(s.worker){
+
+                    throw new Error(
+                        'Archiviazione già in corso. '+
+                        'Ripeti la verifica al termine.'
+                    );
+                }
+
+                const saved=BCStorageRuntime.retry();
+
+                if(!saved){
+
+                    throw new Error(
+
+                        save.lastError||
+
+                        'Salvataggio non riuscito'
+                    );
+                }
+
+                info.textContent=
+
+                    'Snapshot salvato. '+
+                    'Verifica delle immagini in corso.';
+
+                const current=showStatus();
+
+                if(current.worker||current.pending){
+
+                    info.textContent=
+
+                        'Elaborazione immagini avviata. '+
+                        'Premi Verifica integrità '+
+                        'al termine del processo.';
+
+                }else{
+
+                    const report=
+
+                        await BCStorageMaintenance.audit();
+
+                    showReport(report);
+                }
+
+            }catch(err){
+
+                showError(err);
+
+            }finally{
+
+                lock(false);
+
+                try{
+                    showStatus();
+                }catch(err){
+                    showError(err);
+                }
             }
         }
 
@@ -216,14 +356,19 @@
                 'Eliminare il vecchio archivio?\n\n'+
 
                 'Le armate e le fotografie attuali '+
+
                 'rimarranno nel nuovo archivio.\n\n'+
 
                 'Non potrai tornare a una versione '+
+
                 'precedente senza ripristinare un backup.\n\n'+
 
                 'Conferma soltanto se hai esportato e '+
+
                 'verificato un backup JSON aggiornato '+
+
                 'di tutte le armate e hai chiuso '+
+
                 'eventuali altre schede dell’app.'
             );
 
@@ -234,6 +379,7 @@
             try{
 
                 const report=
+
                     await BCStorageMaintenance.audit();
 
                 if(!report.ok){
@@ -249,7 +395,8 @@
                 if(!status.active||
                    status.pending||
                    status.failed||
-                   status.worker){
+                   status.worker||
+                   status.saveFailed){
 
                     throw new Error(
                         'Archivio non pronto'
@@ -261,9 +408,8 @@
                 );
 
                 const finalReport=
-                    await BCStorageMaintenance.audit();
 
-                showReport(finalReport);
+                    await BCStorageMaintenance.audit();
 
                 if(!finalReport.ok||
                    finalReport.legacyChars!==0){
@@ -272,6 +418,8 @@
                         'Verifica finale non superata'
                     );
                 }
+
+                showReport(finalReport);
 
                 toast('Vecchio archivio rimosso');
 
@@ -282,10 +430,18 @@
             }finally{
 
                 lock(false);
+
+                try{
+                    showStatus();
+                }catch(err){
+                    showError(err);
+                }
             }
         }
 
         auditButton.onclick=refresh;
+
+        retryButton.onclick=retry;
 
         cleanupButton.onclick=cleanup;
 
