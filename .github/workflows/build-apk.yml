@@ -165,15 +165,19 @@ jobs:
 
           echo "=== VERIFICA FIRMA DIGITALE ==="
 
-                    CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")
+                   CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1)
 
           printf '%s\n' "$CERT_INFO"
 
-          ACTUAL_CERT=$(printf '%s\n' "$CERT_INFO" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}')
+          echo "=== RICERCA IMPRONTA CERTIFICATO ==="
+
+          CERT_LINES=$(printf '%s\n' "$CERT_INFO" | grep -Ei '^[[:space:]]*Signer[[:space:]]+(#[0-9]+[[:space:]]+)?certificate[[:space:]]+SHA-?256[[:space:]]+digest[[:space:]]*:' || true)
+
+          printf '%s\n' "$CERT_LINES"
 
           EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
 
-          ACTUAL_CERT=$(printf '%s' "$ACTUAL_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_LINES" | sed -E 's/^[^:]*:[[:space:]]*//' | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
 
           echo "=== DIAGNOSTICA CERTIFICATO ==="
           echo "Certificato atteso:   [$EXPECTED_CERT]"
@@ -197,7 +201,6 @@ jobs:
           fi
 
           echo "[OK] Certificato permanente verificato"
-
 
           echo "=== VERIFICA IDENTITA E VERSIONE ==="
 
