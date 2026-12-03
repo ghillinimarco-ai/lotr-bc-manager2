@@ -202,15 +202,20 @@ prima dell'integrazione nel branch main.
 
 ## Documentazione tecnica
 
-Documentazione prevista durante lo Step 10.5:
+| Documento | Descrizione |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architettura e organizzazione dei moduli |
+| [BUILD.md](docs/BUILD.md) | Compilazione APK e pubblicazione PWA |
+| [MAINTENANCE.md](docs/MAINTENANCE.md) | Manuale operativo di manutenzione |
+| [SECURITY.md](docs/SECURITY.md) | Sicurezza, dipendenze e firma permanente |
+| [TESTING.md](docs/TESTING.md) | Protocollo di collaudo e regressione |
+| [RECOVERY.md](docs/RECOVERY.md) | Backup, recupero e ripristino |
+| [CHANGELOG.md](CHANGELOG.md) | Storico delle modifiche |
 
-- docs/ARCHITECTURE.md
-- docs/BUILD.md
-- docs/MAINTENANCE.md
-- docs/SECURITY.md
-- docs/TESTING.md
-- docs/RECOVERY.md
-- CHANGELOG.md
+### Documentazione storica
+
+- [Analisi tecnica iniziale](docs/ANALISI-TECNICA.md)
+- [Piano di riorganizzazione](docs/PIANO-RIORGANIZZAZIONE.md)
 
 ## Roadmap
 
