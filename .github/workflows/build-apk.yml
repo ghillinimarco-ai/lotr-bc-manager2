@@ -141,11 +141,102 @@ jobs:
             --print-certs \
             dist/LOTR-Roster.apk
 
+      - name: Verifica integrita APK finale
+        env:
+          EXPECTED_CERT: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+
+          APK=dist/LOTR-Roster.apk
+
+          test -s "$APK"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1 | xargs dirname)
+
+          EXPECTED_APP_ID="com.tuonome.lotrroster"
+          EXPECTED_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          EXPECTED_VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"
+
+          echo "=== VERIFICA ALLINEAMENTO APK ==="
+
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+
+          echo "=== VERIFICA FIRMA DIGITALE ==="
+
+          CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")
+
+          printf '%s\n' "$CERT_INFO"
+
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+
+          EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+
+          ACTUAL_CERT=$(printf '%s' "$ACTUAL_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+
+          if [[ ! "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Variabile ANDROID_CERT_SHA256 assente o non valida"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Certificato APK differente dal certificato permanente"
+            exit 1
+          fi
+
+          echo "[OK] Certificato permanente verificato"
+
+          echo "=== VERIFICA IDENTITA E VERSIONE ==="
+
+          BADGING=$("$BUILD_TOOLS/aapt" dump badging "$APK")
+
+          PACKAGE_INFO=$(printf '%s\n' "$BADGING" | grep '^package:')
+
+          printf '%s\n' "$PACKAGE_INFO"
+
+          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* name='\([^']*\)'.*/\1/p")
+
+          ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p")
+
+          ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
+
+          if [ "$ACTUAL_APP_ID" != "$EXPECTED_APP_ID" ]; then
+            echo "::error::Application ID non valido"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_VERSION_CODE" != "$EXPECTED_VERSION_CODE" ]; then
+            echo "::error::Version Code non valido"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_VERSION_NAME" != "$EXPECTED_VERSION_NAME" ]; then
+            echo "::error::Version Name non valido"
+            exit 1
+          fi
+
+          echo "[OK] Application ID verificato"
+          echo "[OK] Version Code verificato"
+          echo "[OK] Version Name verificato"
+
+          echo "=== GENERAZIONE CHECKSUM ==="
+
+          (
+            cd dist
+            sha256sum LOTR-Roster.apk > LOTR-Roster.apk.sha256
+            sha256sum -c LOTR-Roster.apk.sha256
+          )
+
+          echo "=== APK VALIDATION PASSED ==="
+
       - name: Salva APK come artifact
         uses: actions/upload-artifact@v6
         with:
           name: LOTR-Roster-APK
-          path: dist/LOTR-Roster.apk
+          path: |
+            dist/LOTR-Roster.apk
+            dist/LOTR-Roster.apk.sha256
           if-no-files-found: error
 
       - name: Pubblica release
@@ -153,5 +244,7 @@ jobs:
         with:
           tag_name: v${{ github.run_number }}
           name: LOTR Roster v${{ github.run_number }}
-          files: dist/LOTR-Roster.apk
+          files: |
+            dist/LOTR-Roster.apk
+            dist/LOTR-Roster.apk.sha256
           fail_on_unmatched_files: true
