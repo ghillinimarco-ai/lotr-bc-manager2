@@ -1,0 +1,919 @@
+
+# LOTR Battle Company Roster — Changelog
+
+Tutte le modifiche significative al progetto
+LOTR Battle Company Roster saranno documentate
+in questo file.
+
+Il changelog è organizzato per versioni
+e categorie di modifica.
+
+La sezione Unreleased contiene le modifiche
+non ancora distribuite come versione stabile.
+
+Il versionamento Android utilizza
+il numero di esecuzione del workflow Build APK.
+
+## [Unreleased]
+
+Periodo di riferimento:
+
+26 novembre 2026 - 3 dicembre 2026
+
+Branch di sviluppo:
+
+refactor/js-modularization-step1
+
+Stato:
+
+Refactoring consolidato.
+Documentazione in completamento.
+Regression Testing e Stable Release da completare.
+
+### Sintesi
+
+Riorganizzazione progressiva dell'applicazione
+originariamente contenuta in un documento HTML monolitico.
+
+Introduzione di moduli applicativi,
+ottimizzazione della persistenza,
+miglioramento delle prestazioni,
+esportazioni native Android,
+firma permanente degli APK,
+aggiornamento della PWA
+e consolidamento dell'infrastruttura GitHub Actions.
+
+---
+
+## Added — Funzionalità e componenti aggiunti
+
+### Architettura
+
+- Separazione dei fogli di stile dal documento HTML.
+- Introduzione di moduli JavaScript dedicati.
+- Separazione dei dati applicativi.
+- Separazione delle risorse grafiche.
+- Organizzazione delle funzionalità
+  in componenti più facilmente manutenibili.
+- Introduzione di un bootstrap applicativo.
+- Caricamento sequenziale dei moduli.
+- Promise BCBootReady per l'inizializzazione.
+- Gestione diagnostica degli errori di avvio.
+
+### Moduli applicativi
+
+Introduzione dei seguenti file JavaScript
+nella struttura modulare consolidata:
+
+- app.js
+- battle.js
+- battle-extensions.js
+- cards.js
+- company-init.js
+- database.js
+- faction-icons.js
+- graphics-effects.js
+- image-storage.js
+- images-bene.js
+- images-male.js
+- images-lupo.js
+- interface-guards.js
+- mfw-ui.js
+- native-export.js
+- navigation.js
+- pdf.js
+- photo.js
+- post-battle.js
+- pwa-update.js
+- rating.js
+- render.js
+- roster-extensions.js
+- save-local.js
+- state-storage.js
+- storage-bootstrap.js
+- storage-ui.js
+- tutorial.js
+
+La modularizzazione mantiene
+l'utilizzo di script JavaScript classici
+con dipendenze condivise.
+
+### Fogli di stile
+
+Introduzione dei fogli di stile:
+
+- styles.css
+- css/navigation.css
+- css/effects.css
+- css/tutorial.css
+- css/audio.css
+- css/company.css
+- css/tablet.css
+
+Separazione delle responsabilità grafiche
+e mantenimento dell'ordine di caricamento.
+
+### Risorse grafiche
+
+Introduzione di risorse dedicate:
+
+- assets/images/bene.svg
+- assets/images/male.svg
+- assets/images/lupo.svg
+- assets/images/tutorial-icon.png
+- assets/images/tutorial-mascot.png
+
+Riduzione delle risorse incorporate
+direttamente nel documento HTML.
+
+### Persistenza delle immagini
+
+- Introduzione di un motore IndexedDB.
+- Database lotr-bc-images.
+- Object Store images.
+- API BCImageStorage.
+- API BCImageMigration.
+- API BCImageURLs.
+- API BCImageDisplay.
+- API BCNewImages.
+- Gestione dei riferimenti alle immagini.
+- Ricostruzione delle fotografie.
+- Gestione delle risorse immagine archiviate.
+- Supporto alla migrazione delle immagini esistenti.
+
+### Persistenza compatta
+
+- Introduzione del formato lotr_bc_v3.
+- Introduzione del flag lotr_bc_v3_active.
+- Attivazione esplicita del formato compatto.
+- Preparazione e verifica prima dell'attivazione.
+- Conservazione dell'archivio precedente
+  durante la procedura di migrazione prevista.
+- Ricostruzione delle immagini durante il bootstrap.
+- Snapshot persistenti.
+- Archiviazione asincrona delle nuove immagini.
+- API BCCompactDB.
+- API BCCompactPersistence.
+- API BCStorageRuntime.
+- API BCStorageMaintenance.
+- API BCStorageUI.
+- Interfaccia Gestione archivio.
+- Diagnostica dello stato di persistenza.
+- Gestione delle operazioni pendenti.
+- Gestione degli errori di archiviazione.
+- Supporto a nuovi tentativi di archiviazione.
+- Pulizia controllata delle risorse inutilizzate.
+
+Il formato compatto è opzionale
+e non deve essere considerato
+automaticamente attivo per tutti gli utenti.
+
+### Esportazioni native Android
+
+- Introduzione del modulo native-export.js.
+- Introduzione del plugin Java SaveDocument.
+- Introduzione del sorgente MainActivity.java
+  per la registrazione del plugin.
+- Menu nativo di esportazione.
+- Salvataggio dei documenti sul dispositivo.
+- Selezione della destinazione Android.
+- Condivisione nativa tramite Capacitor Share.
+- Supporto ai documenti JSON.
+- Supporto ai documenti PDF.
+- Gestione delle operazioni annullate.
+- Gestione dei file temporanei.
+- Controlli sui nomi dei file.
+- Gestione degli errori di esportazione.
+
+### PWA
+
+- Cache applicativa versionata.
+- Elenco delle risorse necessarie offline.
+- Versionamento del Service Worker
+  mediante SHA del commit GitHub.
+- Introduzione del PWA Update Manager.
+- Rilevamento delle nuove versioni.
+- Attivazione controllata degli aggiornamenti.
+- Possibilità di rinviare un aggiornamento.
+- Verifica dello stato dell'archivio.
+- Controllo delle operazioni pendenti.
+- Verifica della presenza di altre finestre.
+- Gestione delle cache obsolete.
+- Protezioni per preservare i dati
+  durante l'aggiornamento.
+
+I file multimediali MP3 e MP4
+sono esclusi dalla gestione offline
+del Service Worker attuale.
+
+### Compilazione e distribuzione
+
+- Validazione automatica dei sorgenti JavaScript.
+- Validazione degli script inline.
+- Validazione dei file JSON previsti.
+- Introduzione di scripts/validate-code.cjs.
+- Introduzione di package-lock.json.
+- Installazione mediante npm ci.
+- Cache npm.
+- Cache Gradle.
+- Firma permanente degli APK Release.
+- Versionamento automatico Android.
+- Verifica automatica dell'integrità APK.
+- Verifica del certificato SHA-256.
+- Verifica del numero di firmatari.
+- Verifica dell'Application ID.
+- Verifica del Version Code.
+- Verifica del Version Name.
+- Generazione del checksum SHA-256.
+- Distribuzione di APK e checksum come artifact.
+- Pubblicazione delle release da main.
+
+### Audit delle dipendenze
+
+- Introduzione del workflow Dependency Audit.
+- Audit completo delle dipendenze npm.
+- Audit delle dipendenze di produzione.
+- Esportazione dei report JSON.
+- Esportazione dell'albero delle dipendenze.
+- Simulazione delle correzioni npm.
+- Registrazione dei codici di uscita.
+- Conservazione dei report diagnostici.
+- Verifica dell'integrità dei manifest npm.
+- Introduzione degli audit bloccanti
+  nel workflow Build APK.
+
+---
+
+## Changed — Modifiche e ottimizzazioni
+
+### Documento HTML
+
+Riorganizzazione del file www/index.html.
+
+Baseline iniziale documentata:
+
+- Circa 8,1 MB.
+- 4.789 righe.
+- CSS incorporato.
+- Dati applicativi incorporati.
+- Immagini incorporate.
+- Logica applicativa monolitica.
+
+Configurazione consolidata:
+
+- Circa 142 righe HTML.
+- Collegamenti ai fogli di stile.
+- Collegamenti agli script fondamentali.
+- Bootstrap modulare.
+- Risorse applicative distribuite
+  in file dedicati.
+
+La riduzione delle righe HTML
+non rappresenta una riduzione equivalente
+della dimensione complessiva dell'applicazione.
+
+Il codice e le risorse sono stati
+prevalentemente trasferiti
+in componenti separati.
+
+### Rendering
+
+- Riorganizzazione delle responsabilità
+  relative al rendering.
+- Separazione delle schede delle unità.
+- Separazione dei calcoli del rating.
+- Separazione delle estensioni applicative.
+- Introduzione di aggiornamenti incrementali
+  per specifiche interazioni.
+- Riduzione dei rendering completi
+  quando non necessari.
+- Mantenimento dei comportamenti di fallback.
+
+### Prestazioni
+
+- Ottimizzazione degli aggiornamenti
+  delle caratteristiche delle unità.
+- Ottimizzazione degli aggiornamenti XP.
+- Ottimizzazione dell'interfaccia
+  Might, Will e Fate.
+- Gestione più circoscritta
+  degli aggiornamenti dei punteggi.
+- Ottimizzazione delle animazioni.
+- Gestione delle attività periodiche
+  della musica di sottofondo.
+- Ottimizzazione della persistenza.
+- Gestione più efficiente
+  delle risorse immagine.
+
+I miglioramenti prestazionali
+devono essere valutati mediante collaudi.
+
+Non sono dichiarate percentuali
+di accelerazione senza misurazioni dedicate.
+
+### Importazione ed esportazione
+
+- Riorganizzazione delle funzioni
+  di importazione JSON.
+- Preparazione delle armate importate
+  prima dell'inserimento nel database.
+- Gestione degli identificatori duplicati.
+- Gestione dei nomi duplicati.
+- Normalizzazione dei dati importati.
+- Esportazione portabile delle armate.
+- Controllo dei riferimenti immagine.
+- Integrazione delle esportazioni
+  con le funzionalità native Android.
+
+### Compatibilità Android
+
+Migrazione da Capacitor 6 a Capacitor 8.
+
+Configurazione consolidata:
+
+| Componente | Versione |
+|---|---|
+| Capacitor Core | 8.6.3 |
+| Capacitor Android | 8.6.3 |
+| Capacitor CLI | 8.6.3 |
+| Capacitor Filesystem | 8.1.6 |
+| Capacitor Share | 8.0.3 |
+| Node.js | 22 |
+| Java | 21 |
+| Gradle | 8.14.3 |
+| Android Compile SDK | 36 |
+| Android Target SDK | 36 |
+| Android Minimum SDK | 24 |
+| tar | 8.0.2 |
+
+Le versioni effettive degli strumenti
+non bloccati a una versione esatta
+possono variare tra le compilazioni.
+
+### Workflow Android
+
+- Aggiornamento dell'ambiente Node.js.
+- Aggiornamento dell'ambiente Java.
+- Aggiornamento delle GitHub Actions.
+- Configurazione della cache npm.
+- Configurazione della cache Gradle.
+- Utilizzo delle dipendenze bloccate.
+- Generazione dinamica del progetto Android.
+- Integrazione dei sorgenti Java personalizzati.
+- Generazione automatica delle icone.
+- Sincronizzazione Capacitor.
+- Compilazione APK Release.
+- Firma permanente.
+- Validazione automatica dell'APK.
+- Limitazione della pubblicazione
+  delle release APK al branch main.
+
+### Workflow PWA
+
+- Validazione automatica del codice.
+- Preparazione separata del sito Web.
+- Generazione automatica delle icone.
+- Versionamento del Service Worker.
+- Pubblicazione tramite GitHub Pages.
+- Gestione delle esecuzioni concorrenti.
+
+La configurazione del deploy manuale
+deve essere verificata prima della release.
+
+---
+
+## Fixed — Correzioni
+
+Durante il percorso di refactoring
+sono state affrontate regressioni
+e incompatibilità relative a:
+
+- Creazione delle armate.
+- Selezione dell'armata attiva.
+- Duplicazione delle armate.
+- Avvio del tutorial.
+- Importazione ed esportazione JSON.
+- Integrazione dei moduli applicativi.
+- Ordine di caricamento degli script.
+- Aggiornamento dell'interfaccia.
+- Persistenza dei dati.
+- Gestione delle fotografie.
+- Esportazioni native Android.
+- Compilazione e configurazione dei workflow.
+- Verifica del certificato di firma.
+- Compatibilità delle dipendenze.
+
+Il superamento dei collaudi intermedi
+non sostituisce il Regression Testing finale.
+
+---
+
+## Security — Sicurezza
+
+### Validazione dei dati
+
+- Controllo della sintassi JSON.
+- Validazione delle strutture importate.
+- Controllo della complessità delle strutture.
+- Controllo dei valori numerici.
+- Controllo dei metadati dei backup.
+- Rifiuto di proprietà non consentite.
+- Protezioni contro Prototype Pollution
+  durante l'importazione.
+- Validazione dei riferimenti immagine.
+- Controllo dei formati immagine ammessi.
+- Validazione dei colori personalizzati.
+- Limitazione dei valori grafici numerici.
+
+### Protezione della persistenza
+
+- Validazione delle strutture salvate.
+- Controlli durante il bootstrap.
+- Gestione degli errori di archiviazione.
+- Attivazione verificata del formato compatto.
+- Verifica della portabilità delle esportazioni.
+- Controlli prima dell'aggiornamento PWA.
+
+### Protezione della firma Android
+
+- Introduzione della firma permanente.
+- Utilizzo di Keystore PKCS12.
+- Configurazione tramite GitHub Actions Secrets.
+- Gestione temporanea del Keystore sul runner.
+- Permessi restrittivi sul file temporaneo.
+- Rimozione del materiale di firma temporaneo.
+- Verifica del certificato atteso.
+- Verifica del firmatario unico.
+- Validazione dell'identità dell'applicazione.
+- Verifica dell'integrità dell'APK.
+
+### Protezione delle dipendenze
+
+- Blocco delle versioni npm.
+- Introduzione del lockfile.
+- Verifica dei requisiti Node.js.
+- Introduzione dell'audit diagnostico.
+- Introduzione degli audit bloccanti.
+- Migrazione a Capacitor 8.
+- Override della dipendenza tar.
+- Aggiornamento di tar alla versione 8.0.2.
+- Eliminazione delle vulnerabilità npm
+  rilevate durante la migrazione.
+
+### Esito storico degli audit
+
+Durante il percorso di migrazione:
+
+| Configurazione | Vulnerabilità rilevate |
+|---|---:|
+| Capacitor 6 | Vulnerabilità presenti |
+| Capacitor 8 iniziale | 1 alta |
+| Capacitor 8 con override tar | 0 |
+
+Gli audit finali della configurazione sperimentale
+hanno rilevato zero vulnerabilità
+sia nell'analisi completa
+sia nell'analisi delle dipendenze di produzione.
+
+Data di riferimento:
+
+3 dicembre 2026.
+
+Il risultato riguarda gli audit effettuati
+durante la migrazione.
+
+Non costituisce una garanzia permanente
+di assenza di vulnerabilità.
+
+### Protezione della distribuzione
+
+- Separazione dei branch di lavoro.
+- Compilazioni di prova isolate.
+- Artifact Android verificati.
+- Limitazione esplicita della pubblicazione
+  delle release APK a main.
+- Disabilitazione della persistenza
+  delle credenziali di checkout
+  nei workflow Android e Dependency Audit.
+
+---
+
+## Removed — Elementi rimossi o sostituiti
+
+- Organizzazione monolitica del codice applicativo.
+- Grandi blocchi CSS statici inline.
+- Gran parte degli script applicativi inline.
+- Gran parte delle risorse grafiche incorporate.
+- Configurazione Capacitor 6 nel branch consolidato.
+- Configurazione Java precedente.
+- Dipendenze npm superate dalla migrazione.
+- Workflow temporaneo capacitor8-test.yml
+  dopo il consolidamento dell'esperimento.
+
+Le funzionalità trasferite nei moduli
+non devono essere considerate eliminate.
+
+La rimozione dei componenti temporanei
+non implica la cancellazione
+della relativa cronologia Git.
+
+---
+
+## Documentation — Documentazione
+
+### Documentazione storica
+
+- docs/ANALISI-TECNICA.md
+- docs/PIANO-RIORGANIZZAZIONE.md
+
+Questi documenti descrivono
+la baseline e la strategia iniziale.
+
+Devono essere conservati
+come riferimento storico.
+
+### Step 10.5 — Documentation
+
+| Step | Documento |
+|---|---|
+| 10.5A | README.md |
+| 10.5B | docs/ARCHITECTURE.md |
+| 10.5C | docs/BUILD.md |
+| 10.5D | docs/MAINTENANCE.md |
+| 10.5E | docs/SECURITY.md |
+| 10.5F | docs/TESTING.md |
+| 10.5G | docs/RECOVERY.md |
+| 10.5H | CHANGELOG.md |
+
+La documentazione comprende:
+
+- Presentazione del progetto.
+- Architettura applicativa.
+- Inventario dei moduli.
+- Procedure di compilazione.
+- Procedure di pubblicazione.
+- Gestione delle dipendenze.
+- Procedure di manutenzione.
+- Regole di sicurezza.
+- Protocollo di collaudo.
+- Backup e ripristino.
+- Gestione delle regressioni.
+- Continuità delle sessioni di sviluppo.
+- Storico delle modifiche.
+
+---
+
+## Historical baseline — 2026-11-26
+
+Commit di riferimento:
+
+fe2b8b9c4ab4cf27bee031590c6566dbdb2dbb0a
+
+Baseline documentata
+nei file ANALISI-TECNICA.md
+e PIANO-RIORGANIZZAZIONE.md.
+
+### Configurazione iniziale
+
+- Applicazione HTML monolitica.
+- CSS incorporato nel documento.
+- JavaScript incorporato nel documento.
+- Database applicativo incorporato.
+- Risorse grafiche incorporate.
+- Persistenza principale localStorage.
+- Archivio lotr_bc_v2.
+- Compatibilità con lotr_bc_v1.
+- IndexedDB roster-fs
+  per i riferimenti alle destinazioni di salvataggio.
+- Workflow GitHub Actions già disponibili.
+- Pubblicazione GitHub Pages.
+- APK debug installabile su Android.
+
+L'APK debug v46 e la versione Web
+erano stati verificati dall'utente
+prima dell'avvio della riorganizzazione.
+
+### Obiettivi iniziali
+
+- Conservare il comportamento applicativo.
+- Conservare le armate esistenti.
+- Ridurre la complessità del documento HTML.
+- Separare le responsabilità.
+- Facilitare le modifiche future.
+- Conservare la distribuzione Android e Web.
+- Evitare la necessità
+  di una toolchain locale sul computer.
+- Procedere attraverso verifiche incrementali.
+
+---
+
+## Milestone tecniche
+
+### Modularizzazione
+
+- Analisi della struttura iniziale.
+- Estrazione del CSS.
+- Estrazione dei dati e delle risorse.
+- Separazione del JavaScript.
+- Riorganizzazione dei moduli.
+- Mantenimento delle dipendenze condivise.
+- Collaudi intermedi.
+
+### Ottimizzazione
+
+- Ottimizzazione del rendering.
+- Aggiornamenti incrementali.
+- Ottimizzazione delle interazioni.
+- Gestione delle attività periodiche.
+- Ottimizzazione delle fotografie.
+- Miglioramento della persistenza.
+
+### Storage
+
+- Introduzione del motore IndexedDB.
+- Migrazione delle risorse immagine.
+- Compattazione del database.
+- Bootstrap asincrono.
+- Attivazione controllata.
+- Gestione archivio.
+- Esportazioni portabili.
+
+### Distribuzione Android
+
+- Passaggio alla compilazione Release.
+- Introduzione della firma permanente.
+- Versionamento automatico.
+- Validazione della firma.
+- Verifica dell'identità.
+- Checksum SHA-256.
+- Integrazione dei plugin nativi.
+
+### Step 10.4 — Infrastruttura
+
+- Validazione automatica del codice.
+- Lockfile npm.
+- Aggiornamento dei workflow.
+- Cache npm.
+- Cache Gradle.
+- Audit delle dipendenze.
+- Migrazione Capacitor 8.
+
+### Step 10.4F — Dependency Security
+
+- Analisi delle vulnerabilità.
+- Introduzione dell'audit diagnostico.
+- Creazione del branch experiment/capacitor-8.
+- Verifica di compatibilità Capacitor 8.
+- Prima compilazione sperimentale.
+- Identificazione della vulnerabilità residua tar.
+- Test dell'override tar.
+- Audit senza vulnerabilità rilevate.
+- Consolidamento di package.json.
+- Consolidamento di package-lock.json.
+- Aggiornamento del workflow Android.
+- Compilazione firmata.
+- Collaudo Android confermato dall'utente.
+- Rimozione del workflow sperimentale.
+- Integrazione nel branch di refactoring.
+
+### Step 10.5 — Documentation
+
+Introduzione dei manuali tecnici
+per rendere il progetto
+più facilmente manutenibile.
+
+---
+
+## Compatibilità
+
+### Android
+
+Elementi da preservare:
+
+- Application ID com.tuonome.lotrroster.
+- Certificato permanente.
+- Compatibilità del Version Code.
+- Origine dei dati WebView.
+- Compatibilità della persistenza.
+
+Gli aggiornamenti devono essere installati
+senza disinstallare la versione precedente,
+quando compatibili.
+
+### Web
+
+Elementi da preservare:
+
+- Origine del sito.
+- Chiavi localStorage.
+- Database IndexedDB.
+- Compatibilità del Service Worker.
+- Formato dei backup.
+- Aggiornamenti controllati.
+
+### Dati
+
+Formati e identificatori rilevanti:
+
+- lotr_bc_v1
+- lotr_bc_v2
+- lotr_bc_v3
+- lotr_bc_v3_active
+- lotr-bc-images
+- lotr-bc-roster
+
+La compatibilità deve essere verificata
+durante il Regression Testing.
+
+---
+
+## Known limitations — Limitazioni note
+
+- L'architettura utilizza ancora
+  script classici e simboli condivisi.
+- Alcuni moduli dipendono
+  dall'ordine di caricamento.
+- Sono ancora presenti wrapper
+  delle funzioni applicative.
+- Il formato compatto richiede
+  un'attivazione esplicita.
+- La disponibilità delle fotografie
+  dipende dall'integrità dell'archivio.
+- Il backup JSON delle armate
+  non rappresenta una copia completa
+  di tutte le impostazioni del dispositivo.
+- Il supporto offline della PWA
+  non comprende necessariamente
+  tutti i contenuti multimediali.
+- Gli audit npm non sostituiscono
+  una revisione completa della sicurezza.
+- La validazione sintattica
+  non sostituisce i test funzionali.
+- La compatibilità con tutti i dispositivi
+  non è garantita da un singolo collaudo.
+
+---
+
+## Pending — Attività da completare
+
+### Step 10.5 — Documentation
+
+- [ ] Verifica finale dei documenti.
+- [ ] Aggiornamento dell'indice README.
+
+### Step 10.6 — Regression Testing
+
+- [ ] Identificazione del commit candidato.
+- [ ] Backup delle armate.
+- [ ] Validazione automatica.
+- [ ] Verifica degli audit npm.
+- [ ] Compilazione Android.
+- [ ] Verifica della firma permanente.
+- [ ] Verifica del checksum.
+- [ ] Collaudo delle armate.
+- [ ] Collaudo della persistenza.
+- [ ] Collaudo delle fotografie.
+- [ ] Collaudo delle battaglie.
+- [ ] Collaudo delle esportazioni.
+- [ ] Collaudo Web e PWA.
+- [ ] Verifica del funzionamento offline.
+- [ ] Registrazione delle anomalie.
+- [ ] Decisione GO / NO-GO.
+
+### Verifiche preliminari al merge
+
+- [ ] Analisi dei commit esclusivi di main.
+- [ ] Verifica delle differenze nei workflow.
+- [ ] Verifica di eventuali conflitti.
+- [ ] Verifica dei branch autorizzati al deploy PWA.
+- [ ] Verifica delle protezioni della firma.
+- [ ] Verifica delle protezioni del branch main.
+- [ ] Verifica del comportamento di Dependency Audit
+      dopo la pubblicazione.
+
+### Step 10.7 — Merge to Main
+
+- [ ] Punto di ripristino disponibile.
+- [ ] Verifica delle differenze.
+- [ ] Pull Request.
+- [ ] Controllo dei conflitti.
+- [ ] Autorizzazione del merge.
+- [ ] Integrazione in main.
+
+### Step 10.8 — Stable Release
+
+- [ ] Compilazione definitiva.
+- [ ] Verifica APK pubblicato.
+- [ ] Verifica della firma permanente.
+- [ ] Verifica del checksum.
+- [ ] Verifica della release GitHub.
+- [ ] Verifica della pubblicazione PWA.
+- [ ] Collaudo post-pubblicazione.
+- [ ] Aggiornamento del changelog.
+- [ ] Archiviazione dei riferimenti della versione.
+
+---
+
+## Future improvements — Miglioramenti futuri
+
+Possibili interventi da valutare
+dopo la Stable Release:
+
+- Ulteriore isolamento dei moduli.
+- Riduzione delle dipendenze globali.
+- Introduzione progressiva di API interne.
+- Test funzionali automatizzati.
+- Test automatici di regressione.
+- Misurazioni sistematiche delle prestazioni.
+- Ulteriore ottimizzazione delle risorse.
+- Revisione delle autorizzazioni Android.
+- Audit delle dipendenze Gradle.
+- Pinning delle GitHub Actions a SHA completi.
+- Revisione dei permessi dei workflow.
+- Protezioni dedicate alla firma permanente.
+- Miglioramento delle protezioni di pubblicazione.
+- Revisione periodica delle dipendenze.
+- Miglioramento delle procedure di recupero.
+
+Questi elementi rappresentano
+possibili sviluppi futuri.
+
+Non costituiscono funzionalità
+già implementate.
+
+---
+
+## Convenzioni del changelog
+
+Per ogni nuova versione utilizzare
+le categorie applicabili:
+
+- Added
+- Changed
+- Deprecated
+- Removed
+- Fixed
+- Security
+- Documentation
+
+Le modifiche non ancora pubblicate
+devono essere registrate sotto Unreleased.
+
+Quando viene pubblicata una versione stabile:
+
+1. Identificare il tag effettivamente pubblicato.
+2. Registrare la data di pubblicazione.
+3. Trasferire le modifiche da Unreleased
+   alla sezione della versione.
+4. Registrare il commit di riferimento.
+5. Registrare Version Code e Version Name.
+6. Registrare eventuali limitazioni.
+7. Collegare la release GitHub.
+8. Creare una nuova sezione Unreleased
+   per le modifiche successive.
+
+Non assegnare anticipatamente
+un numero di versione non ancora pubblicato.
+
+## Modello per le versioni future
+
+```text
+## [TAG VERSIONE] - YYYY-MM-DD
+
+Commit:
+Version Code:
+Version Name:
+
+### Added
+
+### Changed
+
+### Fixed
+
+### Security
+
+### Documentation
+
+### Known limitations
+```
+
+## Riferimenti
+
+- [README](README.md)
+- [Analisi tecnica iniziale](docs/ANALISI-TECNICA.md)
+- [Piano di riorganizzazione](docs/PIANO-RIORGANIZZAZIONE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Build & Deployment](docs/BUILD.md)
+- [Maintenance](docs/MAINTENANCE.md)
+- [Security](docs/SECURITY.md)
+- [Testing](docs/TESTING.md)
+- [Recovery](docs/RECOVERY.md)
+- [GitHub Releases](https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases)
+- [GitHub Actions](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions)
+
+---
+
+Ultimo aggiornamento: 3 dicembre 2026.
+
+La versione consolidata del refactoring
+non è ancora classificata come Stable Release.
