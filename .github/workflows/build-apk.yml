@@ -165,27 +165,39 @@ jobs:
 
           echo "=== VERIFICA FIRMA DIGITALE ==="
 
-          CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")
+                    CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK")
 
           printf '%s\n' "$CERT_INFO"
 
-          ACTUAL_CERT=$(printf '%s\n' "$CERT_INFO" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_INFO" | awk '/Signer #1 certificate SHA-256 digest:/ {print $NF; exit}')
 
-          EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
 
-          ACTUAL_CERT=$(printf '%s' "$ACTUAL_CERT" | tr -d '[:space:]:' | tr '[:upper:]' '[:lower:]')
+          ACTUAL_CERT=$(printf '%s' "$ACTUAL_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
+
+          echo "=== DIAGNOSTICA CERTIFICATO ==="
+          echo "Certificato atteso:   [$EXPECTED_CERT]"
+          echo "Certificato rilevato: [$ACTUAL_CERT]"
+          echo "Lunghezza attesa: ${#EXPECTED_CERT}"
+          echo "Lunghezza rilevata: ${#ACTUAL_CERT}"
 
           if [[ ! "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Variabile ANDROID_CERT_SHA256 assente o non valida"
+            echo "::error::Certificato atteso non valido"
             exit 1
           fi
 
-          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+          if [[ ! "$ACTUAL_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Estrazione certificato APK non riuscita"
+            exit 1
+          fi
+
+          if [[ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]]; then
             echo "::error::Certificato APK differente dal certificato permanente"
             exit 1
           fi
 
           echo "[OK] Certificato permanente verificato"
+
 
           echo "=== VERIFICA IDENTITA E VERSIONE ==="
 
