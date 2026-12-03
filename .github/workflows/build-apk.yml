@@ -165,19 +165,28 @@ jobs:
 
           echo "=== VERIFICA FIRMA DIGITALE ==="
 
-                   CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1)
+          CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1)
 
           printf '%s\n' "$CERT_INFO"
 
+          SIGNER_COUNT=$(printf '%s\n' "$CERT_INFO" | sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p')
+
+          if [ "$SIGNER_COUNT" != "1" ]; then
+            echo "::error::Numero firmatari APK non valido"
+            exit 1
+          fi
+
+          echo "[OK] Firmatario unico verificato"
+
           echo "=== RICERCA IMPRONTA CERTIFICATO ==="
 
-          CERT_LINES=$(printf '%s\n' "$CERT_INFO" | grep -Ei '^[[:space:]]*Signer[[:space:]]+(#[0-9]+[[:space:]]+)?certificate[[:space:]]+SHA-?256[[:space:]]+digest[[:space:]]*:' || true)
+          CERT_LINES=$(printf '%s\n' "$CERT_INFO" | grep -Ei '^[[:space:]]*(V[0-9.]+[[:space:]]+)?Signer([[:space:]]+#[0-9]+)?:?[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest[[:space:]]*:' || true)
 
           printf '%s\n' "$CERT_LINES"
 
           EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
 
-          ACTUAL_CERT=$(printf '%s\n' "$CERT_LINES" | sed -E 's/^[^:]*:[[:space:]]*//' | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_LINES" | sed -E 's/.*[Dd][Ii][Gg][Ee][Ss][Tt][[:space:]]*:[[:space:]]*//' | tr 'A-F' 'a-f' | LC_ALL=C tr -d '[:blank:]:\r' | sort -u)
 
           echo "=== DIAGNOSTICA CERTIFICATO ==="
           echo "Certificato atteso:   [$EXPECTED_CERT]"
@@ -191,11 +200,11 @@ jobs:
           fi
 
           if [[ ! "$ACTUAL_CERT" =~ ^[0-9a-f]{64}$ ]]; then
-            echo "::error::Estrazione certificato APK non riuscita"
+            echo "::error::Estrazione certificato APK non riuscita o certificati multipli"
             exit 1
           fi
 
-          if [[ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]]; then
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
             echo "::error::Certificato APK differente dal certificato permanente"
             exit 1
           fi
