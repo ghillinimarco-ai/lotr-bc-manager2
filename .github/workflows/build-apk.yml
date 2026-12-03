@@ -14,6 +14,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@v5
         with:
@@ -24,7 +26,7 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
       - name: Valida codice applicazione
         run: node scripts/validate-code.cjs
@@ -35,18 +37,30 @@ jobs:
           node -e "JSON.parse(require('fs').readFileSync('package-lock.json','utf8'))"
 
       - name: Installa dipendenze bloccate
-        run: npm ci
+        run: npm ci --no-audit --engine-strict
 
       - name: Verifica dipendenze installate
         run: npm ls --depth=0
 
       - name: Analizza vulnerabilita npm
-        continue-on-error: true
-        run: npm audit --audit-level=high
+        run: npm audit --audit-level=info
+
+      - name: Analizza vulnerabilita npm produzione
+        run: npm audit --omit=dev --audit-level=info
+
+      - name: Verifica Android SDK 36
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          if [ ! -d "$SDK_ROOT/platforms/android-36" ]; then
+            sdkmanager --install 'platforms;android-36'
+          fi
 
       - name: Crea progetto Android
         run: |
-          npx cap add android
+          set -euo pipefail
+          npx --no-install cap add android
 
           JAVA_DIR=android/app/src/main/java/com/tuonome/lotrroster
           mkdir -p "$JAVA_DIR"
@@ -67,7 +81,7 @@ jobs:
 
           echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0d1620</color></resources>' > $RES/values/ic_launcher_background.xml
 
-          npx cap sync android
+          npx --no-install cap sync android
 
       - name: Configura cache Gradle
         uses: gradle/actions/setup-gradle@v6
@@ -270,6 +284,7 @@ jobs:
           if-no-files-found: error
 
       - name: Pubblica release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ github.run_number }}
