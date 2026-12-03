@@ -128,6 +128,16 @@ lotr-bc-manager2/
 |-- icon-only.png
 |-- package.json
 |-- package-lock.json
+|-- docs/
+|   |-- ANALISI-TECNICA.md
+|   |-- PIANO-RIORGANIZZAZIONE.md
+|   |-- ARCHITECTURE.md
+|   |-- BUILD.md
+|   |-- MAINTENANCE.md
+|   |-- SECURITY.md
+|   |-- TESTING.md
+|   `-- RECOVERY.md
+|-- CHANGELOG.md
 `-- README.md
 ```
 
