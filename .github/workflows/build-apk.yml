@@ -68,6 +68,11 @@ jobs:
           echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0d1620</color></resources>' > $RES/values/ic_launcher_background.xml
 
           npx cap sync android
+      - name: Configura cache Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: false
 
       - name: Configura versione automatica
         run: |
