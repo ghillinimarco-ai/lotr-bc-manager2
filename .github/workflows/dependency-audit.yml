@@ -1,0 +1,86 @@
+name: Dependency Audit
+
+on:
+  push:
+    branches:
+      - refactor/js-modularization-step1
+    paths:
+      - '.github/workflows/dependency-audit.yml'
+      - 'package.json'
+      - 'package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    if: github.ref == 'refs/heads/refactor/js-modularization-step1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Prepara report e verifica ambiente
+        run: |
+          mkdir -p audit-reports
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Node.js: $(node --version)"
+            echo "npm: $(npm --version)"
+          } | tee audit-reports/environment.txt
+
+      - name: Installa dipendenze senza script
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Genera report diagnostici
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          report() {
+            local name="$1"
+            shift
+            local status=0
+            "$@" > "audit-reports/$name.json" 2> "audit-reports/$name.stderr.txt" || status=$?
+            printf '%s: exit code %s\n' "$name" "$status" | tee -a audit-reports/environment.txt
+          }
+
+          report audit-full npm audit --json
+          report audit-production npm audit --omit=dev --json
+          report dependency-tree npm ls --all --json
+          report audit-fix-dry-run npm audit fix --dry-run --ignore-scripts --json
+
+      - name: Verifica report e integrita dei manifest
+        run: |
+          git diff --exit-code HEAD -- package.json package-lock.json
+          node <<'JS'
+          const fs = require('node:fs');
+          for (const name of ['audit-full', 'audit-production', 'dependency-tree', 'audit-fix-dry-run']) {
+            const data = JSON.parse(fs.readFileSync(`audit-reports/${name}.json`, 'utf8'));
+            if (data.error) throw new Error(`${name}: ${JSON.stringify(data.error)}`);
+            if (name === 'audit-full' || name === 'audit-production') {
+              if (!data.metadata?.vulnerabilities) throw new Error(`${name}: missing audit metadata`);
+              console.log(name, JSON.stringify(data.metadata.vulnerabilities));
+            }
+          }
+          JS
+
+      - name: Salva report diagnostici
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dependency-audit-reports
+          path: audit-reports/
+          if-no-files-found: error
+          retention-days: 7
