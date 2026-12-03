@@ -48,14 +48,18 @@ jobs:
       - name: Aggiorna dipendenze solo sul runner
         run: |
           set -euo pipefail
-          npm pkg set 'dependencies.@capacitor/core=^8.0.0' \
-            'dependencies.@capacitor/android=^8.0.0' \
-            'dependencies.@capacitor/filesystem=^8.0.0' \
-            'dependencies.@capacitor/share=^8.0.0' \
-            'devDependencies.@capacitor/cli=^8.0.0'
-          npm install --package-lock-only --ignore-scripts --no-audit
+          npm pkg set 'dependencies.@capacitor/core=8.6.3' \
+            'dependencies.@capacitor/android=8.6.3' \
+            'dependencies.@capacitor/filesystem=8.1.6' \
+            'dependencies.@capacitor/share=8.0.3' \
+            'devDependencies.@capacitor/cli=8.6.3'
+          npm pkg set 'overrides.@capacitor/cli.tar=8.0.2'
+          npm view tar@8.0.2 version engines --json | tee capacitor8-reports/tar-registry.json
+          npm install --package-lock-only --ignore-scripts --no-audit --engine-strict
           cp package.json package-lock.json capacitor8-reports/
-          npm ci --no-audit
+          npm ci --no-audit --engine-strict
+          npm ls tar --all | tee capacitor8-reports/tar-tree.txt
+          node -e 'const p = require("./package-lock.json").packages; const t = Object.entries(p).filter(([k]) => /(^|\/)node_modules\/tar$/.test(k)); console.log(t.map(([k,v]) => [k,v.version])); if (!t.length || t.some(([k,v]) => v.version !== "8.0.2")) throw Error("Versione tar inattesa");'
           npm ls --depth=0 | tee capacitor8-reports/versions.txt
 
       - name: Audit dipendenze Capacitor 8
@@ -132,6 +136,13 @@ jobs:
           grep -F "package: name='com.tuonome.lotrroster'" capacitor8-reports/apk-badging.txt
           cp "$APK" capacitor8-reports/LOTR-Roster-Capacitor8-UNSIGNED.apk
           (cd capacitor8-reports && sha256sum LOTR-Roster-Capacitor8-UNSIGNED.apk > apk.sha256)
+
+      - name: Verifica esito sicurezza npm
+        run: |
+          set -euo pipefail
+          node -e 'for (const name of ["full", "production"]) { const a = require("./capacitor8-reports/audit-" + name + ".json"); if (a.metadata.vulnerabilities.total !== 0) throw Error("Vulnerabilita residue: " + name); }'
+          grep -Fx 'full=0' capacitor8-reports/audit-exit-codes.txt
+          grep -Fx 'production=0' capacitor8-reports/audit-exit-codes.txt
 
       - name: Salva report sperimentali
         if: always()
