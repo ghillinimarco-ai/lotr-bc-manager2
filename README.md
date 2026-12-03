@@ -242,7 +242,7 @@ prima dell'integrazione nel branch main.
 - [x] Migrazione Capacitor 8.
 - [x] Aggiornamento Java 21.
 - [x] Correzione delle vulnerabilità npm rilevate.
-- [ ] Documentazione tecnica.
+- [x] Documentazione tecnica.
 - [ ] Regression Testing.
 - [ ] Merge to Main.
 - [ ] Stable Release.
