@@ -97,19 +97,34 @@ Pagina GitHub Actions:
 
 https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions
 
+
 ## 6. Strategia dei branch
 
 | Branch | Funzione |
 |---|---|
-| main | Versioni destinate alla pubblicazione |
-| refactor/js-modularization-step1 | Sviluppo e collaudo |
-| experiment/capacitor-8 | Riferimento storico della migrazione |
+| main | Produzione e versioni ufficiali |
+| feature/* | Nuove funzionalità |
+| fix/* | Correzione delle anomalie |
+| refactor/* | Riorganizzazione del codice |
+| docs/* | Aggiornamenti documentali |
+| experiment/* | Sperimentazioni tecniche |
 | backup/* | Punti di ripristino |
+
+Ogni nuovo branch di sviluppo deve partire
+dalla configurazione aggiornata di main.
 
 Le modifiche devono essere sviluppate e collaudate
 prima dell'integrazione nel branch main.
 
+Il branch refactor/js-modularization-step1
+rappresenta il riferimento storico del refactoring
+concluso con la Stable Release v97.
+
 Non utilizzare main come ambiente sperimentale.
+
+L'integrazione in main deve avvenire
+mediante Pull Request autorizzata.
+
 
 ## 7. Validazione automatica del codice
 
@@ -216,12 +231,36 @@ File:
 
 .github/workflows/build-apk.yml
 
+
 Il workflow viene avviato:
 
-- Automaticamente in seguito a push su main.
+- Automaticamente in seguito a push su main,
+  salvo modifiche esclusivamente documentali.
 - Manualmente tramite workflow_dispatch.
 
+Sono esclusi dal trigger push:
+
+- docs/**
+- README.md
+- CHANGELOG.md
+
 La compilazione utilizza un runner ubuntu-latest.
+
+Il workflow è suddiviso in due job:
+
+| Job | Permessi | Funzione |
+|---|---|---|
+| Build and Sign APK | contents: read | Compilazione, firma e validazione |
+| Publish Stable Release | contents: write | Pubblicazione della release |
+
+Il secondo job dipende dal completamento del primo
+ed è consentito esclusivamente sul branch main.
+
+La concorrenza è gestita separatamente per branch.
+
+Le compilazioni già avviate non vengono
+automaticamente annullate da una nuova esecuzione.
+
 
 ### 10.1 Sequenza di compilazione
 
@@ -246,7 +285,9 @@ La compilazione utilizza un runner ubuntu-latest.
 19. Firma permanente.
 20. Verifica integrità APK.
 21. Caricamento artifact.
-22. Pubblicazione release, esclusivamente su main.
+22. Recupero dell'artifact nel job di pubblicazione.
+23. Nuova verifica del checksum SHA-256.
+24. Pubblicazione release, esclusivamente su main.
 
 ## 11. Avvio manuale di una compilazione Android
 
@@ -261,11 +302,24 @@ Procedura:
 7. Aprire la nuova esecuzione.
 8. Verificare il risultato del job build.
 
-Per le compilazioni di prova utilizzare:
+Per le compilazioni di prova utilizzare
+il branch dedicato alla modifica in corso.
 
-refactor/js-modularization-step1
+Esempi:
+
+- feature/nuova-funzionalita
+- fix/correzione-anomalia
+- refactor/ottimizzazione-modulo
+
+Le compilazioni eseguite su questi branch
+producono artifact di collaudo.
+
+Il job Publish Stable Release viene saltato.
 
 Non utilizzare main per effettuare esperimenti.
+Un avvio manuale di Build APK su main
+può generare una nuova release ufficiale.
+
 
 Una nuova esecuzione tramite Run workflow
 assegna un nuovo numero di esecuzione.
@@ -693,18 +747,31 @@ Verificare prima:
 - Compatibilità della versione Android.
 - Integrità del file.
 
+
 ## 25. Pubblicazione delle release APK
 
-Il workflow contiene una protezione esplicita:
+La pubblicazione viene gestita da un job separato
+denominato Publish Stable Release.
+
+Configurazione di sicurezza:
 
 ```yaml
-- name: Pubblica release
+release:
+  name: Publish Stable Release
+  needs: build
   if: github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
+
+  permissions:
+    contents: write
 ```
 
-Le compilazioni dei branch di sviluppo
-producono artifact scaricabili,
-ma non pubblicano release.
+Il job di pubblicazione:
+
+1. Recupera l'artifact LOTR-Roster-APK.
+2. Verifica la presenza dei file richiesti.
+3. Verifica nuovamente il checksum SHA-256.
+4. Pubblica l'APK e il relativo checksum.
 
 La pubblicazione utilizza:
 
@@ -714,18 +781,34 @@ La configurazione prevede:
 
 - Tag: v seguito da GITHUB_RUN_NUMBER.
 - Nome: LOTR Roster v seguito dal numero di esecuzione.
-- Allegato APK.
-- Allegato checksum SHA-256.
+- Allegato LOTR-Roster.apk.
+- Allegato LOTR-Roster.apk.sha256.
 
-Le release sono disponibili all'indirizzo:
+Messaggio atteso prima della pubblicazione:
+
+```text
+=== RELEASE VALIDATION PASSED ===
+```
+
+Le release ufficiali sono disponibili all'indirizzo:
 
 https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases
 
-Attenzione: un push su main può avviare
-automaticamente la compilazione e la pubblicazione.
+Ultima release disponibile:
+
+https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/latest
+
+Le compilazioni sui branch di sviluppo
+non pubblicano release.
+
+Il workflow di produzione è stato verificato
+con successo il 4 dicembre 2026,
+durante la pubblicazione della Stable Release v97.
 
 Non integrare modifiche in main
 prima del completamento dei collaudi.
+
+
 
 ## 26. Workflow Deploy PWA
 
@@ -735,7 +818,8 @@ File:
 
 Il workflow viene avviato:
 
-- Automaticamente in seguito a push su main.
+- Automaticamente in seguito a push su main,
+  salvo modifiche esclusivamente documentali.
 - Manualmente tramite workflow_dispatch.
 
 È suddiviso in due job:
@@ -745,20 +829,45 @@ Il workflow viene avviato:
 
 Il secondo job dipende dal completamento del primo.
 
-A differenza del workflow Android,
-la configurazione attuale non contiene
-un controllo esplicito che limiti
-il deploy manuale al branch main.
+La pubblicazione effettiva è protetta
+dalla seguente configurazione:
 
-Le autorizzazioni dell'ambiente github-pages
-possono comunque limitare i branch consentiti.
+```yaml
+deploy:
+  name: Deploy GitHub Pages
+  needs: build
+  if: github.ref == 'refs/heads/main'
+  runs-on: ubuntu-latest
 
-Considerare ogni avvio manuale di Deploy PWA
-come una possibile pubblicazione del sito condiviso.
+  permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+  environment:
+    name: github-pages
+```
+
+Le compilazioni eseguite sui branch di sviluppo
+producono l'artifact github-pages.
+
+Il job Deploy GitHub Pages viene saltato.
+
+L'ambiente github-pages è configurato
+per autorizzare il branch main.
+
+Un avvio manuale del workflow su main
+può aggiornare il sito ufficiale.
+
+Il comportamento è stato verificato
+durante le compilazioni di sviluppo
+e la pubblicazione della Stable Release v97.
+
 
 ## 27. Preparazione della PWA
 
 Il workflow:
+
 
 1. Esegue il checkout del repository.
 2. Configura Node.js 22.
@@ -766,11 +875,20 @@ Il workflow:
 4. Installa ImageMagick.
 5. Crea la directory site.
 6. Copia i contenuti di www in site.
-7. Sostituisce la versione del Service Worker.
-8. Genera le icone PWA.
-9. Configura GitHub Pages.
-10. Carica l'artifact Web.
-11. Pubblica il sito.
+7. Verifica il segnaposto del Service Worker.
+8. Sostituisce la versione del Service Worker.
+9. Genera le icone PWA.
+10. Verifica le risorse obbligatorie.
+11. Verifica la sintassi del Service Worker generato.
+12. Configura GitHub Pages, esclusivamente su main.
+13. Carica l'artifact Web.
+14. Pubblica il sito, esclusivamente su main.
+
+Messaggio atteso al termine della validazione:
+
+```text
+=== PWA BUILD VALIDATION PASSED ===
+```
 
 La directory site è generata temporaneamente.
 
@@ -876,44 +994,69 @@ i dati del sito dal browser.
 La cancellazione dei dati del sito può eliminare
 localStorage e IndexedDB.
 
+
 ## 32. Workflow Dependency Audit
 
 File:
 
 .github/workflows/dependency-audit.yml
 
-Il workflow è diagnostico e indipendente.
+Il workflow è indipendente dai workflow
+Android e PWA.
 
-Nella configurazione attuale è limitato
-al branch refactor/js-modularization-step1.
+L'esecuzione del job Audit Dependencies
+è attualmente autorizzata sui branch:
 
-Si avvia automaticamente in seguito a modifiche
-dei seguenti file sul branch indicato:
+- main
+- refactor/js-modularization-step1
+
+Il workflow si avvia automaticamente
+in seguito a modifiche dei seguenti file
+sui branch autorizzati:
 
 - .github/workflows/dependency-audit.yml
 - package.json
 - package-lock.json
 
-Supporta inoltre workflow_dispatch,
-con un controllo sul branch di esecuzione.
+Supporta inoltre workflow_dispatch.
 
-Non compila APK.
+Per i nuovi branch feature/* e fix/*
+gli audit npm vengono comunque eseguiti
+dal workflow Build APK.
 
-Non firma APK.
+È prevista un'esecuzione automatica settimanale
+sul branch predefinito.
 
-Non pubblica release.
+```yaml
+schedule:
+  - cron: '30 5 * * 1'
+```
 
-Utilizza permessi di lettura sul repository.
+L'esecuzione è programmata ogni lunedì
+alle ore 05:30 UTC.
+
+Il workflow:
+
+- Non compila APK.
+- Non firma APK.
+- Non pubblica release.
+- Non modifica le dipendenze.
+- Utilizza permessi di lettura sul repository.
 
 ## 33. Report diagnostici npm
 
-Il workflow esegue:
+L'installazione delle dipendenze avviene mediante:
+
+```bash
+npm ci --ignore-scripts --no-audit --no-fund --engine-strict
+```
+
+I controlli eseguiti sono:
 
 ```bash
 npm audit --json
 npm audit --omit=dev --json
 npm ls --all --json
-npm audit fix --dry-run --ignore-scripts --json
 ```
 
 L'artifact generato è:
@@ -927,33 +1070,53 @@ I file principali sono:
 | audit-full.json | Audit completo |
 | audit-production.json | Audit produzione |
 | dependency-tree.json | Albero delle dipendenze |
-| audit-fix-dry-run.json | Simulazione delle correzioni |
 | environment.txt | Ambiente e codici di uscita |
+| manifest-sha256.txt | Checksum dei manifest npm |
 
-Sono presenti anche i file stderr
-relativi ai comandi diagnostici.
+Per ogni comando diagnostico vengono inoltre
+conservati i file stderr.txt ed exit-code.txt.
 
-Il workflow verifica che package.json
-e package-lock.json non siano stati modificati.
+Il workflow verifica:
 
-La conservazione dell'artifact è configurata
-per sette giorni.
+- Integrità di package.json.
+- Integrità di package-lock.json.
+- Validità dei report JSON.
+- Validità dei codici di uscita.
+- Assenza di vulnerabilità rilevate.
+- Validità dell'albero delle dipendenze.
 
-Un report con vulnerabilità non equivale
-necessariamente a un fallimento del job.
+I controlli sono bloccanti.
 
-Occorre esaminare i risultati JSON
-e i codici di uscita dei comandi.
+Messaggio atteso:
 
-La simulazione npm audit fix può fallire
-anche se gli audit ordinari sono riusciti.
+```text
+=== DEPENDENCY AUDIT PASSED ===
+```
 
-Durante il refactoring è stato osservato
-un errore HTTP 400 del registro npm
-nella simulazione delle correzioni.
+In caso di errore:
 
-In caso di errore, conservare i report disponibili
-e analizzare separatamente il problema.
+```text
+=== DEPENDENCY AUDIT FAILED ===
+```
+
+Il caricamento dei report diagnostici
+viene tentato anche in caso di fallimento.
+
+La conservazione dell'artifact
+è configurata per sette giorni.
+
+La simulazione npm audit fix --dry-run
+non fa più parte del workflow.
+
+Il primo audit automatico di produzione,
+eseguito il 4 dicembre 2026,
+ha restituito zero vulnerabilità
+sia nell'analisi completa
+sia nell'analisi di produzione.
+
+Il risultato non costituisce una garanzia
+permanente di assenza di vulnerabilità.
+
 
 ## 34. Risoluzione dei problemi
 
@@ -1039,20 +1202,24 @@ la causa del problema.
 - [Lockfile npm](../package-lock.json)
 - [Configurazione Capacitor](../capacitor.config.json)
 
-## 39. Stato del documento
 
 Configurazione documentata:
 
-refactor/js-modularization-step1
+main
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento: Stable Release v97 (1.0.97).
 
-Il documento deve essere aggiornato
-in occasione di modifiche significative
-all'infrastruttura di compilazione,
-al versionamento, alla firma
-o alle procedure di pubblicazione.
+Data di riferimento: 4 dicembre 2026.
 
----
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Evidenze di validazione:
+
+- Build APK #97: Success.
+- Deploy PWA #63: Success.
+- Dependency Audit #4: Success.
+
 
 [Indice del progetto](../README.md)
