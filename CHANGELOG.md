@@ -818,7 +818,7 @@ durante il Regression Testing.
 - [x] Dependency Audit di produzione superato.
 - [x] Collaudo in produzione confermato dall'utente.
 - [x] Riferimenti della versione registrati.
-- [ ] Aggiornamento finale della restante documentazione.
+- [x] Aggiornamento finale della restante documentazione.
 
 ### Evidenze di produzione
 
