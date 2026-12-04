@@ -63,22 +63,49 @@ Registrare per ogni sessione:
 Non presumere che tutti i dispositivi
 utilizzino la stessa configurazione.
 
+
 ## 4. Branch di collaudo
 
-Durante il refactoring utilizzare:
+Per ogni nuovo intervento utilizzare
+un branch dedicato creato a partire da main.
 
-refactor/js-modularization-step1
+Esempi:
 
-Il branch main è destinato alla pubblicazione.
+- feature/*
+- fix/*
+- refactor/*
+- experiment/*
 
-Le compilazioni APK di prova devono avvenire
-sul branch di sviluppo.
+Il branch main è destinato alla pubblicazione
+delle versioni ufficiali.
 
-Il deploy PWA deve essere eseguito
-soltanto verso una destinazione autorizzata.
+Le compilazioni Android di prova
+devono avvenire sul branch di sviluppo.
 
-Non utilizzare il sito condiviso
-come ambiente sperimentale senza autorizzazione.
+Il job Publish Stable Release
+deve risultare Skipped.
+
+Le compilazioni PWA di prova
+devono produrre l'artifact github-pages.
+
+Il job Deploy GitHub Pages
+deve risultare Skipped.
+
+Per i collaudi Web prima della pubblicazione
+utilizzare un ambiente di prova separato.
+
+Non utilizzare dati personali reali
+negli ambienti sperimentali.
+
+Quando gli ambienti condividono la stessa origine,
+utilizzare profili browser separati.
+
+Non utilizzare il sito ufficiale
+come ambiente sperimentale.
+
+Il collaudo in produzione deve essere effettuato
+dopo il rilascio autorizzato.
+
 
 ## 5. Preparazione dei dati di prova
 
@@ -1036,13 +1063,100 @@ non deve essere considerato PASS.
 - [Bootstrap](../www/js/storage-bootstrap.js)
 - [Image Storage](../www/js/image-storage.js)
 
+## Evidenze di collaudo della Stable Release v97
+
+Data: 4 dicembre 2026.
+
+Release Candidate: 1.0.96.
+
+Stable Release: 1.0.97.
+
+Commit della Release Candidate:
+
+a562e3ebc4cc1a202085d3de212480dfa9154d2a
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Il confronto tra i due commit
+non ha evidenziato differenze
+nei contenuti dei file.
+
+### Validazione automatica
+
+| Controllo | Esito |
+|---|---|
+| Build APK #96 - Release Candidate | PASS |
+| Deploy PWA #62 - Build di prova | PASS |
+| Build APK #97 - Produzione | PASS |
+| Firma permanente | PASS |
+| Application ID | PASS |
+| Version Code e Version Name | PASS |
+| Checksum APK nel workflow | PASS |
+| Publish Stable Release | PASS |
+| Deploy PWA #63 - Produzione | PASS |
+| Dependency Audit #4 | PASS |
+| Audit npm completo | 0 vulnerabilità |
+| Audit npm produzione | 0 vulnerabilità |
+
+### Evidenze operative
+
+Le sessioni di Regression Testing
+sono state concluse con conferma dell'utente.
+
+La decisione GO è stata autorizzata
+il 4 dicembre 2026.
+
+Sono stati confermati:
+
+- Funzionamento della Release Candidate Android.
+- Conservazione delle armate e delle fotografie.
+- Disponibilità dei backup.
+- Disponibilità del backup del Keystore.
+- Collaudo Web e PWA.
+- Assenza di anomalie critiche bloccanti.
+- Autorizzazione alla pubblicazione.
+
+Il collaudo operativo della Stable Release
+Android e PWA è stato confermato dall'utente
+dopo la pubblicazione.
+
+Non tutti i singoli casi del protocollo
+dispongono di evidenze individuali registrate.
+
+Non attribuire automaticamente lo stato PASS
+a ogni caso di test non documentato.
+
+### Decisione finale
+
+GO autorizzato.
+
+Stable Release v97 pubblicata
+e collaudata operativamente.
+
+### Riferimenti
+
+- [Build APK #96](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions/runs/47317014084)
+- [Deploy PWA #62](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions/runs/47317033742)
+- [Build APK #97](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions/runs/47319173813)
+- [Deploy PWA #63](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions/runs/47319173831)
+- [Dependency Audit #4](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions/runs/47319173871)
+- [Pull Request #4](https://github.com/ghillinimarco-ai/lotr-bc-manager2/pull/4)
+- [Stable Release v97](https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/tag/v97)
+
+---
+
+
 ## 35. Stato del documento
 
 Configurazione documentata:
 
-refactor/js-modularization-step1
+main
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento: Stable Release v97 (1.0.97).
+
+Data di riferimento: 4 dicembre 2026.
 
 Il documento definisce il protocollo
 di collaudo raccomandato.
