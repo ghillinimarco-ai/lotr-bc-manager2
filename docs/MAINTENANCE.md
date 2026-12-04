@@ -60,36 +60,37 @@ Prima di intervenire sul progetto, consultare:
 | docs/RECOVERY.md | Backup e ripristino |
 | CHANGELOG.md | Storico delle modifiche |
 
-I documenti non ancora presenti saranno introdotti
-durante il completamento dello Step 10.5.
+La documentazione tecnica di riferimento
+è stata predisposta durante il refactoring
+e consolidata in occasione della Stable Release v97.
 
 In caso di differenze tra documentazione e codice,
 verificare i sorgenti effettivi e aggiornare
 la documentazione quando necessario.
 
+
 ## 4. Strategia dei branch
 
 | Branch | Responsabilità |
 |---|---|
-| main | Versioni destinate alla pubblicazione |
-| refactor/js-modularization-step1 | Consolidamento del refactoring |
-| experiment/* | Esperimenti tecnici |
+| main | Produzione e versioni ufficiali |
 | feature/* | Nuove funzionalità |
 | fix/* | Correzione bug |
+| refactor/* | Riorganizzazione del codice |
+| docs/* | Aggiornamenti documentali |
+| experiment/* | Esperimenti tecnici |
 | backup/* | Punti di ripristino |
 
-I prefissi feature, fix, experiment e backup
-rappresentano convenzioni operative raccomandate.
-
-Non implicano necessariamente l'esistenza
+I prefissi rappresentano convenzioni operative
+e non implicano necessariamente l'esistenza
 di tutti questi branch nel repository.
 
-Durante il refactoring utilizzare:
+Il branch refactor/js-modularization-step1
+rappresenta il riferimento storico
+del refactoring concluso il 4 dicembre 2026.
 
-refactor/js-modularization-step1
-
-Dopo la Stable Release, utilizzare branch dedicati
-creati a partire dalla versione stabile.
+Per ogni nuova modifica creare un branch dedicato
+a partire dalla configurazione aggiornata di main.
 
 Esempi:
 
@@ -98,8 +99,20 @@ Esempi:
 - fix/pdf-export
 - fix/photo-storage
 - experiment/capacitor-upgrade
+- docs/update-maintenance
+
+Non riutilizzare automaticamente
+i vecchi branch di sviluppo.
 
 Non utilizzare main come ambiente sperimentale.
+
+L'integrazione in main deve avvenire
+mediante Pull Request autorizzata.
+
+Conservare i branch di backup
+e i riferimenti alle versioni stabili
+necessari per eventuali ripristini.
+
 
 ## 5. Ciclo di manutenzione
 
@@ -665,6 +678,37 @@ Non sostituire un workflow funzionante
 con una versione semplificata che elimini
 controlli di sicurezza già presenti.
 
+### Protezioni da preservare
+
+Durante la manutenzione dei workflow
+devono essere mantenute le seguenti protezioni:
+
+- Separazione tra compilazione e pubblicazione.
+- Permessi minimi per ciascun job.
+- Pubblicazione APK limitata a main.
+- Pubblicazione PWA limitata a main.
+- Verifica del certificato permanente.
+- Verifica dell'identità applicativa Android.
+- Verifica del checksum prima della pubblicazione.
+- Audit npm bloccanti.
+- Validazione delle risorse PWA.
+- Versionamento del Service Worker.
+- Protezione delle credenziali durante il checkout.
+- Gestione della concorrenza per branch.
+- Esclusione delle modifiche esclusivamente
+  documentali dai trigger di pubblicazione.
+
+Non eliminare o ricreare il workflow Build APK
+senza analizzare le conseguenze
+sul versionamento automatico Android.
+
+La separazione dei job di pubblicazione
+non costituisce un isolamento completo
+delle credenziali di firma.
+
+Eseguire compilazioni firmate
+soltanto da branch fidati e verificati.
+
 ## 24. Manutenzione della PWA
 
 File principali:
@@ -954,6 +998,7 @@ compare: branch di origine
 Non effettuare il merge su main
 prima del collaudo finale.
 
+
 ## 33. Compilazioni di prova
 
 Per le compilazioni Android sperimentali
@@ -962,34 +1007,80 @@ utilizzare Build APK sul branch di sviluppo.
 Il workflow genera un APK firmato
 e un checksum SHA-256.
 
-La pubblicazione delle release APK
-è limitata esplicitamente a main.
+Il job Build and Sign APK
+deve terminare correttamente.
 
-Per la PWA occorre maggiore attenzione.
+Il job Publish Stable Release
+deve risultare Skipped.
 
-Il workflow Deploy PWA attuale non contiene
-un vincolo esplicito equivalente
-per le esecuzioni manuali.
+Per le verifiche Web utilizzare
+Deploy PWA sul branch di sviluppo.
 
-Un avvio manuale da un branch sperimentale
-potrebbe pubblicare il sito condiviso,
-se consentito dall'ambiente GitHub Pages.
+Il job Build PWA deve terminare correttamente.
 
-Non utilizzarlo come semplice ambiente di anteprima
-senza verificare la destinazione del deploy.
+Il job Deploy GitHub Pages
+deve risultare Skipped.
+
+| Workflow | Artifact |
+|---|---|
+| Build APK | LOTR-Roster-APK |
+| Deploy PWA | github-pages |
+| Dependency Audit | dependency-audit-reports |
+
+Il workflow Dependency Audit autonomo
+è attualmente autorizzato sui branch
+main e refactor/js-modularization-step1.
+
+Gli audit npm obbligatori sono comunque
+eseguiti durante Build APK.
+
+La compilazione PWA di un branch di sviluppo
+non equivale a una pubblicazione online.
+
+Per collaudare un aggiornamento PWA
+prima del rilascio utilizzare
+un ambiente Web di prova separato.
+
+Non utilizzare dati personali reali
+negli ambienti sperimentali.
+
+Quando gli ambienti Web condividono la stessa origine,
+utilizzare profili browser separati
+per evitare interferenze tra gli archivi locali.
+
+Non avviare manualmente Build APK
+o Deploy PWA su main per effettuare esperimenti.
+
 
 ## 34. Manutenzione della versione stabile
 
-Dopo il completamento della Stable Release:
+La prima Stable Release del refactoring
+è stata pubblicata il 4 dicembre 2026.
 
-1. Identificare la versione stabile.
-2. Creare un branch dedicato alla modifica.
-3. Sviluppare la funzionalità.
-4. Eseguire i collaudi.
-5. Aggiornare la documentazione.
-6. Creare una Pull Request.
-7. Integrare le modifiche.
-8. Verificare la nuova pubblicazione.
+Versione di riferimento:
+
+- Version Code: 97.
+- Version Name: 1.0.97.
+- Release GitHub: v97.
+- Branch di produzione: main.
+
+Per ogni intervento successivo:
+
+1. Identificare la versione stabile corrente.
+2. Verificare i sorgenti aggiornati di main.
+3. Creare un branch dedicato.
+4. Analizzare i componenti coinvolti.
+5. Applicare modifiche circoscritte.
+6. Eseguire i workflow di validazione.
+7. Collaudare gli artifact.
+8. Verificare la conservazione dei dati.
+9. Aggiornare la documentazione.
+10. Creare una Pull Request.
+11. Verificare le differenze.
+12. Autorizzare il merge.
+13. Integrare le modifiche in main.
+14. Verificare la nuova pubblicazione.
+15. Eseguire lo Smoke Test in produzione.
 
 Il branch main deve rappresentare
 una configurazione destinata agli utenti.
@@ -999,6 +1090,24 @@ la pubblicazione APK e PWA.
 
 La preparazione della release deve quindi
 avvenire prima del merge.
+
+Le modifiche esclusivamente documentali
+contenute nei percorsi:
+
+- docs/**
+- README.md
+- CHANGELOG.md
+
+non attivano automaticamente
+i workflow di pubblicazione Android e PWA.
+
+I controlli delle Pull Request
+non sono ancora configurati
+come status check obbligatori.
+
+La verifica dei collaudi prima del merge
+rimane una responsabilità operativa.
+
 
 ## 35. Gestione delle regressioni
 
@@ -1114,6 +1223,35 @@ Sto sviluppando LOTR Battle Company Roster.
 Repository GitHub:
 https://github.com/ghillinimarco-ai/lotr-bc-manager2
 
+
+Il progetto di refactoring è stato completato
+il 4 dicembre 2026 con la Stable Release v97 (1.0.97).
+
+La versione ufficiale è disponibile nel branch main.
+
+PWA ufficiale:
+https://ghillinimarco-ai.github.io/lotr-bc-manager2/
+
+Ultima release Android:
+https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/latest
+
+Il branch refactor/js-modularization-step1
+è un riferimento storico e non deve essere
+utilizzato automaticamente per nuove modifiche.
+
+Prima di iniziare un nuovo intervento,
+verifica lo stato attuale del repository
+e identifica la versione stabile più recente.
+
+Crea o proponi un branch dedicato
+a partire da main.
+
+Il merge in main può avviare automaticamente
+la pubblicazione Android e PWA.
+
+Non effettuare il merge
+prima del collaudo e della mia autorizzazione.
+
 L'applicazione utilizza HTML, CSS e JavaScript
 ed è distribuita tramite Capacitor Android
 e GitHub Pages come PWA.
@@ -1203,6 +1341,12 @@ La frequenza deve essere proporzionata
 all'utilizzo e all'evoluzione del progetto.
 
 - [ ] Verifica delle dipendenze npm.
+- [ ] Verifica dell'esito del Dependency Audit settimanale.
+- [ ] Analisi degli eventuali report diagnostici falliti.
+- [ ] Verifica dell'override della dipendenza tar.
+- [ ] Verifica delle protezioni del branch main.
+- [ ] Verifica delle restrizioni dell'ambiente github-pages.
+- [ ] Verifica della disponibilità del backup del Keystore.
 - [ ] Verifica degli avvisi di sicurezza.
 - [ ] Verifica delle versioni GitHub Actions.
 - [ ] Verifica della compilazione Android.
@@ -1230,11 +1374,25 @@ all'utilizzo e all'evoluzione del progetto.
 
 ## 44. Stato del documento
 
+
 Configurazione documentata:
 
-refactor/js-modularization-step1
+main
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento: Stable Release v97 (1.0.97).
+
+Data di riferimento: 4 dicembre 2026.
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Il progetto di refactoring è stato completato.
+
+Le procedure contenute in questo documento
+costituiscono il riferimento operativo
+per la manutenzione e lo sviluppo futuro.
+
 
 Il presente documento definisce le procedure
 di manutenzione raccomandate per il progetto.
