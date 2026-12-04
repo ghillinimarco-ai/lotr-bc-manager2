@@ -296,8 +296,39 @@ jobs:
             dist/LOTR-Roster.apk.sha256
           if-no-files-found: error
 
+      
+  release:
+    name: Publish Stable Release
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Recupera APK validato
+        uses: actions/download-artifact@v5
+        with:
+          name: LOTR-Roster-APK
+          path: dist
+
+      - name: Verifica integrita prima della pubblicazione
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd dist
+
+          test -s LOTR-Roster.apk
+          test -s LOTR-Roster.apk.sha256
+
+          sha256sum -c LOTR-Roster.apk.sha256
+
+          echo "[OK] Integrita APK confermata"
+          echo "=== RELEASE VALIDATION PASSED ==="
+
       - name: Pubblica release
-        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ github.run_number }}
@@ -306,3 +337,4 @@ jobs:
             dist/LOTR-Roster.apk
             dist/LOTR-Roster.apk.sha256
           fail_on_unmatched_files: true
+
