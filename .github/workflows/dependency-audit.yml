@@ -1,0 +1,216 @@
+
+name: Dependency Audit
+
+on:
+  push:
+    branches:
+      - main
+      - refactor/js-modularization-step1
+    paths:
+      - '.github/workflows/dependency-audit.yml'
+      - 'package.json'
+      - 'package-lock.json'
+
+  workflow_dispatch:
+
+  schedule:
+    - cron: '30 5 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Audit Dependencies
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/refactor/js-modularization-step1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Prepara report e verifica ambiente
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p audit-reports
+
+          {
+            echo "Commit: $GITHUB_SHA"
+            echo "Branch: $GITHUB_REF_NAME"
+            echo "Node.js: $(node --version)"
+            echo "npm: $(npm --version)"
+            echo "Date UTC: $(date -u +%FT%TZ)"
+          } | tee audit-reports/environment.txt
+
+          if [ ! -s package-lock.json ]; then
+            echo "[ERROR] package-lock.json mancante"
+            exit 1
+          fi
+
+          sha256sum package.json package-lock.json \
+            | tee audit-reports/manifest-sha256.txt
+
+      - name: Installa dipendenze senza script
+        run: npm ci --ignore-scripts --no-audit --no-fund --engine-strict
+
+      - name: Genera report diagnostici
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          report() {
+            local name="$1"
+            shift
+            local status=0
+
+            "$@" \
+              > "audit-reports/$name.json" \
+              2> "audit-reports/$name.stderr.txt" \
+              || status=$?
+
+            printf '%s: exit code %s\n' \
+              "$name" "$status" \
+              | tee -a audit-reports/environment.txt
+
+            printf '%s\n' "$status" \
+              > "audit-reports/$name.exit-code.txt"
+          }
+
+          report audit-full npm audit --json
+
+          report audit-production npm audit --omit=dev --json
+
+          report dependency-tree npm ls --all --json
+
+      - name: Verifica integrita dei manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          git diff --exit-code HEAD -- \
+            package.json package-lock.json
+
+          sha256sum -c audit-reports/manifest-sha256.txt
+
+          echo "[OK] Manifest e lockfile invariati"
+
+      - name: Valuta risultati audit
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          node <<'JS'
+          const fs = require('node:fs');
+
+          let failed = false;
+
+          const readJSON = name =>
+            JSON.parse(
+              fs.readFileSync(
+                `audit-reports/${name}.json`,
+                'utf8'
+              )
+            );
+
+          const readExit = name =>
+            Number(
+              fs.readFileSync(
+                `audit-reports/${name}.exit-code.txt`,
+                'utf8'
+              ).trim()
+            );
+
+          for (const name of [
+            'audit-full',
+            'audit-production',
+            'dependency-tree'
+          ]) {
+            try {
+              const data = readJSON(name);
+              const status = readExit(name);
+
+              if (data.error) {
+                throw new Error(
+                  JSON.stringify(data.error)
+                );
+              }
+
+              if (name.startsWith('audit-')) {
+                const v = data.metadata?.vulnerabilities;
+
+                if (!v || !Number.isInteger(v.total) || v.total < 0) {
+                  throw new Error(
+                    'Report vulnerabilita non valido'
+                  );
+                }
+
+                console.log(
+                  `${name}: ${JSON.stringify(v)}`
+                );
+
+                if (v.total !== 0 || status !== 0) {
+                  failed = true;
+
+                  console.error(
+                    `[ERROR] ${name}: audit non superato`
+                  );
+                } else {
+                  console.log(
+                    `[OK] ${name}: zero vulnerabilita`
+                  );
+                }
+              } else if (status !== 0) {
+                failed = true;
+
+                console.error(
+                  '[ERROR] Albero dipendenze non valido'
+                );
+              } else {
+                console.log(
+                  '[OK] Albero dipendenze valido'
+                );
+              }
+            } catch (err) {
+              failed = true;
+
+              console.error(
+                `[ERROR] ${name}: ${err.message}`
+              );
+            }
+          }
+
+          if (failed) {
+            console.error(
+              '=== DEPENDENCY AUDIT FAILED ==='
+            );
+
+            process.exitCode = 1;
+          } else {
+            console.log(
+              '=== DEPENDENCY AUDIT PASSED ==='
+            );
+          }
+          JS
+
+      - name: Salva report diagnostici
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: dependency-audit-reports
+          path: audit-reports/
+          if-no-files-found: error
+          retention-days: 7
