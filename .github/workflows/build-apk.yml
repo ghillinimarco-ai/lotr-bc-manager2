@@ -1,64 +1,339 @@
+
 name: Build APK
 
 on:
   push:
     branches: [main]
     paths-ignore:
-      - '.github/workflows/**'
       - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
+    name: Build and Sign APK
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
         with:
-          node-version: 20
+          persist-credentials: false
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
 
-      - name: Installa dipendenze
-        run: npm install
+      - name: Valida codice applicazione
+        run: node scripts/validate-code.cjs
+
+      - name: Verifica Package Lock
+        run: |
+          test -s package-lock.json
+          node -e "JSON.parse(require('fs').readFileSync('package-lock.json','utf8'))"
+
+      - name: Installa dipendenze bloccate
+        run: npm ci --no-audit --engine-strict
+
+      - name: Verifica dipendenze installate
+        run: npm ls --depth=0
+
+      - name: Analizza vulnerabilita npm
+        run: npm audit --audit-level=info
+
+      - name: Analizza vulnerabilita npm produzione
+        run: npm audit --omit=dev --audit-level=info
+
+      - name: Verifica Android SDK 36
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+          test -n "$SDK_ROOT"
+          if [ ! -d "$SDK_ROOT/platforms/android-36" ]; then
+            sdkmanager --install 'platforms;android-36'
+          fi
 
       - name: Crea progetto Android
         run: |
-          npx cap add android
+          set -euo pipefail
+          npx --no-install cap add android
+
+          JAVA_DIR=android/app/src/main/java/com/tuonome/lotrroster
+          mkdir -p "$JAVA_DIR"
+          cp native-android/SaveDocumentPlugin.java "$JAVA_DIR/"
+          cp native-android/MainActivity.java "$JAVA_DIR/"
+
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
+
           RES=android/app/src/main/res
+
           for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
             IFS=: read dens L F <<< "$d"
             convert icon-only.png -resize ${L}x${L} $RES/mipmap-$dens/ic_launcher.png
             convert icon-only.png -resize ${L}x${L} $RES/mipmap-$dens/ic_launcher_round.png
             convert icon-only.png -resize ${F}x${F} $RES/mipmap-$dens/ic_launcher_foreground.png
           done
-          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0d1620</color></resources>' > $RES/values/ic_launcher_background.xml
-          npx cap sync android
 
-      - name: Compila APK
+          echo '<?xml version="1.0" encoding="utf-8"?><resources><color name="ic_launcher_background">#0d1620</color></resources>' > $RES/values/ic_launcher_background.xml
+
+          npx --no-install cap sync android
+
+      - name: Configura cache Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+          cache-read-only: false
+
+      - name: Configura versione automatica
+        run: |
+          set -euo pipefail
+
+          FILE=android/app/build.gradle
+
+          VERSION_CODE=$GITHUB_RUN_NUMBER
+          VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"
+
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode $VERSION_CODE/" "$FILE"
+
+          sed -i -E "s/versionName[[:space:]]+\"[^\"]*\"/versionName \"$VERSION_NAME\"/" "$FILE"
+
+          grep -F "versionCode $VERSION_CODE" "$FILE"
+          grep -F "versionName \"$VERSION_NAME\"" "$FILE"
+
+      - name: Compila APK Release
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleRelease
+
+      - name: Firma APK con chiave permanente
+        env:
+          KS_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "$KS_BASE64" ] || [ -z "$KS_PASSWORD" ] || [ -z "$KS_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "Errore: configurazione Secrets incompleta"
+            exit 1
+          fi
+
+          umask 077
+
+          KS_FILE="$RUNNER_TEMP/lotr-roster.p12"
+
+          trap 'rm -f "$KS_FILE"' EXIT
+
+          printf '%s' "$KS_BASE64" | base64 --decode > "$KS_FILE"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1 | xargs dirname)
+
+          UNSIGNED=android/app/build/outputs/apk/release/app-release-unsigned.apk
+
+          ALIGNED="$RUNNER_TEMP/app-release-aligned.apk"
+
+          mkdir -p dist
+
+          "$BUILD_TOOLS/zipalign" -f -v 4 \
+            "$UNSIGNED" \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KS_FILE" \
+            --ks-type PKCS12 \
+            --ks-key-alias "$KS_ALIAS" \
+            --ks-pass env:KS_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --out dist/LOTR-Roster.apk \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" verify \
+            --verbose \
+            --print-certs \
+            dist/LOTR-Roster.apk
+
+      - name: Verifica integrita APK finale
+        env:
+          EXPECTED_CERT: ${{ vars.ANDROID_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+
+          APK=dist/LOTR-Roster.apk
+
+          test -s "$APK"
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+
+          BUILD_TOOLS=$(find "$SDK_ROOT/build-tools" -name apksigner -type f | sort -V | tail -n 1 | xargs dirname)
+
+          EXPECTED_APP_ID="com.tuonome.lotrroster"
+          EXPECTED_VERSION_CODE="$GITHUB_RUN_NUMBER"
+          EXPECTED_VERSION_NAME="1.0.$GITHUB_RUN_NUMBER"
+
+          echo "=== VERIFICA ALLINEAMENTO APK ==="
+
+          "$BUILD_TOOLS/zipalign" -c -v 4 "$APK"
+
+          echo "=== VERIFICA FIRMA DIGITALE ==="
+
+          CERT_INFO=$("$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" 2>&1)
+
+          printf '%s\n' "$CERT_INFO"
+
+          SIGNER_COUNT=$(printf '%s\n' "$CERT_INFO" | sed -nE 's/^[[:space:]]*Number of signers:[[:space:]]*([0-9]+)[[:space:]]*$/\1/p')
+
+          if [ "$SIGNER_COUNT" != "1" ]; then
+            echo "::error::Numero firmatari APK non valido"
+            exit 1
+          fi
+
+          echo "[OK] Firmatario unico verificato"
+
+          echo "=== RICERCA IMPRONTA CERTIFICATO ==="
+
+          CERT_LINES=$(printf '%s\n' "$CERT_INFO" | grep -Ei '^[[:space:]]*(V[0-9.]+[[:space:]]+)?Signer([[:space:]]+#[0-9]+)?:?[[:space:]]+certificate[[:space:]]+SHA-256[[:space:]]+digest[[:space:]]*:' || true)
+
+          printf '%s\n' "$CERT_LINES"
+
+          EXPECTED_CERT=$(printf '%s' "$EXPECTED_CERT" | LC_ALL=C tr -d '[:space:]:' | tr 'A-F' 'a-f')
+
+          ACTUAL_CERT=$(printf '%s\n' "$CERT_LINES" | sed -E 's/.*[Dd][Ii][Gg][Ee][Ss][Tt][[:space:]]*:[[:space:]]*//' | tr 'A-F' 'a-f' | LC_ALL=C tr -d '[:blank:]:\r' | sort -u)
+
+          echo "=== DIAGNOSTICA CERTIFICATO ==="
+          echo "Certificato atteso:   [$EXPECTED_CERT]"
+          echo "Certificato rilevato: [$ACTUAL_CERT]"
+          echo "Lunghezza attesa: ${#EXPECTED_CERT}"
+          echo "Lunghezza rilevata: ${#ACTUAL_CERT}"
+
+          if [[ ! "$EXPECTED_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Certificato atteso non valido"
+            exit 1
+          fi
+
+          if [[ ! "$ACTUAL_CERT" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Estrazione certificato APK non riuscita o certificati multipli"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_CERT" != "$EXPECTED_CERT" ]; then
+            echo "::error::Certificato APK differente dal certificato permanente"
+            exit 1
+          fi
+
+          echo "[OK] Certificato permanente verificato"
+
+          echo "=== VERIFICA IDENTITA E VERSIONE ==="
+
+          BADGING=$("$BUILD_TOOLS/aapt" dump badging "$APK")
+
+          PACKAGE_INFO=$(printf '%s\n' "$BADGING" | grep '^package:')
+
+          printf '%s\n' "$PACKAGE_INFO"
+
+          ACTUAL_APP_ID=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* name='\([^']*\)'.*/\1/p")
+
+          ACTUAL_VERSION_CODE=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p")
+
+          ACTUAL_VERSION_NAME=$(printf '%s\n' "$PACKAGE_INFO" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
+
+          if [ "$ACTUAL_APP_ID" != "$EXPECTED_APP_ID" ]; then
+            echo "::error::Application ID non valido"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_VERSION_CODE" != "$EXPECTED_VERSION_CODE" ]; then
+            echo "::error::Version Code non valido"
+            exit 1
+          fi
+
+          if [ "$ACTUAL_VERSION_NAME" != "$EXPECTED_VERSION_NAME" ]; then
+            echo "::error::Version Name non valido"
+            exit 1
+          fi
+
+          echo "[OK] Application ID verificato"
+          echo "[OK] Version Code verificato"
+          echo "[OK] Version Name verificato"
+
+          echo "=== GENERAZIONE CHECKSUM ==="
+
+          (
+            cd dist
+            sha256sum LOTR-Roster.apk > LOTR-Roster.apk.sha256
+            sha256sum -c LOTR-Roster.apk.sha256
+          )
+
+          echo "=== APK VALIDATION PASSED ==="
 
       - name: Salva APK come artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: LOTR-Roster-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            dist/LOTR-Roster.apk
+            dist/LOTR-Roster.apk.sha256
+          if-no-files-found: error
+
+      
+  release:
+    name: Publish Stable Release
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Recupera APK validato
+        uses: actions/download-artifact@v5
+        with:
+          name: LOTR-Roster-APK
+          path: dist
+
+      - name: Verifica integrita prima della pubblicazione
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          cd dist
+
+          test -s LOTR-Roster.apk
+          test -s LOTR-Roster.apk.sha256
+
+          sha256sum -c LOTR-Roster.apk.sha256
+
+          echo "[OK] Integrita APK confermata"
+          echo "=== RELEASE VALIDATION PASSED ==="
 
       - name: Pubblica release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ github.run_number }}
           name: LOTR Roster v${{ github.run_number }}
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          files: |
+            dist/LOTR-Roster.apk
+            dist/LOTR-Roster.apk.sha256
+          fail_on_unmatched_files: true

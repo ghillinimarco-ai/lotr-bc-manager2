@@ -1,46 +1,129 @@
+
 name: Deploy PWA
 
 on:
   push:
     branches: [main]
     paths-ignore:
-      - '.github/workflows/**'
       - 'docs/**'
+      - 'README.md'
+      - 'CHANGELOG.md'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
+    name: Build PWA
     runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Valida codice applicazione
+        run: node scripts/validate-code.cjs
+
+      - name: Prepara il sito
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          sudo apt-get update -qq
+          sudo apt-get install -y imagemagick
+
+          mkdir -p site
+          cp -a www/. site/
+
+          grep -Fq '__BUILD_VERSION__' site/sw.js
+
+          sed -i "s/__BUILD_VERSION__/${GITHUB_SHA}/g" site/sw.js
+
+          for s in 180 192 512; do
+            convert icon-only.png \
+              -resize ${s}x${s} \
+              -background '#000000' \
+              -alpha remove \
+              -alpha off \
+              site/icon-$s.png
+          done
+
+      - name: Verifica risorse PWA
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for file in \
+            index.html \
+            manifest.webmanifest \
+            sw.js \
+            styles.css \
+            icon-180.png \
+            icon-192.png \
+            icon-512.png \
+            js/pwa-update.js \
+            js/storage-bootstrap.js
+          do
+            if [ ! -s "site/$file" ]; then
+              echo "[ERROR] Risorsa mancante: $file"
+              exit 1
+            fi
+
+            echo "[OK] $file"
+          done
+
+          if grep -Fq '__BUILD_VERSION__' site/sw.js; then
+            echo "[ERROR] Service Worker non versionato"
+            exit 1
+          fi
+
+          node --check site/sw.js
+
+          echo "[OK] Service Worker versionato"
+          echo "Commit PWA: $GITHUB_SHA"
+          echo "=== PWA BUILD VALIDATION PASSED ==="
+
+      - name: Configura GitHub Pages
+        if: github.ref == 'refs/heads/main'
+        uses: actions/configure-pages@v6
+
+      - name: Carica Artifact PWA
+        uses: actions/upload-pages-artifact@v5
+        with:
+          name: github-pages
+          path: site
+
+  deploy:
+    name: Deploy GitHub Pages
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Prepara il sito
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y imagemagick
-          mkdir site
-          cp -r www/* site/
-          for s in 180 192 512; do
-            convert icon-only.png -resize ${s}x${s} -background '#000000' -alpha remove -alpha off site/icon-$s.png
-          done
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
+      - name: Pubblica GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
         with:
-          path: site
-
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          artifact_name: github-pages

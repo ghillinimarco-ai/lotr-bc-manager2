@@ -1,0 +1,881 @@
+/* ==================================================
+   TABLET RESPONSIVE OPTIMIZATION
+   Step 1 - Base Layout
+   Smartphone layout preserved
+   ================================================== */
+
+/* Tablet compatto */
+@media (min-width: 768px) {
+    main#app {
+        padding: 16px;
+    }
+}
+
+/* Tablet grande */
+@media (min-width: 1024px) {
+    main#app {
+        max-width: 1600px;
+        padding: 20px;
+    }
+}
+
+/* Tablet con viewport ampio e desktop */
+@media (min-width: 1440px) {
+    main#app {
+        max-width: 1800px;
+        padding: 24px;
+    }
+}
+/* ==================================================
+   Step 2 - Tablet Navigation
+   ================================================== */
+
+@media (min-width: 768px) {
+    header {
+        padding: 10px 16px;
+        gap: 10px;
+    }
+
+    header h1 {
+        font-size: 19px;
+    }
+
+    header #nav {
+        grid-template-columns: repeat(4, 108px);
+        gap: 8px;
+    }
+
+    header #nav button {
+        min-height: 88px;
+    }
+
+    header #nav button span:not(.bat-lupo) {
+        font-size: 12px;
+    }
+
+    #ar.arow36 {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+
+    #ar.arow36 button.mb36 {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (min-width: 1024px) {
+    header {
+        padding: 12px 20px;
+        gap: 12px;
+    }
+
+    header h1 {
+        font-size: 21px;
+    }
+
+    header #nav {
+        grid-template-columns: repeat(4, 128px);
+        gap: 10px;
+    }
+
+    header #nav button {
+        min-height: 100px;
+    }
+
+    header #nav button span:not(.bat-lupo) {
+        font-size: 13px;
+    }
+
+    #ar.arow36 button.mb36 {
+        width: 48px;
+        height: 48px;
+    }
+}
+
+@media (min-width: 1440px) {
+    header {
+        padding: 14px 24px;
+        gap: 14px;
+    }
+
+    header h1 {
+        font-size: 23px;
+    }
+
+    header #nav {
+        grid-template-columns: repeat(4, 148px);
+        gap: 12px;
+    }
+
+    header #nav button {
+        min-height: 112px;
+    }
+
+    header #nav button span:not(.bat-lupo) {
+        font-size: 14px;
+    }
+
+    #ar.arow36 button.mb36 {
+        width: 52px;
+        height: 52px;
+    }
+}
+/* ==================================================
+   Step 3 - Tablet Roster Cards
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 350px;
+        --roster-gap: 14px;
+        --roster-padding: 12px;
+        --roster-photo: 260px;
+        --roster-thumb: 84px;
+        --roster-title: 16px;
+        --roster-stat: 22px;
+        --roster-xp: 28px;
+
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--roster-width), 1fr));
+        gap: var(--roster-gap);
+    }
+
+    main#app > .grid:has(> .card.add) > .card:not(.add) {
+        padding: var(--roster-padding);
+        border-radius: 12px;
+    }
+
+    main#app > .grid:has(> .card.add) .card h3 {
+        font-size: var(--roster-title);
+    }
+
+    main#app > .grid:has(> .card.add) .pic img,
+    main#app > .grid:has(> .card.add) .pic .ph {
+        width: var(--roster-thumb);
+        height: var(--roster-thumb);
+    }
+
+    main#app > .grid:has(> .card.add) .pic.big img {
+        width: 100%;
+        height: var(--roster-photo);
+    }
+
+    main#app > .grid:has(> .card.add) .pic.big .ph {
+        width: 100%;
+        height: 110px;
+    }
+
+    main#app > .grid:has(> .card.add) .st {
+        gap: 3px;
+    }
+
+    main#app > .grid:has(> .card.add) .st b {
+        font-size: 12px;
+    }
+
+    main#app > .grid:has(> .card.add) .st .t {
+        font-size: 17px;
+    }
+
+    main#app > .grid:has(> .card.add) .st .tt {
+        font-size: var(--roster-stat);
+    }
+
+    main#app > .grid:has(> .card.add) .st input {
+        min-width: 0;
+        font-size: 14px;
+        padding: 5px 2px;
+    }
+
+    main#app > .grid:has(> .card.add) .xpb {
+        height: var(--roster-xp);
+    }
+
+    main#app > .grid:has(> .card.add) .xpb span {
+        font-size: 13px;
+    }
+
+    main#app > .grid:has(> .card.add) .xpc .btn {
+        width: 38px;
+        height: 38px;
+    }
+
+    main#app > .grid:has(> .card.add) summary {
+        font-size: 14px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 380px;
+        --roster-gap: 16px;
+        --roster-padding: 16px;
+        --roster-photo: 300px;
+        --roster-thumb: 96px;
+        --roster-title: 17px;
+        --roster-stat: 24px;
+        --roster-xp: 30px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app > .grid:has(> .card.add) {
+        --roster-width: 400px;
+        --roster-gap: 20px;
+        --roster-padding: 18px;
+        --roster-photo: 340px;
+        --roster-thumb: 112px;
+        --roster-title: 18px;
+        --roster-stat: 26px;
+        --roster-xp: 34px;
+    }
+}
+/* ==================================================
+   Step 4 - Tablet Battle Optimization
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 200px;
+        --battle-time: 33px;
+        --battle-play: 70px;
+        --battle-width: 350px;
+        --battle-compact: 280px;
+        --battle-photo: 200px;
+        --battle-thumb: 72px;
+        --battle-control: 32px;
+        --battle-gap: 14px;
+    }
+
+    /* Cronometro */
+
+    #app .tm2 {
+        gap: 24px;
+        padding: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+
+    #app .tm2 .ringw {
+        width: var(--battle-ring);
+    }
+
+    #app .tm2 .tc .tv {
+        font-size: var(--battle-time);
+    }
+
+    #app .tm2 .tc small {
+        font-size: 13px;
+    }
+
+    #app .tm2 .tr {
+        max-width: 260px;
+    }
+
+    #app .tm2 .pl {
+        font-size: 16px;
+        padding: 10px 8px;
+    }
+
+    #app .tm2 .rb.go {
+        width: var(--battle-play);
+        height: var(--battle-play);
+    }
+
+    #app .tm2 .rb:not(.go) {
+        width: 52px;
+        height: 52px;
+    }
+
+    /* Selettore visualizzazione */
+
+    #app .vtog .btn {
+        max-width: 280px;
+        padding: 10px 14px;
+        font-size: 15px;
+        min-height: 44px;
+    }
+
+    /* Griglie Battaglia */
+
+    main#app:has(.tm2) > .grid:not(.cmpg) {
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--battle-width), 1fr));
+        gap: var(--battle-gap);
+    }
+
+    main#app:has(.tm2) > .grid.cmpg {
+        grid-template-columns:
+            repeat(auto-fill, minmax(var(--battle-compact), 1fr));
+        gap: var(--battle-gap);
+    }
+
+    /* Schede complete */
+
+    main#app:has(.tm2) .grid .card:not(.cmpc) {
+        padding: 14px;
+        border-radius: 12px;
+    }
+
+    main#app:has(.tm2) .grid .bph:not(.ph0) {
+        height: var(--battle-photo);
+    }
+
+    main#app:has(.tm2) .grid .card h3 {
+        font-size: 16px;
+    }
+
+    main#app:has(.tm2) .grid .st.bst .tt {
+        font-size: 24px;
+    }
+
+    /* Schede compatte */
+
+    main#app:has(.tm2) .cmpc {
+        grid-template-columns:
+            var(--battle-thumb) minmax(0, 1fr);
+        padding: 12px;
+        gap: 8px 10px;
+    }
+
+    main#app:has(.tm2) .cmpc .cph {
+        width: var(--battle-thumb);
+        height: var(--battle-thumb);
+    }
+
+    main#app:has(.tm2) .cmpc .cinfo b {
+        font-size: 16px;
+    }
+
+    main#app:has(.tm2) .cmpc .cinfo small {
+        font-size: 12px;
+    }
+
+    main#app:has(.tm2) .cmpc .cmw {
+        gap: 7px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc .btn {
+        width: var(--battle-control);
+        height: var(--battle-control);
+        font-size: 18px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc b {
+        font-size: 12px;
+    }
+
+    main#app:has(.tm2) .cmpc .cc em {
+        font-size: 21px;
+    }
+
+    /* Contatori schede complete */
+
+    main#app:has(.tm2) .grid .cv .btn {
+        min-width: 32px;
+        min-height: 36px;
+    }
+
+    /* Titoli delle sezioni */
+
+    main#app:has(.tm2) .sec {
+        font-size: 18px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 224px;
+        --battle-time: 37px;
+        --battle-play: 76px;
+        --battle-width: 380px;
+        --battle-compact: 300px;
+        --battle-photo: 230px;
+        --battle-thumb: 84px;
+        --battle-control: 36px;
+        --battle-gap: 16px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app:has(.tm2) {
+        --battle-ring: 250px;
+        --battle-time: 42px;
+        --battle-play: 84px;
+        --battle-width: 400px;
+        --battle-compact: 320px;
+        --battle-photo: 260px;
+        --battle-thumb: 96px;
+        --battle-control: 40px;
+        --battle-gap: 20px;
+    }
+}
+/* ==================================================
+   Step 5 - Tablet Company Selector
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 720px;
+        --company-side: 200px;
+        --company-title: 19px;
+        --company-side-text: 26px;
+        --company-emblem: 26px;
+        --company-font: 16px;
+        --company-gap: 16px;
+        --company-columns: 1;
+    }
+
+    /* Finestra principale */
+
+    .mdl.bcui-dialog .bcui-panel {
+        max-width: var(--company-panel);
+        max-height: 90vh;
+        padding: 20px;
+        border-radius: 20px;
+    }
+
+    .mdl.bcui-dialog .bcui-title {
+        font-size: var(--company-title);
+    }
+
+    .mdl.bcui-dialog .bcui-head {
+        margin-bottom: 16px;
+    }
+
+    .mdl.bcui-dialog .btn.bcui-head-button {
+        min-width: 44px;
+        min-height: 44px;
+        font-size: 18px;
+    }
+
+    /* Schieramenti Bene e Male */
+
+    .mdl.bcui-dialog .bcui-sides {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--company-gap);
+        min-height: 0;
+    }
+
+    .mdl.bcui-dialog .bcui-side {
+        min-height: min(var(--company-side), 48vh);
+        padding: 0 14px 18px;
+        border-radius: 20px;
+        font-size: var(--company-side-text);
+    }
+
+    /* Elenco compagnie */
+
+    .mdl.bcui-dialog .bcui-list {
+        display: grid;
+        grid-template-columns:
+            repeat(var(--company-columns), minmax(0, 1fr));
+        align-items: start;
+        gap: var(--company-gap);
+        min-height: 0;
+    }
+
+    .mdl.bcui-dialog .bcui-group {
+        min-width: 0;
+        margin: 0 0 8px;
+    }
+
+    .mdl.bcui-dialog .bcui-group-title {
+        font-size: 14px;
+        margin: 8px 0 8px;
+    }
+
+    .mdl.bcui-dialog .bcui-company {
+        font-size: var(--company-font);
+        min-height: 48px;
+        padding: 10px 14px;
+        gap: 12px;
+        border-radius: 12px;
+    }
+
+    .mdl.bcui-dialog .bcui-emblem {
+        width: var(--company-emblem);
+        height: var(--company-emblem);
+    }
+
+    .mdl.bcui-dialog .bcui-name {
+        white-space: normal;
+        overflow-wrap: anywhere;
+        line-height: 1.35;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 920px;
+        --company-side: 260px;
+        --company-title: 22px;
+        --company-side-text: 30px;
+        --company-emblem: 30px;
+        --company-font: 17px;
+        --company-gap: 20px;
+        --company-columns: 2;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    .mdl.bcui-dialog {
+        --company-panel: 1200px;
+        --company-side: 340px;
+        --company-title: 25px;
+        --company-side-text: 34px;
+        --company-emblem: 36px;
+        --company-font: 18px;
+        --company-gap: 24px;
+        --company-columns: 2;
+    }
+
+    .mdl.bcui-dialog .bcui-panel {
+        padding: 26px;
+    }
+}
+/* ==================================================
+   Step 6 - Tablet Tutorial
+   Geometry is read by tutorial.js. Short viewports retain base dimensions.
+   ================================================== */
+@media (min-width: 768px) and (min-height: 480px) {
+    :root {
+        --tut-tablet-mascot-w: 160px;
+        --tut-tablet-mascot-h: 206px;
+        --tut-tablet-balloon-w: 440px;
+        --tut-tablet-text: 16px;
+        --tut-tablet-title: 20px;
+        --tut-tablet-button: 15px;
+    }
+    .tut-scene .tut-mascot {
+        width: var(--tut-tablet-mascot-w);
+        height: var(--tut-tablet-mascot-h);
+    }
+    .tut-scene .tut-balloon {
+        max-width: var(--tut-tablet-balloon-w);
+    }
+    .tut-ov .tut-balloon {
+        width: min(var(--tut-tablet-balloon-w), calc(100vw - var(--tut-tablet-mascot-w) - 48px));
+    }
+    .tut-scene .tut-b { font-size: var(--tut-tablet-text); }
+    .tut-scene .tut-h { font-size: var(--tut-tablet-title); }
+    .tut-scene .tut-btn {
+        font-size: var(--tut-tablet-button);
+        min-height: 44px;
+    }
+}
+@media (min-width: 1024px) and (min-height: 560px) {
+    :root {
+        --tut-tablet-mascot-w: 180px;
+        --tut-tablet-mascot-h: 231px;
+        --tut-tablet-balloon-w: 500px;
+        --tut-tablet-text: 18px;
+        --tut-tablet-title: 22px;
+        --tut-tablet-button: 16px;
+    }
+}
+@media (min-width: 1440px) and (min-height: 640px) {
+    :root {
+        --tut-tablet-mascot-w: 200px;
+        --tut-tablet-mascot-h: 257px;
+        --tut-tablet-balloon-w: 560px;
+        --tut-tablet-text: 19px;
+        --tut-tablet-title: 24px;
+        --tut-tablet-button: 17px;
+    }
+}
+/* ==================================================
+   Step 7 - Tablet Graphics & Overview
+   ================================================== */
+
+@media (min-width: 768px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 900px;
+        --overview-crest-w: 126px;
+        --overview-crest-h: 144px;
+        --overview-rating: 36px;
+        --overview-tile-h: 120px;
+        --overview-donut: 150px;
+        --overview-gap: 14px;
+
+        max-width: var(--overview-width) !important;
+    }
+
+    /* Emblema della compagnia */
+
+    #app .ban .crest {
+        width: var(--overview-crest-w);
+        height: var(--overview-crest-h);
+    }
+
+    #app .ban .crestw {
+        flex-shrink: 0;
+    }
+
+    #app .ban .bt {
+        min-width: 0;
+    }
+
+    #app .ban {
+        gap: 20px;
+        border-radius: 20px;
+    }
+
+    /* Schede rating */
+
+    #app .tiles {
+        gap: var(--overview-gap);
+    }
+
+    #app .tiles .tile {
+        min-height: var(--overview-tile-h);
+        padding: 14px 10px;
+    }
+
+    #app .tiles .tile .n {
+        font-size: var(--overview-rating);
+    }
+
+    #app .tiles .tile small {
+        font-size: 13px;
+    }
+
+    #app .tiles .tile em {
+        font-size: 13px;
+    }
+
+    /* Grafico circolare */
+
+    #app .dn .donut,
+    #app .dn .dc {
+        width: var(--overview-donut);
+        height: var(--overview-donut);
+    }
+
+    #app .dn .dc b {
+        font-size: 32px;
+    }
+
+    #app .dn {
+        gap: 24px;
+    }
+
+    /* Influenza, oro e Wanderers */
+
+    #app .hl {
+        gap: var(--overview-gap);
+    }
+
+    #app .hlc {
+        padding: 16px;
+    }
+
+    #app .hlc h4 {
+        font-size: 15px;
+    }
+
+    #app .hlc .stp2 .btn {
+        width: 44px;
+        height: 44px;
+    }
+}
+
+@media (min-width: 1024px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 1100px;
+        --overview-crest-w: 154px;
+        --overview-crest-h: 176px;
+        --overview-rating: 42px;
+        --overview-tile-h: 140px;
+        --overview-donut: 180px;
+        --overview-gap: 18px;
+    }
+
+    #app .dn .dc b {
+        font-size: 38px;
+    }
+}
+
+@media (min-width: 1440px) {
+
+    main#app > div:has(> .ban):has(> .tiles) {
+        --overview-width: 1320px;
+        --overview-crest-w: 182px;
+        --overview-crest-h: 208px;
+        --overview-rating: 48px;
+        --overview-tile-h: 160px;
+        --overview-donut: 210px;
+        --overview-gap: 22px;
+    }
+
+    #app .dn .dc b {
+        font-size: 44px;
+    }
+
+    #app .hlc {
+        padding: 20px;
+    }
+}
+/* Step 8 - Universal tutorial positioning: append to tablet.css. */
+/* Keep the scene within the screen even on narrow phones. */
+@media (max-width: 399px) {
+    :root { --tut-phone-mascot-w: 100px; }
+    .tut-scene .tut-mascot { width: var(--tut-phone-mascot-w); height: 129px; }
+}
+@media (max-width: 349px) {
+    :root { --tut-phone-mascot-w: 80px; }
+    .tut-scene .tut-mascot { height: 103px; }
+}
+@media (max-width: 767px) {
+    .tut-scene .tut-balloon { min-width: 0; overflow-wrap: anywhere; }
+    .tut-scene .tut-foot { flex-wrap: wrap; }
+    .tut-ov .tut-balloon { max-width: calc(100vw - var(--tut-phone-mascot-w, 140px) - 48px); }
+}
+/* Preserve buttons and permit scrolling long text in short viewports. */
+.tut-scene .tut-balloon {
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+}
+.tut-ov .tut-balloon { max-height: calc(100vh - 40px); }
+.tut-scene .tut-h, .tut-scene .tut-foot { flex: none; }
+.tut-scene .tut-b { min-height: 0; overflow-y: auto; }
+/* Step 8 - Universal tutorial positioning: append to tablet.css. */
+/* Keep the scene within the screen even on narrow phones. */
+@media (max-width: 399px) {
+    :root { --tut-phone-mascot-w: 100px; }
+    .tut-scene .tut-mascot { width: var(--tut-phone-mascot-w); height: 129px; }
+}
+@media (max-width: 349px) {
+    :root { --tut-phone-mascot-w: 80px; }
+    .tut-scene .tut-mascot { height: 103px; }
+}
+@media (max-width: 767px) {
+    .tut-scene .tut-balloon { min-width: 0; overflow-wrap: anywhere; }
+    .tut-scene .tut-foot { flex-wrap: wrap; }
+    .tut-ov .tut-balloon { max-width: calc(100vw - var(--tut-phone-mascot-w, 140px) - 48px); }
+}
+/* Preserve buttons and permit scrolling long text in short viewports. */
+.tut-scene .tut-balloon {
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+}
+.tut-ov .tut-balloon { max-height: calc(100vh - 40px); }
+.tut-scene .tut-h, .tut-scene .tut-foot { flex: none; }
+.tut-scene .tut-b { min-height: 0; overflow-y: auto; }
+/* ==================================================
+   Step 9 - Responsive Safety & Final Validation
+   ================================================== */
+
+/* Griglie su smartphone particolarmente stretti */
+
+@media (max-width: 767px) {
+
+    #app .grid:not(.cmpg) {
+        grid-template-columns:
+            repeat(auto-fill, minmax(min(100%, 310px), 1fr));
+    }
+
+    #app .grid.cmpg {
+        grid-template-columns:
+            repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+    }
+}
+
+/* Protezione delle griglie tablet */
+
+@media (min-width: 768px) {
+
+    main#app > .grid:has(> .card.add) {
+        grid-template-columns:
+            repeat(auto-fill,
+                minmax(min(100%, var(--roster-width)), 1fr));
+    }
+
+    main#app:has(.tm2) > .grid:not(.cmpg) {
+        grid-template-columns:
+            repeat(auto-fill,
+                minmax(min(100%, var(--battle-width)), 1fr));
+    }
+
+    main#app:has(.tm2) > .grid.cmpg {
+        grid-template-columns:
+            repeat(auto-fill,
+                minmax(min(100%, var(--battle-compact)), 1fr));
+    }
+
+    main#app > .grid > * {
+        min-width: 0;
+    }
+
+    main#app:has(.tm2) .grid .mw {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+    main#app:has(.tm2) .grid .ctr {
+        min-width: 0;
+    }
+
+    main#app:has(.tm2) .grid .cv .btn {
+        padding-left: 4px;
+        padding-right: 4px;
+    }
+}
+
+/* Intestazione su viewport orizzontali poco alti */
+
+@media (min-width: 768px) and
+       (max-height: 600px) and
+       (orientation: landscape) {
+
+    header {
+        padding-top: 6px;
+        padding-bottom: 6px;
+        gap: 6px;
+    }
+
+    header h1 {
+        font-size: 17px;
+    }
+
+    #ar.arow36 {
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+}
+
+/* Tutorial in orientamento orizzontale */
+
+@media (max-height: 420px) {
+
+    .tut-scene .tut-b {
+        line-height: 1.4;
+    }
+
+    .tut-scene .tut-balloon {
+        padding-top: 10px;
+        padding-bottom: 10px;
+    }
+
+    .tut-scene .tut-h {
+        margin-bottom: 6px;
+    }
+
+    .tut-scene .tut-b {
+        margin-bottom: 8px;
+    }
+}
