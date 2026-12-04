@@ -547,6 +547,24 @@ I principali componenti sono:
 | js/pwa-update.js | Gestione aggiornamenti |
 | pages.yml | Preparazione e pubblicazione Web |
 
+La preparazione e la pubblicazione della PWA
+sono gestite da due job separati:
+
+- Build PWA.
+- Deploy GitHub Pages.
+
+Il primo job prepara e valida il sito Web.
+
+Il secondo job pubblica l'artifact validato
+esclusivamente dal branch main.
+
+Le compilazioni dei branch di sviluppo
+producono artifact di collaudo
+senza aggiornare il sito ufficiale.
+
+L'ambiente github-pages è riservato
+alla pubblicazione di produzione.
+
 ### 14.1 Service Worker
 
 La cache dell'applicazione utilizza il prefisso:
@@ -713,13 +731,25 @@ validata e collaudata prima della successiva.
 La tabella indica i punti di ingresso per l'analisi,
 non necessariamente tutti i file coinvolti.
 
+
 ## 19. Stato dell'architettura
 
 La configurazione documentata corrisponde
-al branch refactor/js-modularization-step1,
-dopo il consolidamento della migrazione a Capacitor 8.
+al branch main, dopo il completamento
+del progetto di refactoring.
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento:
+
+Stable Release v97 (1.0.97).
+
+Data di riferimento: 4 dicembre 2026.
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+L'architettura modulare è stata consolidata
+e distribuita sulle piattaforme Android e Web.
 
 La documentazione deve essere aggiornata
 in occasione di modifiche architetturali significative.
@@ -727,3 +757,4 @@ in occasione di modifiche architetturali significative.
 ---
 
 [Indice del progetto](../README.md)
+
