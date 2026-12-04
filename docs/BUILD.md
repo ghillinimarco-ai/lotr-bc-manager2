@@ -1203,6 +1203,9 @@ la causa del problema.
 - [Configurazione Capacitor](../capacitor.config.json)
 
 
+
+## 39. Stato del documento
+
 Configurazione documentata:
 
 main
@@ -1221,5 +1224,13 @@ Evidenze di validazione:
 - Deploy PWA #63: Success.
 - Dependency Audit #4: Success.
 
+Il documento deve essere aggiornato
+in occasione di modifiche significative
+all'infrastruttura di compilazione,
+al versionamento, alla firma
+o alle procedure di pubblicazione.
+
+---
 
 [Indice del progetto](../README.md)
+
