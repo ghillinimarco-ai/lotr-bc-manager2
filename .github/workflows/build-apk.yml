@@ -337,4 +337,3 @@ jobs:
             dist/LOTR-Roster.apk
             dist/LOTR-Roster.apk.sha256
           fail_on_unmatched_files: true
-
