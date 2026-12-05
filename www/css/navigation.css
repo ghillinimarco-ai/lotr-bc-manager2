@@ -1,10 +1,19 @@
+
 /* ==================================================
    NAVIGATION CSS
    Estratto da AROW-FIX v37
    ================================================== */
 
 .arow36 {
+    position: relative;
+    z-index: 10;
     overflow: visible;
+}
+
+header #nav {
+    position: relative;
+    z-index: 1;
+    isolation: isolate;
 }
 
 .mn36,
