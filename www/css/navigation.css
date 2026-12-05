@@ -32,3 +32,22 @@ header #nav {
     position: relative;
     z-index: 2;
 }
+
+/* ==================================================
+   ANDROID NATIVE STATUS BAR FIX
+   ================================================== */
+
+html.native-android::after {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(
+        --safe-area-inset-top,
+        env(safe-area-inset-top, 0px)
+    );
+    background: #000000;
+    z-index: 2147483647;
+    pointer-events: none;
+}
