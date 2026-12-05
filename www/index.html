@@ -7,6 +7,19 @@
 <meta name="apple-mobile-web-app-title" content="LOTR Roster">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#000000">
+  
+<script>
+(function () {
+    var cap = window.Capacitor;
+
+    if (cap &&
+        typeof cap.getPlatform === 'function' &&
+        cap.getPlatform() === 'android') {
+        document.documentElement.classList.add('native-android');
+    }
+})();
+</script>
+
 <script src="js/pwa-update.js" defer></script>
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="css/navigation.css">
