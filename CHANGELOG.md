@@ -14,21 +14,35 @@ non ancora distribuite come versione stabile.
 Il versionamento Android utilizza
 il numero di esecuzione del workflow Build APK.
 
+
 ## [Unreleased]
 
-Periodo di riferimento:
+Nessuna modifica successiva alla Stable Release.
 
-26 novembre 2026 - 3 dicembre 2026
+---
 
-Branch di sviluppo:
+## [v97 - 1.0.97] - 2026-12-04
 
-refactor/js-modularization-step1
+Prima Stable Release dell'applicazione completamente riorganizzata.
 
-Stato:
+Periodo di sviluppo: 26 novembre - 4 dicembre 2026
 
-Refactoring consolidato.
-Documentazione in completamento.
-Regression Testing e Stable Release da completare.
+Branch di produzione: main
+
+Version Code: 97
+
+Version Name: 1.0.97
+
+Commit: 592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Release: https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/tag/v97
+
+PWA: https://ghillinimarco-ai.github.io/lotr-bc-manager2/
+
+Stato: Stable Release pubblicata e collaudata.
+
+Decisione di rilascio: GO autorizzato il 4 dicembre 2026.
+
 
 ### Sintesi
 
@@ -235,7 +249,8 @@ del Service Worker attuale.
 - Audit delle dipendenze di produzione.
 - Esportazione dei report JSON.
 - Esportazione dell'albero delle dipendenze.
-- Simulazione delle correzioni npm.
+- Audit automatico settimanale delle dipendenze.
+- Validazione bloccante dei risultati diagnostici.
 - Registrazione dei codici di uscita.
 - Conservazione dei report diagnostici.
 - Verifica dell'integrità dei manifest npm.
@@ -377,8 +392,15 @@ possono variare tra le compilazioni.
 - Pubblicazione tramite GitHub Pages.
 - Gestione delle esecuzioni concorrenti.
 
-La configurazione del deploy manuale
-deve essere verificata prima della release.
+
+La compilazione PWA può essere eseguita sui branch di sviluppo.
+
+La pubblicazione effettiva è consentita esclusivamente
+dal branch main.
+
+Il deploy di produzione è stato verificato con successo
+il 4 dicembre 2026 mediante il workflow Deploy PWA #63.
+
 
 ---
 
@@ -754,63 +776,78 @@ durante il Regression Testing.
 
 ---
 
-## Pending — Attività da completare
+
+## Release validation — Validazione della Stable Release
 
 ### Step 10.5 — Documentation
 
-- [ ] Verifica finale dei documenti.
-- [ ] Aggiornamento dell'indice README.
+- [x] Documentazione tecnica predisposta.
+- [x] Documentazione di manutenzione e recupero.
+- [x] Protocollo di Regression Testing.
 
 ### Step 10.6 — Regression Testing
 
-- [ ] Identificazione del commit candidato.
-- [ ] Backup delle armate.
-- [ ] Validazione automatica.
-- [ ] Verifica degli audit npm.
-- [ ] Compilazione Android.
-- [ ] Verifica della firma permanente.
-- [ ] Verifica del checksum.
-- [ ] Collaudo delle armate.
-- [ ] Collaudo della persistenza.
-- [ ] Collaudo delle fotografie.
-- [ ] Collaudo delle battaglie.
-- [ ] Collaudo delle esportazioni.
-- [ ] Collaudo Web e PWA.
-- [ ] Verifica del funzionamento offline.
-- [ ] Registrazione delle anomalie.
-- [ ] Decisione GO / NO-GO.
-
-### Verifiche preliminari al merge
-
-- [ ] Analisi dei commit esclusivi di main.
-- [ ] Verifica delle differenze nei workflow.
-- [ ] Verifica di eventuali conflitti.
-- [ ] Verifica dei branch autorizzati al deploy PWA.
-- [ ] Verifica delle protezioni della firma.
-- [ ] Verifica delle protezioni del branch main.
-- [ ] Verifica del comportamento di Dependency Audit
-      dopo la pubblicazione.
+- [x] Release Candidate identificata.
+- [x] Backup confermati.
+- [x] Validazione automatica superata.
+- [x] Audit npm superati.
+- [x] Firma permanente verificata.
+- [x] Integrità APK verificata.
+- [x] Sessioni di collaudo Android concluse.
+- [x] Sessioni di collaudo Web e PWA concluse.
+- [x] Security Hardening completato.
+- [x] Branch Integration completata.
+- [x] Decisione GO autorizzata.
 
 ### Step 10.7 — Merge to Main
 
-- [ ] Punto di ripristino disponibile.
-- [ ] Verifica delle differenze.
-- [ ] Pull Request.
-- [ ] Controllo dei conflitti.
-- [ ] Autorizzazione del merge.
-- [ ] Integrazione in main.
+- [x] Cronologia dei branch integrata.
+- [x] Conflitti risolti.
+- [x] Workflow obsoleto eliminato.
+- [x] Pull Request #4 verificata.
+- [x] Merge autorizzato.
+- [x] Integrazione in main completata.
 
 ### Step 10.8 — Stable Release
 
-- [ ] Compilazione definitiva.
-- [ ] Verifica APK pubblicato.
-- [ ] Verifica della firma permanente.
-- [ ] Verifica del checksum.
-- [ ] Verifica della release GitHub.
-- [ ] Verifica della pubblicazione PWA.
-- [ ] Collaudo post-pubblicazione.
-- [ ] Aggiornamento del changelog.
-- [ ] Archiviazione dei riferimenti della versione.
+- [x] Compilazione definitiva Android.
+- [x] Firma permanente verificata.
+- [x] Checksum verificato dal workflow.
+- [x] Release v97 pubblicata.
+- [x] GitHub Pages pubblicato.
+- [x] Dependency Audit di produzione superato.
+- [x] Collaudo in produzione confermato dall'utente.
+- [x] Riferimenti della versione registrati.
+- [x] Aggiornamento finale della restante documentazione.
+
+### Evidenze di produzione
+
+| Workflow | Esecuzione | Risultato |
+|---|---|---|
+| Build APK | #97 | Success |
+| Deploy PWA | #63 | Success |
+| Dependency Audit | #4 | Success |
+
+Audit npm completo: 0 vulnerabilità.
+
+Audit npm produzione: 0 vulnerabilità.
+
+Il collaudo operativo è stato confermato dall'utente.
+Non tutti i singoli casi del protocollo di Regression Testing
+dispongono di un report individuale.
+
+### Miglioramenti infrastrutturali finali
+
+- Separazione tra compilazione e pubblicazione APK.
+- Permessi GitHub Actions ridotti al necessario.
+- Pubblicazione Android riservata al branch main.
+- Pubblicazione PWA riservata al branch main.
+- Protezione del branch di produzione.
+- Audit automatico settimanale.
+- Verifica bloccante delle dipendenze.
+- Rimozione del workflow obsoleto extract-static-css.yml.
+- Esclusione delle modifiche esclusivamente documentali
+  dai trigger automatici di pubblicazione.
 
 ---
 
@@ -913,7 +950,10 @@ Version Name:
 
 ---
 
-Ultimo aggiornamento: 3 dicembre 2026.
+Ultimo aggiornamento: 4 dicembre 2026.
 
-La versione consolidata del refactoring
-non è ancora classificata come Stable Release.
+La versione consolidata del refactoring è stata
+pubblicata come Stable Release v97 (1.0.97).
+
+Il branch main rappresenta la configurazione
+ufficiale di produzione.

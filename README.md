@@ -1,6 +1,7 @@
 
 # ⚔️ LOTR Battle Company Roster
 
+[![Latest Release](https://img.shields.io/github/v/release/ghillinimarco-ai/lotr-bc-manager2)](https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/latest)
 ![Capacitor](https://img.shields.io/badge/Capacitor-8.6.3-blue)
 ![Node.js](https://img.shields.io/badge/Node.js-22-green)
 ![Java](https://img.shields.io/badge/Java-21-orange)
@@ -15,15 +16,26 @@ Il progetto permette di creare, gestire e conservare le proprie armate,
 sia attraverso un'applicazione Android sia mediante una Progressive
 Web App (PWA).
 
+
 ## Accesso all'applicazione
 
 - [Versione Web / PWA](https://ghillinimarco-ai.github.io/lotr-bc-manager2/)
-- [Download APK Android](https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases)
+- [Download ultima versione APK Android](https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/latest)
 - [Repository GitHub](https://github.com/ghillinimarco-ai/lotr-bc-manager2)
 - [GitHub Actions](https://github.com/ghillinimarco-ai/lotr-bc-manager2/actions)
+- [Changelog](CHANGELOG.md)
 
-La disponibilità delle versioni pubblicate dipende dalle release
-e dai deployment completati.
+### Prima Stable Release del refactoring
+
+- Versione Android: 1.0.97.
+- Release GitHub: v97.
+- Data di pubblicazione: 4 dicembre 2026.
+- Branch di produzione: main.
+- Stato: pubblicata e collaudata.
+
+Per scaricare la versione più recente utilizzare sempre
+il collegamento all'ultima release.
+
 
 ## Funzionalità principali
 
@@ -48,7 +60,7 @@ e dai deployment completati.
 L'applicazione Android viene generata tramite Capacitor
 e compilata automaticamente mediante GitHub Actions.
 
-Configurazione tecnica del branch di sviluppo:
+Configurazione tecnica di produzione:
 
 - Capacitor 8.
 - Android SDK 36.
@@ -166,8 +178,21 @@ Il workflow Android utilizza:
 - Firma mediante Keystore permanente.
 - Controlli automatici di integrità.
 
-La pubblicazione delle release APK è consentita soltanto
-dal branch main nella configurazione consolidata.
+
+La pubblicazione delle release APK e della PWA
+è consentita esclusivamente dal branch main.
+
+Le compilazioni eseguite sui branch di sviluppo
+producono artifact di collaudo senza pubblicare
+nuove versioni di produzione.
+
+Il workflow Dependency Audit verifica le dipendenze
+npm e viene eseguito anche automaticamente
+con frequenza settimanale.
+
+Le modifiche esclusivamente documentali non attivano
+nuove pubblicazioni Android o PWA.
+
 
 ## Sicurezza
 
@@ -177,12 +202,25 @@ compatibili con le installazioni Android precedenti.
 Il Keystore e le relative credenziali non devono essere
 inseriti nei sorgenti del repository.
 
-La migrazione sperimentale a Capacitor 8 e l'override di tar
-hanno permesso di ottenere zero vulnerabilità rilevate
-dall'audit npm del 3 dicembre 2026.
 
-L'audit npm viene ripetuto durante le compilazioni e il suo esito
-può variare nel tempo.
+La migrazione a Capacitor 8 e l'override di tar
+hanno permesso di eliminare le vulnerabilità npm
+rilevate durante la migrazione.
+
+Gli audit di produzione del 4 dicembre 2026
+hanno restituito:
+
+- Audit npm completo: 0 vulnerabilità.
+- Audit npm produzione: 0 vulnerabilità.
+- Integrità dei manifest npm verificata.
+- Albero delle dipendenze valido.
+
+Il branch main è protetto e la pubblicazione
+è gestita mediante GitHub Actions.
+
+Gli audit npm vengono ripetuti periodicamente.
+Il loro esito può variare nel tempo e non costituisce
+una garanzia assoluta di sicurezza.
 
 ## Conservazione dei dati
 
@@ -198,17 +236,39 @@ Si raccomanda di:
 - Non modificare Application ID e certificato di firma.
 - Verificare sempre la compatibilità dei backup prima del ripristino.
 
+
 ## Strategia di sviluppo
 
 | Branch | Funzione |
 |---|---|
-| main | Branch destinato alle versioni pubblicate |
-| refactor/js-modularization-step1 | Branch di sviluppo e consolidamento |
-| experiment/capacitor-8 | Branch storico della migrazione Capacitor 8 |
+| main | Produzione e versioni ufficiali |
+| feature/* | Sviluppo di nuove funzionalità |
+| fix/* | Correzione di anomalie |
+| refactor/* | Riorganizzazione del codice |
+| docs/* | Aggiornamento della documentazione |
+| experiment/* | Sperimentazioni tecniche |
 | backup/* | Punti di ripristino |
 
-Le modifiche devono essere sviluppate e collaudate
-prima dell'integrazione nel branch main.
+Ogni nuova modifica deve partire dalla configurazione
+aggiornata del branch main.
+
+Procedura raccomandata:
+
+1. Creare un branch dedicato.
+2. Applicare modifiche circoscritte.
+3. Eseguire i workflow di validazione applicabili.
+4. Collaudare gli artifact generati.
+5. Creare una Pull Request.
+6. Verificare le modifiche e autorizzare il merge.
+7. Integrare nel branch main.
+8. Verificare la pubblicazione in produzione.
+
+Il branch refactor/js-modularization-step1 rappresenta
+il riferimento storico del refactoring concluso
+con la Stable Release v97.
+
+Non utilizzare main come ambiente sperimentale.
+
 
 ## Documentazione tecnica
 
@@ -243,9 +303,27 @@ prima dell'integrazione nel branch main.
 - [x] Aggiornamento Java 21.
 - [x] Correzione delle vulnerabilità npm rilevate.
 - [x] Documentazione tecnica.
-- [ ] Regression Testing.
-- [ ] Merge to Main.
-- [ ] Stable Release.
+
+- [x] Regression Testing.
+- [x] Security & Integration Review.
+- [x] Protezione del branch di produzione.
+- [x] Merge to Main.
+- [x] Stable Release v97.
+- [x] Collaudo in produzione.
+
+Il progetto di riorganizzazione è stato completato
+il 4 dicembre 2026.
+
+## Sviluppi futuri
+
+- Introduzione di nuove funzionalità.
+- Correzione delle anomalie segnalate.
+- Ulteriore isolamento dei moduli.
+- Introduzione progressiva di test automatizzati.
+- Ottimizzazione continua delle prestazioni.
+- Monitoraggio delle dipendenze e della sicurezza.
+- Manutenzione della compatibilità Android e PWA.
+
 
 ## Disclaimer
 

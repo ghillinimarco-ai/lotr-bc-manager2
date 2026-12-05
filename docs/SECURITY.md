@@ -532,6 +532,27 @@ L'esito non rappresenta una garanzia permanente.
 Nuove vulnerabilità possono essere pubblicate
 successivamente anche senza modificare il lockfile.
 
+
+### Verifica della Stable Release v97
+
+In data 4 dicembre 2026 sono stati eseguiti
+gli audit della configurazione di produzione.
+
+| Controllo | Risultato |
+|---|---|
+| Build APK #97 - Audit completo | 0 vulnerabilità |
+| Build APK #97 - Audit produzione | 0 vulnerabilità |
+| Dependency Audit #4 - Audit completo | 0 vulnerabilità |
+| Dependency Audit #4 - Audit produzione | 0 vulnerabilità |
+| Integrità dei manifest npm | Verificata |
+| Albero delle dipendenze | Valido |
+
+Tutti i controlli obbligatori sono stati superati.
+
+Il risultato si riferisce alla data di esecuzione
+e non costituisce una certificazione completa
+della sicurezza dell'applicazione.
+
 ## 20. Override della dipendenza tar
 
 La vulnerabilità residua rilevata
@@ -593,38 +614,71 @@ possono provocare il fallimento del workflow.
 Non disabilitare i controlli
 per aggirare una vulnerabilità.
 
+
 ## 22. Audit diagnostico indipendente
 
 Il workflow:
 
 .github/workflows/dependency-audit.yml
 
-consente un'analisi separata
-delle dipendenze.
+consente un'analisi indipendente
+delle dipendenze npm.
 
-Produce:
+L'esecuzione è attualmente autorizzata
+sui branch main e refactor/js-modularization-step1.
+
+È inoltre prevista un'esecuzione automatica
+settimanale sul branch predefinito.
+
+Il workflow produce:
 
 - audit-full.json
 - audit-production.json
 - dependency-tree.json
-- audit-fix-dry-run.json
 - environment.txt
+- manifest-sha256.txt
 - Report stderr.
+- Report dei codici di uscita.
 
-Il workflow dispone di permessi
-di lettura sul repository.
+Il workflow dispone esclusivamente
+di permessi di lettura sul repository.
 
-L'installazione diagnostica utilizza
-l'opzione --ignore-scripts.
+L'installazione diagnostica utilizza:
 
-Il workflow verifica che i manifest npm
-non siano stati modificati durante l'analisi.
+```bash
+npm ci --ignore-scripts --no-audit --no-fund --engine-strict
+```
 
-Un job diagnostico riuscito
-non implica necessariamente
-l'assenza di vulnerabilità.
+Il workflow verifica:
 
-Occorre consultare i report effettivi.
+- Integrità dei manifest npm.
+- Validità dei report JSON.
+- Validità dei codici di uscita.
+- Assenza di vulnerabilità rilevate.
+- Validità dell'albero delle dipendenze.
+
+I controlli sono bloccanti.
+
+Un audit con vulnerabilità rilevate,
+un report non valido o un codice di uscita
+non conforme determina il fallimento del job.
+
+Il risultato atteso è:
+
+```text
+=== DEPENDENCY AUDIT PASSED ===
+```
+
+La simulazione npm audit fix --dry-run
+è stata rimossa dal workflow.
+
+I report diagnostici vengono conservati
+come artifact per sette giorni.
+
+L'audit autonomo non sostituisce
+gli audit obbligatori del workflow Build APK.
+
+
 
 ## 23. Gestione di una nuova vulnerabilità
 
@@ -896,53 +950,78 @@ Un ripristino dei sorgenti può richiedere
 la generazione di un nuovo APK
 con Version Code superiore.
 
+
 ## 34. Permessi dei workflow
 
-Configurazione attuale:
+La configurazione applica il principio
+del privilegio minimo.
 
-| Workflow | Permessi dichiarati |
-|---|---|
-| Build APK | contents: write |
-| Dependency Audit | contents: read |
-| Deploy PWA | contents: read, pages: write, id-token: write |
+| Workflow | Job | Permessi |
+|---|---|---|
+| Build APK | Build and Sign APK | contents: read |
+| Build APK | Publish Stable Release | contents: write |
+| Dependency Audit | Audit Dependencies | contents: read |
+| Deploy PWA | Build PWA | contents: read |
+| Deploy PWA | Deploy GitHub Pages | contents: read, pages: write, id-token: write |
 
-Build APK utilizza il permesso di scrittura
-per consentire la pubblicazione delle release.
+Il job di compilazione Android
+non dispone dei permessi di scrittura
+necessari alla pubblicazione delle release.
+
+Il permesso contents: write è assegnato
+esclusivamente al job Publish Stable Release.
+
+Il job di compilazione PWA
+non dispone dei permessi di deployment.
+
+I permessi pages: write e id-token: write
+sono assegnati esclusivamente
+al job Deploy GitHub Pages.
+
+Entrambi i job di pubblicazione
+sono autorizzati soltanto sul branch main.
 
 Il workflow Dependency Audit
-non richiede la scrittura nel repository.
+non richiede permessi di scrittura.
 
-Il workflow Pages utilizza
-i permessi necessari al deployment.
+La configurazione è stata verificata
+durante la pubblicazione della Stable Release v97.
 
-La configurazione attuale deve essere
-periodicamente rivalutata
-secondo il principio del privilegio minimo.
+Non ampliare i permessi senza una necessità verificata.
 
-Non ampliare i permessi
-senza una necessità verificata.
+Le autorizzazioni devono essere rivalutate
+periodicamente secondo il principio
+del privilegio minimo.
+
+
 
 ## 35. Protezione della fase di checkout
 
-I workflow Build APK e Dependency Audit
-utilizzano:
+Tutti e tre i workflow utilizzano
+la seguente configurazione
+negli step di checkout:
 
 ```yaml
 persist-credentials: false
 ```
 
+Workflow interessati:
+
+- Build APK.
+- Deploy PWA.
+- Dependency Audit.
+
 Questa configurazione evita
 la persistenza ordinaria delle credenziali
 Git durante il checkout.
 
-Non elimina tutti i rischi
-associati all'esecuzione di codice sul runner.
+La protezione riduce il rischio
+di utilizzo accidentale delle credenziali
+nelle successive operazioni Git.
 
-Il workflow Deploy PWA attuale
-non contiene la stessa impostazione esplicita.
+Non elimina tutti i rischi associati
+all'esecuzione di codice non fidato sul runner.
 
-La configurazione potrà essere uniformata
-durante una futura revisione di sicurezza.
 
 ## 36. Sicurezza delle GitHub Actions
 
@@ -978,25 +1057,50 @@ Prima di aggiornare una action:
 
 Non introdurre action di provenienza incerta.
 
+
 ## 37. Protezione del repository
 
-Misure raccomandate:
+Durante il Security & Integration Review
+sono state configurate protezioni
+per il branch di produzione main.
+
+Configurazione confermata dal responsabile
+del repository:
+
+- Integrazione mediante Pull Request.
+- Protezione dalla cancellazione del branch main.
+- Blocco dei force push su main.
+- Limitazione dei merge non verificati
+  mediante procedura operativa.
+- Permessi predefiniti GitHub Actions di lettura.
+- Ambiente github-pages riservato a main.
+
+I workflow di compilazione e pubblicazione
+dispongono di autorizzazioni separate.
+
+La protezione del branch non sostituisce
+la revisione del codice e dei workflow.
+
+Attualmente i controlli di compilazione
+non sono configurati come status check
+obbligatori delle Pull Request.
+
+Il collaudo prima del merge
+rimane quindi una responsabilità operativa.
+
+Misure da mantenere e verificare periodicamente:
 
 - Autenticazione a due fattori.
 - Protezione dell'account GitHub.
 - Revisione degli accessi al repository.
 - Limitazione degli accessi di scrittura.
-- Protezione del branch main.
 - Revisione delle Pull Request.
 - Verifica dei controlli automatici.
-- Limitazione dei merge non verificati.
 - Revisione delle applicazioni GitHub autorizzate.
 
-L'effettiva configurazione di queste misure
+L'effettiva configurazione delle protezioni
 deve essere verificata nelle impostazioni GitHub.
 
-La loro presenza in questo documento
-non implica che siano già attive.
 
 ## 38. Protezione della firma nei branch
 
@@ -1024,16 +1128,40 @@ Come miglioramento futuro,
 valutare protezioni dedicate
 per l'utilizzo delle credenziali di firma.
 
+
 ## 39. Sicurezza della pubblicazione APK
 
-La pubblicazione contiene il controllo:
+La pubblicazione delle release è gestita
+dal job separato Publish Stable Release.
+
+Il job utilizza:
 
 ```yaml
+needs: build
 if: github.ref == 'refs/heads/main'
 ```
 
+La pubblicazione richiede:
+
+- Compilazione riuscita.
+- Firma permanente verificata.
+- Identità applicativa verificata.
+- Versionamento verificato.
+- Artifact Android disponibile.
+- Nuova verifica del checksum SHA-256.
+
+Il job di pubblicazione recupera
+esclusivamente l'artifact validato
+della medesima esecuzione.
+
+Messaggio atteso:
+
+```text
+=== RELEASE VALIDATION PASSED ===
+```
+
 Le compilazioni degli altri branch
-non devono pubblicare release.
+non pubblicano release.
 
 Possono comunque produrre APK firmati
 come artifact GitHub Actions.
@@ -1045,28 +1173,50 @@ del repository.
 Non considerare automaticamente
 un artifact sperimentale come privato.
 
+La pubblicazione è stata verificata
+con successo durante la Stable Release v97.
+
 Non integrare modifiche non collaudate
 nel branch main.
+
+
 
 ## 40. Sicurezza della pubblicazione PWA
 
 Il workflow Deploy PWA viene avviato
-automaticamente da main.
+automaticamente da main,
+salvo modifiche esclusivamente documentali.
 
 Supporta anche l'avvio manuale.
 
-La configurazione attuale non contiene
-un vincolo esplicito equivalente
-a quello delle release APK
-per limitare il deploy manuale a main.
+La pubblicazione effettiva è gestita
+dal job Deploy GitHub Pages.
 
-Le impostazioni dell'ambiente github-pages
-possono introdurre ulteriori restrizioni.
+Il job contiene il controllo:
 
-Prima della Stable Release
-verificare che un branch sperimentale
-non possa sovrascrivere accidentalmente
-il sito condiviso.
+```yaml
+needs: build
+if: github.ref == 'refs/heads/main'
+```
+
+I branch di sviluppo possono generare
+l'artifact Web senza pubblicare il sito.
+
+L'ambiente github-pages è configurato
+per autorizzare il branch main.
+
+La protezione della pubblicazione
+è quindi applicata attraverso:
+
+- Condizione esplicita nel workflow.
+- Restrizione del branch di deployment.
+- Separazione dei permessi.
+- Validazione preventiva delle risorse PWA.
+- Verifica della versione del Service Worker.
+
+Il comportamento è stato collaudato
+sia sul branch di sviluppo
+sia durante la pubblicazione di produzione.
 
 L'applicazione pubblicata tramite GitHub Pages
 deve essere considerata distribuibile
@@ -1075,6 +1225,7 @@ ai visitatori autorizzati a raggiungere il sito.
 Non includere credenziali,
 backup personali o fotografie private
 nella directory www.
+
 
 ## 41. Sicurezza degli aggiornamenti PWA
 
@@ -1225,26 +1376,42 @@ Un eventuale canale dedicato
 alle segnalazioni di sicurezza
 dovrà essere configurato separatamente.
 
+
 ## 46. Miglioramenti di sicurezza da valutare
 
-Le seguenti misure costituiscono
-interventi futuri, non funzionalità
-già confermate come implementate:
+Durante il percorso di Security Hardening
+sono state completate:
+
+- Separazione dei job di compilazione e pubblicazione.
+- Riduzione dei permessi dei workflow.
+- Protezione del branch main.
+- Limitazione esplicita del deploy PWA.
+- Protezione del checkout.
+- Introduzione degli audit diagnostici bloccanti.
+- Introduzione dell'audit automatico settimanale.
+
+Rimangono da valutare i seguenti miglioramenti:
 
 - Pinning delle GitHub Actions a SHA completi.
-- Revisione dei permessi dei workflow.
-- Separazione della firma dalla pubblicazione.
-- Protezioni dedicate per l'accesso alla firma.
-- Limitazione esplicita del deploy PWA.
-- Revisione delle protezioni del branch main.
+- Protezioni dedicate per l'accesso alla firma permanente.
+- Introduzione di un ambiente GitHub dedicato alla firma.
+- Separazione delle eventuali chiavi di test.
+- Controlli automatici obbligatori nelle Pull Request.
 - Analisi automatica delle dipendenze Gradle.
 - Revisione del rendering HTML dinamico.
-- Test di sicurezza dell'importazione JSON.
+- Automazione dei test di sicurezza.
 - Verifica delle autorizzazioni Android.
 - Valutazione di una Content Security Policy.
 - Revisione periodica delle dipendenze.
 - Configurazione di un canale privato
   per le segnalazioni di sicurezza.
+
+La limitazione della pubblicazione a main
+non impedisce di per sé l'utilizzo
+dei Secrets di firma nei branch di sviluppo.
+
+Questa limitazione deve essere considerata
+durante la manutenzione futura.
 
 Ogni intervento deve essere valutato
 in relazione alla compatibilità applicativa.
@@ -1325,11 +1492,25 @@ senza collaudi intermedi.
 
 ## 51. Stato del documento
 
+
 Configurazione documentata:
 
-refactor/js-modularization-step1
+main
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento: Stable Release v97 (1.0.97).
+
+Data di riferimento: 4 dicembre 2026.
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Security & Integration Review completato.
+
+Audit npm di produzione superati
+con zero vulnerabilità rilevate.
+
+Pubblicazione Android e PWA verificata.
 
 Il documento descrive le misure rilevate
 nei sorgenti e le procedure raccomandate

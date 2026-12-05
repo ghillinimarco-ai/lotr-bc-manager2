@@ -916,6 +916,54 @@ che conservi la cronologia Git.
 Non riscrivere indiscriminatamente
 la cronologia del branch main.
 
+### Punto di riferimento della prima Stable Release
+
+La prima versione stabile del refactoring
+è stata pubblicata il 4 dicembre 2026.
+
+| Riferimento | Valore |
+|---|---|
+| Release GitHub | v97 |
+| Version Code | 97 |
+| Version Name | 1.0.97 |
+| Branch | main |
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
+
+Release ufficiale:
+
+https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/tag/v97
+
+Questo riferimento costituisce
+un punto storico di ripristino dei sorgenti.
+
+Per eventuali regressioni future
+individuare sempre l'ultima versione
+effettivamente funzionante.
+
+Non ripristinare automaticamente la v97
+se sono disponibili versioni successive
+correttamente collaudate.
+
+Un ripristino dei sorgenti non equivale
+a un ripristino dei dati degli utenti.
+
+Non tentare di installare un APK
+con Version Code inferiore
+per aggirare un problema di aggiornamento.
+
+Quando necessario, compilare i sorgenti
+ripristinati con un nuovo Version Code,
+preservando Application ID e firma permanente.
+
+Il ripristino su main può attivare
+una nuova pubblicazione Android e PWA.
+
+Utilizzare una Pull Request dedicata
+e completare i collaudi prima del merge.
+
 ## 35. Rollback tramite GitHub
 
 Quando disponibile,
@@ -1492,11 +1540,18 @@ Note:
 
 ## 58. Stato del documento
 
+
 Configurazione documentata:
 
-refactor/js-modularization-step1
+main
 
-Data di riferimento: 3 dicembre 2026.
+Versione di riferimento: Stable Release v97 (1.0.97).
+
+Data di riferimento: 4 dicembre 2026.
+
+Commit di produzione:
+
+592bddf7afa3e4187b0f8aecb32c138a26b47c9c
 
 Il documento descrive le procedure
 di backup e recupero raccomandate
