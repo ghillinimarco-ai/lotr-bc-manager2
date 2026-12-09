@@ -21,6 +21,39 @@ Nessuna modifica successiva alla Stable Release.
 
 ---
 
+## [v99 - 1.0.99] - 2026-12-05
+
+Aggiornamento correttivo della Stable Release.
+
+Version Code: 99
+
+Version Name: 1.0.99
+
+Commit: 788a61dbe35fd2e0bc047daa4cbd628458411981
+
+Release: https://github.com/ghillinimarco-ai/lotr-bc-manager2/releases/tag/v99
+
+### Fixed
+
+- BUG-001: corretti i simboli Unicode dei pulsanti
+  Salta e attivazione audio del video introduttivo.
+- BUG-002: corretta la sovrapposizione dell'icona
+  Battaglia al menu mediante isolamento dei livelli CSS.
+- BUG-003: resa opaca la barra di stato Android
+  durante lo scorrimento, senza modificare la PWA.
+
+### Validation
+
+- Build APK #98 di prova: PASS.
+- Build APK #99 di produzione: PASS.
+- Deploy PWA #64: PASS.
+- Firma permanente verificata.
+- Checksum SHA-256 verificato.
+- Audit npm: zero vulnerabilità rilevate.
+- Collaudo Android e PWA confermato dall'utente.
+
+---
+
 ## [v97 - 1.0.97] - 2026-12-04
 
 Prima Stable Release dell'applicazione completamente riorganizzata.
@@ -950,7 +983,7 @@ Version Name:
 
 ---
 
-Ultimo aggiornamento: 4 dicembre 2026.
+Ultimo aggiornamento: 5 dicembre 2026.
 
 La versione consolidata del refactoring è stata
 pubblicata come Stable Release v97 (1.0.97).
