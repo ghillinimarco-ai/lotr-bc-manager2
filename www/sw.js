@@ -55,6 +55,8 @@ const SHELL=[
     // Application modules
 
     'js/state-storage.js',
+    'js/advancement-data.js',
+    'js/advancement.js',
     'js/rating.js',
     'js/cards.js',
     'js/battle.js',
