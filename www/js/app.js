@@ -584,9 +584,38 @@ if(a==='storage'){
   if(a==='new'||a==='dup'){const n={id:uid(),name:a==='new'?'Armata '+(DB.list.length+1):army().name+' (copia)',data:a==='new'?fresh():JSON.parse(JSON.stringify(S))};DB.list.push(n);DB.cur=n.id}
   if(a==='del'){if(DB.list.length>1){DB.list=DB.list.filter(x=>x.id!==DB.cur);DB.cur=DB.list[0].id}else army().data=fresh()}
   S=army().data;render();scrollTo(0,0);return}const rm=e.target.closest('[data-rm]');if(rm){const[a,i]=rm.dataset.rm.split('.');if(a==='logo')S.logo='';else if(a==='bg')S.bg='';else if(a==='ex')exs(i).img='';else S[a][i].img='';render();return}
- const pr=e.target.closest('[data-pro]');if(pr){const id=pr.dataset.pro;if(pend!=='p'+id){pend='p'+id;render();setTimeout(()=>{if(pend==='p'+id){pend='';render()}},3000);return}pend='';const i=+id.split('.')[1],x=S.t[i],cp=k=>{const v=x.g[k].filter(Boolean);while(v.length<HS[k][1])v.push('');return v};
-   const h=Object.assign(newH(),{name:x.name,model:x.model,xp:x.xp,img:x.img||'',miss:!!x.miss,mfw:[1,1,1]});h.g=Object.assign(mk(HS),{bw:cp('bw'),aw:cp('aw'),eq:cp('eq'),inj:cp('inj')});BCAdvancement.setPending(h,BCAdvancement.pending(x));
-  let j=S.h.findIndex(emp);if(j<0){j=S.h.length;S.h.push(h)}else S.h[j]=h;S.t.splice(i,1);Object.keys(OP).forEach(k=>{if(k.startsWith('t.')||k.startsWith('h.'+j+'.'))delete OP[k]});render();return}
+
+ const pr=e.target.closest('[data-pro]');
+
+ if(pr){
+     const id=pr.dataset.pro;
+
+     if(pend!=='p'+id){
+         pend='p'+id;
+         render();
+
+         setTimeout(()=>{
+             if(pend==='p'+id){
+                 pend='';
+                 render();
+             }
+         },3000);
+
+         return;
+     }
+
+     pend='';
+
+     const i=+id.split('.')[1];
+     const unit=S.t[i];
+
+     render();
+
+     BCAdvancement.openHeroPromotion(unit,false);
+
+     return;
+ }
+
  const dl=e.target.closest('[data-del]');if(dl){const id=dl.dataset.del;if(pend!=='d'+id){pend='d'+id;render();setTimeout(()=>{if(pend==='d'+id){pend='';render()}},3000);return}pend='';const[a,i]=id.split('.');S[a].splice(+i,1);Object.keys(OP).forEach(k=>{if(k.startsWith(a+'.'))delete OP[k]});render();return}const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();scrollTo(0,0)}
  if(e.target.id==='rs'){if(pend!=='rs'){pend='rs';e.target.textContent='Conferma azzeramento?';setTimeout(()=>{pend='';render()},3000)}else{pend='';army().data=S=fresh();render()}}});
 /* ==========================================================================
