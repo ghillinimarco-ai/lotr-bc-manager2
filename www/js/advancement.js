@@ -852,6 +852,53 @@
         } catch (e) { console.warn('[ADV celebration]',e); }
     }
 
+    // Group level-up announcements from normal and bonus battle XP.
+    let levelUpQueue = new Set();
+    function showLevelUpNotice(units) {
+        const list = (Array.isArray(units) ? units : [units]).filter(Boolean);
+        if (!list.length) return;
+        if (window.__tutOpen) {
+            infoBox(list.map(u=>'Attenzione: '+(u.name||u.model)+' è salito di livello'));
+            return;
+        }
+        const previous = document.getElementById('bcLevelUpNotice');
+        if (!previous) levelUpQueue = new Set();
+        list.forEach(u=>levelUpQueue.add(u));
+        if (previous) previous.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'bcLevelUpNotice';
+        overlay.className = 'mdl bc-advance-celebration';
+        overlay.innerHTML = '<div class="mb" role="dialog" aria-modal="true" aria-labelledby="bcLevelUpTitle" style="max-height:85vh;overflow:auto">'+
+            '<div class="bc-advance-emblem" aria-hidden="true">✦</div>'+
+            '<h3 id="bcLevelUpTitle">Nuovi avanzamenti!</h3>'+
+            Array.from(levelUpQueue).map(u=>'<p><b>'+esc(u.name||u.model)+'</b><br>'+pending(u)+' '+(pending(u)===1?'avanzamento disponibile':'avanzamenti disponibili')+'</p>').join('')+
+            '<p>Tocca gli scudi lampeggianti sulle schede per risolverli.</p>'+
+            '<button type="button" class="btn pri">Continua</button></div>';
+        overlay.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(e.target.closest('button')){overlay.remove();levelUpQueue.clear();}
+        });
+        document.body.appendChild(overlay);
+        overlay.querySelector('button').focus();
+    }
+
+    function showPendingAdvancementsNotice() {
+        if (document.getElementById('bcPendingAdvancements')) return;
+        const overlay = document.createElement('div');
+        overlay.id='bcPendingAdvancements';
+        overlay.className='mdl';
+        overlay.innerHTML='<div class="mb" role="alertdialog" aria-modal="true" aria-labelledby="bcPendingTitle" aria-describedby="bcPendingText">'+
+            '<h3 id="bcPendingTitle">Avanzamenti pendenti</h3>'+
+            '<p id="bcPendingText">Non puoi iniziare una nuova battaglia. Risolvi prima gli avanzamenti: tocca gli scudi lampeggianti sulle schede degli eroi e delle truppe.</p>'+
+            '<button type="button" class="btn pri">Ho capito</button></div>';
+        overlay.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(e.target.closest('button'))overlay.remove();
+        });
+        document.body.appendChild(overlay);
+        overlay.querySelector('button').focus();
+    }
+
     function spellName(value) {
         return String(value).replace(/\s*\([^()]*,\s*\d+\+\)$/, '');
     }
@@ -1015,7 +1062,7 @@
                     if(roll!==null) html+='<p>Risultato '+roll+': caratteristica già al massimo o risultato non disponibile. Ripeti il tiro.</p>';
                     html+='<p><select id="bcHeroRoll'+i+'"><option value="">Risultato 2D6</option>'+
                         Array.from({length:11},(_,n)=>'<option value="'+(n+2)+'">'+(n+2)+'</option>').join('')+
-                        '</select> '+button('roll:'+i,'Conferma tiro',true)+'</p>';
+                        '</select></p>';
                 }else{
                     html+='<p>Risultato '+roll+'</p>';
                     if(state.values.every(v=>v!==null) &&
@@ -1027,6 +1074,9 @@
                 }
                 html+='</div>';
             });
+            if(state.values.some(v=>v===null||!heroOptions(unit,v).length)) {
+                html+='<p>'+button('confirm-rolls',state.values.length===1?'Conferma risultato':'Conferma risultati',true)+'</p>';
+            }
         }
         html+='<hr>'+button('cancel','Annulla')+' '+button('manual','Gestione manuale')+'</div>';
         overlay.innerHTML=html;
@@ -1055,17 +1105,24 @@
             if(action==='exhausted'&&exhausted){
                 if(commitHeroChange(unit,finish))overlay.remove();return;
             }
-            const i=Number(action.split(':')[1]);
-            if(!Number.isInteger(i)||i<0||i>=state.values.length)return;
-            if(action.startsWith('roll:')){
-                const v=Number(overlay.querySelector('#bcHeroRoll'+i).value);
-                if(!Number.isInteger(v)||v<2||v>12){toast('Inserisci un risultato da 2 a 12.');return;}
+            if(action==='confirm-rolls'){
+                const values=state.values.slice();
+                for(let idx=0;idx<values.length;idx++){
+                    const select=overlay.querySelector('#bcHeroRoll'+idx);
+                    if(!select)continue;
+                    const v=Number(select.value);
+                    if(!Number.isInteger(v)||v<2||v>12){
+                        toast('Inserisci tutti i risultati da 2 a 12.');return;
+                    }
+                    values[idx]=v;
+                }
                 if(commitHeroChange(unit,()=>{
-                    const values=state.values.slice();values[i]=v;
                     unit.advHeroRolls={path:unit.path,values};return true;
                 }))openHeroAdvancement(unit);
                 return;
             }
+            const i=Number(action.split(':')[1]);
+            if(!Number.isInteger(i)||i<0||i>=state.values.length)return;
             if(action.startsWith('apply:')){
                 const raw=overlay.querySelector('#bcHeroChoice'+i).value;
                 if(raw===''){toast('Scegli un avanzamento.');return;}
@@ -1112,7 +1169,9 @@
         heroOptions,
         applyHeroOption,
         heroRollState,
-        openHeroAdvancement
+        openHeroAdvancement,
+        showLevelUpNotice,
+        showPendingAdvancementsNotice
     });
 
 })();
