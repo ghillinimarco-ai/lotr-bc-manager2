@@ -48,3 +48,17 @@ body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] 
 @keyframes bcDiceTumble{from{transform:translateY(-8px) rotate(-23deg) scale(.92)}to{transform:translateY(3px) rotate(23deg) scale(1.05)}}
 @media(min-width:420px){#bcDiceModal .bc-dice-stage{flex-direction:row}#bcDiceModal .bc-dice-group{flex:1;min-width:0}#bcDiceModal .bc-dice-row{gap:9px}#bcDiceModal .bc-dice-cell,#bcDiceModal .bc-dice-cell svg{width:62px!important;height:62px!important}}
 @media(prefers-reduced-motion:reduce){#bcDiceModal .bc-dice-cell.rolling{animation:none}}
+
+/* Readable hero advancement choices and compact dialog footer */
+#bcHeroAdvanceModal .bc-hero-roll{display:flex!important;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:12px 0;border-top:1px solid var(--bd,#c7d1dc)}
+#bcHeroAdvanceModal .bc-hero-roll>p{display:block!important;margin:0;white-space:normal}
+#bcHeroAdvanceModal .bc-hero-roll select{display:block;width:100%;min-width:0;box-sizing:border-box}
+#bcHeroAdvanceModal .bc-hero-options{display:flex!important;flex-direction:column;gap:6px;min-width:0}
+#bcHeroAdvanceModal .bc-hero-option{display:flex!important;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--bd,#c7d1dc);border-radius:8px;cursor:pointer;min-width:0;text-align:left;white-space:normal}
+#bcHeroAdvanceModal .bc-hero-option input[type=radio]{appearance:auto!important;flex:0 0 17px;width:17px!important;height:17px!important;margin:2px 0 0!important;accent-color:var(--ac,#385c98)}
+#bcHeroAdvanceModal .bc-hero-option span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+#bcHeroAdvanceModal .bc-hero-option:has(input:checked){border-color:var(--ac,#385c98);box-shadow:inset 0 0 0 1px var(--ac,#385c98)}
+#bcHeroAdvanceModal .bc-hero-roll button.pri{width:100%;box-sizing:border-box}
+#bcHeroAdvanceModal .bc-advance-footer{display:flex!important;align-items:stretch;justify-content:flex-start;flex-wrap:wrap;gap:6px;width:100%}
+#bcHeroAdvanceModal .bc-advance-footer button{font-size:12px;padding:9px 8px;white-space:normal;min-width:0;flex:0 1 auto;margin:0}
+#bcHeroAdvanceModal .bc-advance-footer .bc-dice-trigger{display:block;width:auto;padding:9px 8px}
