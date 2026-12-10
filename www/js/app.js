@@ -405,12 +405,7 @@ document.addEventListener('click',e=>{
                 return;
             }
 
-            // Temporary hero advancement confirmation.
-            BCAdvancement.completeOne(u);
-
-            const y=scrollY;
-            render();
-            scrollTo(0,y);
+            BCAdvancement.openHeroAdvancement(u);
         }
 
         return;
