@@ -765,6 +765,7 @@
         });
 
         document.body.appendChild(overlay);
+        if(window.BCDice)window.BCDice.attach(overlay,[{selector:'#bcTroopRoll',count:1}]);
     }
 
     /* HERO CHARACTERISTIC LIMITS — phase 11.4B */
@@ -1147,6 +1148,7 @@
             }
         });
         document.body.appendChild(overlay);
+        if(window.BCDice)window.BCDice.attach(overlay,state.values.map((_,i)=>({selector:'#bcHeroRoll'+i,count:2})));
     }
 
     window.BCAdvancement = Object.freeze({
