@@ -17,8 +17,17 @@
             : 0;
     }
 
+    // Company-chart exclusions: existing XP is retained for legacy saves.
+    function ownPath(unit) {
+        if (!unit || !unit.model) return false;
+        const name = String(unit.model);
+        if (/^(Son of Eorl|Wood Elf Sentinel|Iron Guard|Spectre|Werewolf|Crebain|Feral Uruk-hai|Uruk-hai Berserker|Morgul Stalker|Cave Troll|Bat Swarm|Warg Marauder|Mirkwood (Giant|Hunting) Spider|Dragon Cult Acolyte|Rhûnish War Drake|Half Troll|Goblin Hulk|Gundabad (Ogre|Berserker)|War Bat)(?:$| with )/i.test(name)) return true;
+        return /^Watcher of Kârna/i.test(name) &&
+            (/Twin Blades/i.test(name) || troopGear(unit).includes('Twin Blades'));
+    }
+
     function pending(unit) {
-        if (!unit) return 0;
+        if (!unit || ownPath(unit)) return 0;
 
         if (
             Number.isSafeInteger(unit.advPending) &&
@@ -50,6 +59,7 @@
 
         const previous = xpValue(unit.xp);
         const next = xpValue(value);
+        if (ownPath(unit) && next >= previous) return 0;
 
         const previousLevel = Math.floor(previous / XP_STEP);
         const nextLevel = Math.floor(next / XP_STEP);
@@ -168,7 +178,7 @@
     function promoteToHero(unit, path, consumeAdvance) {
         const index = S.t.indexOf(unit);
 
-        if (index < 0 || !unit.model) return false;
+        if (index < 0 || !unit.model || ownPath(unit)) return false;
 
         if (consumeAdvance && pending(unit) === 0) {
             return false;
@@ -265,6 +275,7 @@
             return;
         }
 
+        if (ownPath(unit)) {toast('On Their Own Path: promozione non consentita.');return;}
         const armyData = S;
         const previous = document.getElementById('bcPathModal');
 
@@ -1067,6 +1078,7 @@
 
     window.BCAdvancement = Object.freeze({
         XP_STEP,
+        ownPath,
         pending,
         setPending,
         updateXP,
