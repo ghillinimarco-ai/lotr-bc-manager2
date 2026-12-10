@@ -325,6 +325,413 @@
 
 
     
+
+    /* TROOP ADVANCEMENT ENGINE */
+
+    function troopGear(unit) {
+        return (unit.g.bw || [])
+            .concat(unit.g.aw || [])
+            .filter(Boolean);
+    }
+
+    function modelMatches(model, source) {
+        const name = String(model).toLowerCase();
+        const base = String(source).toLowerCase();
+
+        return name === base ||
+            name.startsWith(base + ' with ') ||
+            (
+                base === 'galadhrim warrior' &&
+                name.startsWith(base + ' elven spear')
+            );
+    }
+
+    function getTroopPromotions(unit) {
+        const rules = BCPromotionData[S.bc] || [];
+        const gear = troopGear(unit);
+
+        const company = D.bcs.find(function (b) {
+            return b.id === S.bc;
+        });
+
+        const models = company ? company.models : [];
+        const options = [];
+        const unresolved = [];
+
+        rules.forEach(function (rule) {
+            const [source, required, target, granted = []] = rule;
+
+            if (!modelMatches(unit.model, source)) return;
+
+            if (!required.every(function (item) {
+                return gear.includes(item);
+            })) return;
+
+            if (granted.length && granted.every(function (item) {
+                return gear.includes(item);
+            })) return;
+
+            let candidates = models.filter(function (model) {
+                return modelMatches(model, target);
+            });
+
+            // Explicit promotion allowed by the Mirkwood chart.
+            if (
+                S.bc === 'Mirkwood' &&
+                target === 'Fell Warg' &&
+                D.profiles[target]
+            ) {
+                candidates = [target];
+            }
+
+            candidates = candidates.filter(function (model) {
+                return Array.isArray(D.profiles[model]) &&
+                    (
+                        Array.isArray(D.bwbase[model]) ||
+                        model === 'Fell Warg'
+                    );
+            });
+
+            if (!candidates.length) {
+                unresolved.push(target);
+                return;
+            }
+
+            candidates.forEach(function (model) {
+                const base = (D.bwbase[model] || []).slice();
+
+                granted.forEach(function (item) {
+                    if (!base.includes(item)) base.push(item);
+                });
+
+                if (model === unit.model && !granted.length) return;
+
+                const key = model + '|' + granted.join('|');
+
+                if (options.some(function (item) {
+                    return item.key === key;
+                })) return;
+
+                options.push({
+                    key,
+                    model,
+                    base,
+                    granted
+                });
+            });
+        });
+
+        return {options, unresolved};
+    }
+
+    function finishTroop(unit, change) {
+        if (!S.t.includes(unit) || pending(unit) === 0) {
+            return false;
+        }
+
+        const previous = Object.assign({}, unit);
+        const oldDirty = S.tDirty;
+
+        if (typeof change === 'function') {
+            change();
+        }
+
+        completeOne(unit);
+        delete unit.advTroopRoll;
+
+        S.tDirty = true;
+
+        if (!save()) {
+            Object.keys(unit).forEach(function (key) {
+                delete unit[key];
+            });
+
+            Object.assign(unit, previous);
+            S.tDirty = oldDirty;
+
+            toast('Avanzamento non salvato. Riprova.');
+            return false;
+        }
+
+        render();
+
+        return true;
+    }
+
+    function applyTroopPromotion(unit, option) {
+        return finishTroop(unit, function () {
+            const base = option.base.slice();
+
+            const additional = (unit.g.aw || [])
+                .filter(Boolean)
+                .filter(function (item) {
+                    return !base.includes(item);
+                });
+
+            while (base.length < TS.bw[1]) {
+                base.push('');
+            }
+
+            while (additional.length < TS.aw[1]) {
+                additional.push('');
+            }
+
+            unit.model = option.model;
+
+            unit.g = Object.assign({}, unit.g, {
+                bw: base,
+                aw: additional
+            });
+
+            unit.bwa = 1;
+            delete unit.bt;
+        });
+    }
+
+    function improveTroop(unit) {
+        return finishTroop(unit, function () {
+            const mod = Array.from({length: 9}, function (_, i) {
+                return Number(
+                    Array.isArray(unit.mod) ? unit.mod[i] : 0
+                ) || 0;
+            });
+
+            const base = D.profiles[unit.model];
+
+            [7, 8].forEach(function (index) {
+                if (
+                    base &&
+                    Number.isFinite(base[index]) &&
+                    base[index] - mod[index] > 3
+                ) {
+                    mod[index]++;
+                }
+            });
+
+            unit.mod = mod;
+        });
+    }
+
+    function openTroopAdvancement(unit) {
+        if (!unit || pending(unit) === 0) return;
+
+        if (!unit.model) {
+            toast('Seleziona prima il profilo base.');
+            return;
+        }
+
+        if (unit.inj) {
+            toast('Risolvi prima le ferite del personaggio.');
+            return;
+        }
+
+        const armyData = S;
+        const previous = document.getElementById('bcTroopModal');
+
+        if (previous) previous.remove();
+
+        const overlay = document.createElement('div');
+
+        overlay.className = 'mdl';
+        overlay.id = 'bcTroopModal';
+
+        const roll = unit.advTroopRoll;
+        const validRoll = Number.isInteger(roll) &&
+            roll >= 1 && roll <= 6;
+
+        const result = getTroopPromotions(unit);
+        const options = result.options;
+
+        let html =
+            '<div class="mb" role="dialog" aria-modal="true">' +
+            '<h3>Avanzamento truppa</h3>' +
+            '<p><b>' + esc(unit.name || unit.model) + '</b></p>' +
+            '<p>' + pending(unit) + ' avanzamenti pendenti</p>';
+
+        function button(action, label, primary) {
+            return '<button class="btn' +
+                (primary ? ' pri' : '') +
+                '" data-troop-advance="' + esc(action) + '">' +
+                esc(label) + '</button>';
+        }
+
+        if (!validRoll) {
+            html +=
+                '<label>Inserisci il risultato del D6</label>' +
+                '<select id="bcTroopRoll">' +
+                '<option value="">Seleziona risultato</option>' +
+                [1,2,3,4,5,6].map(function (n) {
+                    return '<option value="' + n + '">' +
+                        n + '</option>';
+                }).join('') +
+                '</select><p>' +
+                button('roll', 'Conferma tiro', true) +
+                '</p>';
+        } else {
+            html += '<p>Risultato del D6: <b>' + roll + '</b></p>';
+
+            if (roll <= 3) {
+                html += '<p>Nessun cambiamento.</p>' +
+                    button('none', 'Concludi avanzamento', true);
+            } else {
+                if (roll === 6) {
+                    html += '<p>' +
+                        button('hero', 'Promuovi a eroe', true) +
+                        '</p>';
+                }
+
+                options.forEach(function (option, index) {
+                    const label = option.model +
+                        (
+                            option.granted.length
+                                ? ' + ' + option.granted.join(', ')
+                                : ''
+                        );
+
+                    html += '<div style="margin:8px 0">' +
+                        button('promotion:' + index, label, true) +
+                        '<p style="font-size:12px">Wargear base: ' +
+                        esc(option.base.join(', ') || 'Nessuno') +
+                        '</p></div>';
+                });
+
+                if (result.unresolved.length) {
+                    html += '<p>Profili da verificare: ' +
+                        esc(result.unresolved.join(', ')) +
+                        '</p>';
+                }
+
+                if (
+                    roll <= 5 &&
+                    !options.length &&
+                    !result.unresolved.length
+                ) {
+                    html +=
+                        '<p>Nessuna promozione disponibile.</p>' +
+                        button(
+                            'improve',
+                            'Migliora Courage e Intelligence',
+                            true
+                        );
+                }
+            }
+        }
+
+        html += '<hr><div>' +
+            button('cancel', 'Annulla', false) +
+            button('manual', 'Gestione manuale', false) +
+            '</div></div>';
+
+        overlay.innerHTML = html;
+
+        overlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            const btn = event.target.closest('[data-troop-advance]');
+
+            if (!btn) return;
+
+            const action = btn.dataset.troopAdvance;
+
+            if (action === 'cancel') {
+                overlay.remove();
+                return;
+            }
+
+            if (
+                S !== armyData ||
+                !S.t.includes(unit) ||
+                pending(unit) === 0 ||
+                unit.inj
+            ) {
+                overlay.remove();
+                toast('Personaggio non disponibile.');
+                return;
+            }
+
+            if (action === 'roll') {
+                const value = Number(
+                    overlay.querySelector('#bcTroopRoll').value
+                );
+
+                if (!Number.isInteger(value) || value < 1 || value > 6) {
+                    toast('Seleziona un risultato da 1 a 6.');
+                    return;
+                }
+
+                unit.advTroopRoll = value;
+
+                if (!save()) {
+                    delete unit.advTroopRoll;
+                    toast('Risultato non salvato. Riprova.');
+                    return;
+                }
+
+                openTroopAdvancement(unit);
+                return;
+            }
+
+            if (action === 'manual') {
+                confirmBox(
+                    'Concludere questo avanzamento senza applicare modifiche automatiche? Potrai gestire il personaggio manualmente.',
+                    function () {
+                        if (S !== armyData) return;
+
+                        if (finishTroop(unit)) {
+                            overlay.remove();
+                        }
+                    }
+                );
+
+                return;
+            }
+
+            if (action === 'hero' && roll === 6) {
+                overlay.remove();
+                openHeroPromotion(unit, true);
+                return;
+            }
+
+            if (action === 'none' && roll <= 3 && validRoll) {
+                if (finishTroop(unit)) {
+                    overlay.remove();
+                    toast('Avanzamento concluso.');
+                }
+
+                return;
+            }
+
+            if (
+                action === 'improve' &&
+                roll >= 4 &&
+                roll <= 5 &&
+                !options.length &&
+                !result.unresolved.length
+            ) {
+                if (improveTroop(unit)) {
+                    overlay.remove();
+                    toast('Caratteristiche aggiornate.');
+                }
+
+                return;
+            }
+
+            if (action.startsWith('promotion:') && roll >= 4) {
+                const index = Number(action.split(':')[1]);
+                const option = options[index];
+
+                if (!option) return;
+
+                if (applyTroopPromotion(unit, option)) {
+                    overlay.remove();
+                    toast('Promozione completata!');
+                }
+            }
+        });
+
+        document.body.appendChild(overlay);
+    }
+
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         pending,
@@ -336,7 +743,9 @@
         totalPending,
         applyInitialPath,
         promoteToHero,
-        openHeroPromotion
+        openHeroPromotion,
+        getTroopPromotions,
+        openTroopAdvancement
     });
 
 })();
