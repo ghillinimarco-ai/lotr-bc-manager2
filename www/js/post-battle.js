@@ -83,7 +83,7 @@ S.adv.wd=name;notice([name+' è stato aggiunto alla sezione Eroi e verrà rimoss
 window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
-if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();toast('Risolvi prima le ferite: tocca le croci rosse sulle schede');return}
+if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite: tocca le croci rosse sulle schede.']);return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
