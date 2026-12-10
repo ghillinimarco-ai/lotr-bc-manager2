@@ -2191,4 +2191,129 @@
     }
   }
 };
+
+    /* Community Edition Beta 1.0 - Rules integration */
+
+    const data = window.BCAdvancementData;
+
+    data.rulesEdition = '2nd Community Edition Beta 1.0';
+
+    data.heroRollCount = 2;
+
+    data.globalLimits = {
+        Mv: {relative: 2},
+        Fv: {absolute: 9},
+        Sv: {absolute: 2},
+        S: {relative: 1},
+        D: {relative: 1},
+        A: {absolute: 3},
+        W: {absolute: 3},
+        C: {absolute: 3},
+        I: {absolute: 3},
+        Might: {absolute: 3},
+        Will: {absolute: 3},
+        Fate: {absolute: 3}
+    };
+
+    data.pathSignature = {
+        Move: [
+            {stat: 'Will', delta: 1}
+        ],
+        Shoot: [
+            {stat: 'Sv', delta: -1}
+        ],
+        Combat: [
+            {stat: 'Fv', delta: 1}
+        ],
+        Accuracy: [
+            {stat: 'Sv', delta: -1}
+        ],
+        Challenge: [
+            {stat: 'Might', delta: 1}
+        ],
+        Channeling: [
+            {stat: 'Will', delta: 1},
+            {type: 'spellAdd'},
+            {type: 'spellImprove'}
+        ],
+        Defence: [
+            {stat: 'D', delta: 1}
+        ],
+        March: [
+            {stat: 'Mv', delta: 1}
+        ],
+        Resolve: [
+            {
+                type: 'multiStat',
+                options: [
+                    {stat: 'C', delta: -1},
+                    {stat: 'I', delta: -1}
+                ],
+                keepOtherRoll: true
+            }
+        ],
+        Strength: [
+            {stat: 'S', delta: 1}
+        ],
+        Strike: [
+            {stat: 'Fv', delta: 1}
+        ]
+    };
+
+    Object.keys(data.paths).forEach(function (name) {
+        const path = data.paths[name];
+
+        path.rolls['5'].keepOtherRoll = true;
+
+        path.rolls['7'].alternatives =
+            data.pathSignature[name] || [];
+
+        path.rolls['7'].allowCompanyUpgrade = true;
+
+        ['2', '3', '11', '12'].forEach(function (roll) {
+            if (path.rolls[roll].type === 'pathRule') {
+                path.rolls[roll].allowCompanyUpgrade = true;
+            }
+        });
+
+        path.initialHeroicAction =
+            ['Move', 'Shoot', 'Combat'].includes(name)
+                ? null
+                : 'Heroic ' + name;
+
+        path.initialSpell =
+            name === 'Channeling'
+                ? 'Wither'
+                : null;
+    });
+
+    data.paths.Channeling.rolls['10'].options = [
+        'minor',
+        'spellAdd',
+        'spellImprove'
+    ];
+
+    data.paths.Move.globalWillMax = 6;
+    data.paths.Channeling.globalWillMax = 6;
+
+    data.heroicUniversalActions = [
+        'Heroic Move',
+        'Heroic Shoot',
+        'Heroic Combat'
+    ];
+
+    data.ratingThresholds = {
+        Fv: 4,
+        Sv: 4,
+        S: 3,
+        D: 3,
+        A: 1,
+        W: 1,
+        C: 7,
+        I: 7
+    };
+
+    data.rerollInvalidResults = true;
+    data.allowDuplicatePathRules = false;
+
 })();
