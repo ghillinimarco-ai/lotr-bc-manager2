@@ -2253,7 +2253,7 @@
             }
         ],
         Strength: [
-            {stat: 'S', delta: 1}
+            {type: 'specialRule', rule: 'Burly'}
         ],
         Strike: [
             {stat: 'Fv', delta: 1}
