@@ -8,7 +8,7 @@ function endBattle(){const all=[...S.h,...S.t],ups=[];let n=0,tot=0;
         const add=1+(u.bx||[]).filter(Boolean).length+Math.max(0,+u.kl||0);
 
         if(BCAdvancement.addXP(u,add)>0){
-            ups.push(u.name||u.model);
+            ups.push(u);
         }
 
         n++;
@@ -17,7 +17,7 @@ function endBattle(){const all=[...S.h,...S.t],ups=[];let n=0,tot=0;
  });
  all.forEach(u=>{delete u.bt;u.bx=[];u.kl=0});Object.values(S.ex||{}).forEach(x=>delete x.bt);
  const o=S.tm||{};S.tm={mode:o.mode,dur:o.dur,run:false,t0:0,acc:0,fired:false};
- render();toast(n?`Battaglia conclusa: ${tot} XP assegnati a ${n} ${n===1?'unità':'unità'}`:'Battaglia conclusa: nessuna unità in battaglia');if(ups.length)infoBox(ups.map(x=>`Attenzione: ${x} è salito di livello`))}
+ render();toast(n?`Battaglia conclusa: ${tot} XP assegnati a ${n} ${n===1?'unità':'unità'}`:'Battaglia conclusa: nessuna unità in battaglia');if(ups.length)BCAdvancement.showLevelUpNotice(ups)}
 const CIR=282.74;
 const tmView=()=>{const m=S.tm||{},el=tmNow();if(m.mode!=='down')return{t:fmt(el),over:false,f:(el%60000)/60000,l:'Trascorso'};const d=m.dur||3600000,rem=d-el;return{t:rem<0?'-'+fmt(-rem):fmt(Math.ceil(rem/1000)*1000),over:rem<=0&&el>0,f:Math.max(0,Math.min(1,rem/d)),l:rem<=0&&el>0?'Tempo scaduto':'Rimanente'}};
 function alarm(){try{navigator.vibrate&&navigator.vibrate([300,150,300,150,600])}catch(e){}
