@@ -1057,7 +1057,7 @@
             state.values.forEach((roll,i)=>{
                 const options=roll===null?[]:heroOptions(unit,roll);
                 available[i]=options;
-                html+='<div style="border-top:1px solid var(--bd,#888);padding:10px 0">'+
+                html+='<section class="bc-hero-roll">'+
                     '<b>'+ (state.values.length===1?'Tiro rimanente':'Tiro '+(i+1))+'</b>';
                 if(roll===null || !options.length){
                     if(roll!==null) html+='<p>Risultato '+roll+': caratteristica già al massimo o risultato non disponibile. Ripeti il tiro.</p>';
@@ -1068,19 +1068,25 @@
                     html+='<p>Risultato '+roll+'</p>';
                     if(state.values.every(v=>v!==null) &&
                        state.values.every(v=>heroOptions(unit,v).length)){
-                        html+='<select id="bcHeroChoice'+i+'"><option value="">Scegli avanzamento</option>'+
-                            options.map((o,j)=>'<option value="'+j+'">'+esc(o.label)+(o.keep&&state.values.length===2?' (+ altro tiro)':'')+'</option>').join('')+
-                            '</select><p>'+button('apply:'+i,'Applica risultato',true)+'</p>';
+                        html+='<section class="bc-hero-options" role="radiogroup" aria-label="Scegli avanzamento"><input type="hidden" id="bcHeroChoice'+i+'" value="">'+
+                            options.map((o,j)=>'<label class="bc-hero-option"><input type="radio" name="bcHeroOption'+i+'" data-hero-choice="'+i+'" value="'+j+'"><span>'+esc(o.label)+(o.keep&&state.values.length===2?' (+ altro tiro)':'')+'</span></label>').join('')+
+                            '</section><p>'+button('apply:'+i,'Applica risultato',true)+'</p>';
                     }
                 }
-                html+='</div>';
+                html+='</section>';
             });
             if(state.values.some(v=>v===null||!heroOptions(unit,v).length)) {
                 html+='<p>'+button('confirm-rolls',state.values.length===1?'Conferma risultato':'Conferma risultati',true)+'</p>';
             }
         }
-        html+='<hr>'+button('cancel','Annulla')+' '+button('manual','Gestione manuale')+'</div>';
+        html+='<hr><section class="bc-advance-footer">'+button('cancel','Annulla')+' '+button('manual','Gestione manuale')+'</section></div>';
         overlay.innerHTML=html;
+        overlay.addEventListener('change',e=>{
+            if(e.target.matches('[data-hero-choice]')){
+                e.stopPropagation();
+                overlay.querySelector('#bcHeroChoice'+e.target.dataset.heroChoice).value=e.target.value;
+            }
+        });
         overlay.addEventListener('click',function(e){
             e.stopPropagation();
             const b=e.target.closest('[data-hero-advance]');if(!b)return;
