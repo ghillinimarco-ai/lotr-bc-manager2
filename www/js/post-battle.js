@@ -84,7 +84,7 @@ window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
 if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();toast('Risolvi prima le ferite: tocca le croci rosse sulle schede');return}
-if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();toast('Risolvi prima gli avanzamenti: tocca gli scudi lampeggianti sulle schede');return}
+if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
 if(S.adv&&S.adv.phase==='tk'){tab='h';render();return}
@@ -163,7 +163,7 @@ if(a&&a.mineLow&&a.kind==='xp'){var bn=res==='w'?2:1,n=0;
  S.h.concat(S.t).forEach(function(u){
      if((u.model||u.name)&&!u.miss){
          if(BCAdvancement.addXP(u,bn)>0){
-             ups.push(u.name||u.model);
+             ups.push(u);
          }
          n++;
      }
@@ -174,7 +174,7 @@ if(S.ex)delete S.ex.aw;
 S.adv=null;
 try{save()}catch(e){}
 render();
-if(ups.length)infoBox(ups.map(function(x){return 'Attenzione: '+x+' è salito di livello'}))
+if(ups.length)BCAdvancement.showLevelUpNotice(ups)
 }catch(e){console.error('[RATING-ADV end]',e)}
 return r};
 })();
