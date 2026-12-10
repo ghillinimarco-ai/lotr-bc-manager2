@@ -446,6 +446,7 @@ try{
         wrap.appendChild(launch);
         // Insert as a direct full-width child of the dialog, not inside a flex paragraph.
         const confirm=box.querySelector('[data-hero-advance="confirm-rolls"],[data-troop-advance="roll"],[data-a="ok"]');
+        if(!confirm)return;
         let anchor=confirm;
         while(anchor&&anchor.parentElement!==box)anchor=anchor.parentElement;
         const footer=box.querySelector('.bc-advance-footer');
@@ -461,11 +462,10 @@ try{
                 '<p class="bc-dice-intro">'+(inputs.length>1?'Due tiri da 2D6':inputs[0].count===2?'Tiro da 2D6':'Tiro da D6')+'</p>'+
                 '<section class="bc-dice-stage"></section>'+
                 '<p class="bc-dice-result" role="status" aria-live="polite"></p>'+
-                '<section class="bc-dice-actions"><button type="button" class="btn" data-dice="close">Annulla</button><button type="button" class="btn" data-dice="roll">Rilancia</button><button type="button" class="btn pri" data-dice="use" hidden>Usa risultati</button></section></section>';
+                '<section class="bc-dice-actions"><button type="button" class="btn" data-dice="close">Annulla</button><button type="button" class="btn pri" data-dice="use" hidden>Usa risultati</button></section></section>';
             document.body.appendChild(overlay);
             const stage=overlay.querySelector('.bc-dice-stage');
             const result=overlay.querySelector('.bc-dice-result');
-            const rollBtn=overlay.querySelector('[data-dice="roll"]');
             const use=overlay.querySelector('[data-dice="use"]');
             const close=overlay.querySelector('[data-dice="close"]');
             let values=null,busy=false,timer=null;
@@ -501,15 +501,15 @@ try{
             }
             function roll(){
                 if(busy)return;
-                busy=true;values=null;use.hidden=true;rollBtn.disabled=true;
+                busy=true;values=null;use.hidden=true;
                 result.textContent='Lancio in corso…';
                 const final=inputs.map(f=>Array.from({length:f.count},randomD6));
                 const finish=()=>{
                     if(timer!==null){window.clearInterval(timer);timer=null;}
                     if(!overlay.isConnected)return;
                     values=final;draw(values,false);
-                    result.textContent='Risultati pronti. Puoi usarli o rilanciare.';
-                    busy=false;rollBtn.disabled=false;use.hidden=false;
+                    result.textContent='Risultati pronti. Premi Usa risultati per confermare il tiro.';
+                    busy=false;use.hidden=false;
                 };
                 if(reduced){finish();return;}
                 let ticks=0;
@@ -523,11 +523,14 @@ try{
             }
             overlay.addEventListener('click',e=>e.stopPropagation());
             close.addEventListener('click',dismiss);
-            rollBtn.addEventListener('click',roll);
             use.addEventListener('click',()=>{
-                if(!values||busy||!parent.isConnected)return;
+                if(!values||busy||!parent.isConnected||!confirm.isConnected||confirm.disabled)return;
                 inputs.forEach((f,i)=>f.input.value=String(values[i].reduce((a,b)=>a+b,0)));
+                values=null;
+                use.disabled=true;
                 dismiss();
+                // Reuse the original confirmation handler, including all validation and mandatory rerolls.
+                confirm.click();
             });
             close.focus();
             roll();
