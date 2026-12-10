@@ -120,6 +120,204 @@
         }, 0);
     }
 
+    /* HERO PROMOTION AND PATH SELECTION */
+
+    function addUniqueSlot(slots, value) {
+        if (!value || slots.includes(value)) return;
+
+        const index = slots.indexOf('');
+
+        if (index >= 0) {
+            slots[index] = value;
+        } else {
+            slots.push(value);
+        }
+    }
+
+    function applyInitialPath(hero, path) {
+        if (!Object.keys(D.paths).includes(path)) {
+            return false;
+        }
+
+        hero.path = path;
+
+        const action = 'Heroic ' + path;
+
+        if (D.heroic.includes(action)) {
+            addUniqueSlot(hero.g.ha, action);
+        }
+
+        if (path === 'Channeling') {
+            const spell = D.spells.find(function (value) {
+                return value.startsWith('Wither (');
+            });
+
+            if (spell) {
+                addUniqueSlot(hero.g.spl, spell);
+            }
+        }
+
+        return true;
+    }
+
+    function promoteToHero(unit, path, consumeAdvance) {
+        const index = S.t.indexOf(unit);
+
+        if (index < 0 || !unit.model) return false;
+
+        if (consumeAdvance && pending(unit) === 0) {
+            return false;
+        }
+
+        const hero = Object.assign(newH(), unit);
+
+        hero.rank = '';
+        hero.pre = 0;
+        hero.mod = Array(9).fill(0);
+        hero.mfw = [1, 1, 1];
+        hero.g = mk(HS);
+
+        Object.keys(HS).forEach(function (key) {
+            const old = unit.g && unit.g[key];
+
+            if (!Array.isArray(old)) return;
+
+            const values = old.filter(Boolean);
+
+            while (values.length < HS[key][1]) {
+                values.push('');
+            }
+
+            hero.g[key] = values;
+        });
+
+        if (!applyInitialPath(hero, path)) {
+            return false;
+        }
+
+        setPending(
+            hero,
+            pending(unit) - (consumeAdvance ? 1 : 0)
+        );
+
+        delete hero.bt;
+        hero.bx = [];
+        hero.kl = 0;
+
+        const oldHeroes = S.h.slice();
+        const oldTroops = S.t.slice();
+        const oldDirty = S.tDirty;
+
+        let position = S.h.findIndex(emp);
+
+        if (position < 0) {
+            position = S.h.length;
+            S.h.push(hero);
+        } else {
+            S.h[position] = hero;
+        }
+
+        S.t.splice(index, 1);
+        S.tDirty = true;
+
+        if (!save()) {
+            S.h = oldHeroes;
+            S.t = oldTroops;
+            S.tDirty = oldDirty;
+
+            toast('Promozione non salvata. Riprova.');
+            return false;
+        }
+
+        Object.keys(OP).forEach(function (key) {
+            if (
+                key.startsWith('t.') ||
+                key.startsWith('h.' + position + '.')
+            ) {
+                delete OP[key];
+            }
+        });
+
+        tab = 'h';
+        render();
+        scrollTo(0, 0);
+
+        toast('Promozione a eroe completata!');
+
+        return true;
+    }
+
+    function openHeroPromotion(unit, consumeAdvance) {
+        if (!unit || !unit.model) {
+            toast('Seleziona prima il profilo base.');
+            return;
+        }
+
+        const armyData = S;
+        const previous = document.getElementById('bcPathModal');
+
+        if (previous) previous.remove();
+
+        const overlay = document.createElement('div');
+
+        overlay.className = 'mdl';
+        overlay.id = 'bcPathModal';
+
+        const options = Object.keys(D.paths).map(function (path) {
+            return '<option value="' + esc(path) + '">' +
+                'Path of ' + esc(path) +
+                '</option>';
+        }).join('');
+
+        overlay.innerHTML =
+            '<div class="mb" role="dialog" aria-modal="true">' +
+            '<h3>Promozione a eroe</h3>' +
+            '<p>' + esc(unit.name || unit.model) + '</p>' +
+            '<label>Scegli il Path del tuo eroe</label>' +
+            '<select id="bcHeroPath">' +
+            '<option value="">Seleziona un Path</option>' +
+            options +
+            '</select>' +
+            '<p>+1 Might · +1 Will · +1 Fate</p>' +
+            '<div>' +
+            '<button class="btn" data-path-action="cancel">Annulla</button>' +
+            '<button class="btn pri" data-path-action="confirm">Conferma promozione</button>' +
+            '</div></div>';
+
+        overlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            const button = event.target.closest('[data-path-action]');
+
+            if (!button) return;
+
+            if (button.dataset.pathAction === 'cancel') {
+                overlay.remove();
+                return;
+            }
+
+            const path = overlay.querySelector('#bcHeroPath').value;
+
+            if (!path) {
+                toast('Seleziona un Path.');
+                return;
+            }
+
+            if (S !== armyData || !S.t.includes(unit)) {
+                overlay.remove();
+                toast('Personaggio non disponibile.');
+                return;
+            }
+
+            if (promoteToHero(unit, path, consumeAdvance)) {
+                overlay.remove();
+            }
+        });
+
+        document.body.appendChild(overlay);
+    }
+
+
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         pending,
