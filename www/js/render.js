@@ -31,8 +31,8 @@ function audit(d){const I=[],B=D.bcs.find(b=>b.id===d.bc),add=(who,fld,val,why,c
  d.h.forEach((h,i)=>{const w=nm('Eroe',h,i),g=h.g;ck(w,h,'model',null,'Profilo',v=>hasK(D.profiles,v),inB('models'));ck(w,h,'path',null,'Path',v=>hasK(D.paths,v));
   each(w,g,'bw','Wargear base',v=>hasK(D.wg.base,v),inB('wargear'));each(w,g,'aw','Wargear aggiuntivo',anyH,inB('wargear'));
   each(w,g,'eq','Equipaggiamento',v=>hasK(D.eq.heroHi,v)||hasK(D.eq.heroLo,v));each(w,g,'mn','Regole minori',v=>D.minor.includes(v));
-  each(w,g,'sp','Regole speciali',v=>(D.paths[h.path]||[]).includes(v));each(w,g,'cu','Upgrade di compagnia',v=>D.bcs.some(b=>b.comp.includes(v)),inB('comp'));
-  if(h.path==='Channeling')each(w,g,'spl','Incantesimi',v=>D.spells.includes(v));each(w,g,'ha','Azioni eroiche',v=>D.heroic.includes(v));each(w,g,'inj','Infortuni',v=>D.injuries.includes(v))});
+  each(w,g,'sp','Regole speciali',v=>(D.paths[h.path]||[]).includes(v)||(h.path==='Strength'&&v==='Burly'));each(w,g,'cu','Upgrade di compagnia',v=>D.bcs.some(b=>b.comp.includes(v)),inB('comp'));
+  if(h.path==='Channeling')each(w,g,'spl','Incantesimi',v=>D.spells.includes(v)||D.spells.some(original=>{const m=String(original).match(/^(.*?,\s*)(\d+)\+\)$/);const n=String(v).match(/^(.*?,\s*)(\d+)\+\)$/);return m&&n&&m[1]===n[1]&&+n[2]>=2&&+n[2]<=+m[2]}));each(w,g,'ha','Azioni eroiche',v=>D.heroic.includes(v));each(w,g,'inj','Infortuni',v=>D.injuries.includes(v))});
  d.t.forEach((u,i)=>{const w=nm('Truppa',u,i),g=u.g;ck(w,u,'model',null,'Profilo',v=>hasK(D.profiles,v),inB('models'));
   each(w,g,'bw','Wargear base',v=>hasK(D.wg.base,v),inB('wargear'));each(w,g,'aw','Wargear aggiuntivo',v=>hasK(D.wg.heroLo,v),inB('wargear'));
   each(w,g,'eq','Equipaggiamento',v=>hasK(D.eq.troop,v));each(w,g,'inj','Infortuni',v=>D.injuries.includes(v))});return I}
