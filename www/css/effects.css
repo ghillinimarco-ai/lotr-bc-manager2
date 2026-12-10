@@ -26,17 +26,25 @@ body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] 
 @keyframes bcAdvanceGlow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.15);opacity:1}}
 @media(prefers-reduced-motion:reduce){.bc-advance-celebration .mb,.bc-advance-emblem{animation:none}}
 
-/* Virtual dice — physical ivory cubes on a dark rolling tray */
-.bc-dice-panel{clear:both;display:flex;flex-direction:column;align-items:center;gap:12px;padding:12px;margin:12px 0;border:1px solid #b99a5c66;border-radius:12px;background:linear-gradient(145deg,#17232b,#0d1620);color:#f4e3ba}
-.bc-dice-launch{width:100%;font-weight:700}
-.bc-dice-stage{display:flex;flex-wrap:wrap;justify-content:center;gap:18px;perspective:500px;min-height:0}
-.bc-dice-group{display:flex;gap:18px;padding:9px;justify-content:center}
-.bc-dice-cell{width:46px;height:46px;perspective:350px}
-.bc-dice-cube{position:relative;width:46px;height:46px;transform-style:preserve-3d;transform:var(--dice-final);animation:bcDiceRoll 1s cubic-bezier(.15,.55,.3,1) both}
-.bc-dice-face{position:absolute;inset:0;box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:3px;padding:6px;border:1px solid #b6a47e;border-radius:5px;background:linear-gradient(135deg,#fff8e6,#d9caab);box-shadow:inset 0 0 5px #ad916b66;backface-visibility:hidden}
-.bc-dice-face i{width:100%;height:100%;border-radius:50%}
-.bc-dice-face i.on{background:#24201b;box-shadow:inset 0 1px 2px #000}
-.bc-dice-result{font-size:13px;font-weight:700;text-align:center;line-height:1.5;color:#f4e3ba}
-.bc-dice-panel [hidden]{display:none!important}
-@keyframes bcDiceRoll{0%{transform:translateY(-28px) rotateX(0deg) rotateY(0deg)}35%{transform:translateY(5px) rotateX(260deg) rotateY(220deg)}70%{transform:translateY(-8px) rotateX(520deg) rotateY(480deg)}100%{transform:var(--dice-final)}}
-@media(prefers-reduced-motion:reduce){.bc-dice-cube{animation:none}}
+/* Virtual dice — dedicated modal and responsive tray */
+.bc-dice-launcher{display:block!important;clear:both;width:100%;margin:12px 0;box-sizing:border-box}
+.bc-dice-launcher .bc-dice-trigger{display:block;width:100%;padding:11px;font-weight:700}
+#bcDiceModal{z-index:11000}
+#bcDiceModal .bc-dice-modal{display:block!important;width:min(92vw,460px);max-width:460px;max-height:88vh;overflow:auto;box-sizing:border-box;text-align:center;padding:20px;background:#14212b;color:#f5e8cc;border:1px solid #b39860;border-radius:16px;box-shadow:0 12px 50px #0008}
+#bcDiceModal h3{color:#f4dfae;margin:0 0 6px;font-size:1.3rem}
+#bcDiceModal .bc-dice-intro{display:block!important;color:#d9caab;text-align:center;margin:0 0 16px}
+#bcDiceModal .bc-dice-stage{display:flex!important;flex-direction:column;gap:12px;padding:0;width:100%;box-sizing:border-box}
+#bcDiceModal .bc-dice-group{display:flex!important;flex-direction:column;align-items:center;gap:10px;padding:14px 8px;background:#0d1821;border:1px solid #b3986044;border-radius:12px}
+#bcDiceModal .bc-dice-row{display:flex!important;justify-content:center;align-items:center;gap:18px;padding:4px 0}
+#bcDiceModal .bc-dice-cell{display:block!important;width:72px;height:72px;flex:none;filter:drop-shadow(3px 5px 2px #0008)}
+#bcDiceModal .bc-dice-cell svg{display:block!important;width:72px!important;height:72px!important;max-width:none!important}
+#bcDiceModal .bc-dice-cell.rolling{animation:bcDiceTumble .48s ease-in-out infinite alternate}
+#bcDiceModal .bc-dice-cell.rolling:nth-child(even){animation-direction:alternate-reverse}
+#bcDiceModal .bc-dice-total{display:block;color:#ffdfa0;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+#bcDiceModal .bc-dice-result{display:block!important;text-align:center;font-size:13px;color:#e0d2b6;margin:12px 0}
+#bcDiceModal .bc-dice-actions{display:flex!important;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+#bcDiceModal .bc-dice-actions button{margin:0;flex:1 1 auto;min-height:40px}
+#bcDiceModal .bc-dice-actions [hidden]{display:none!important}
+@keyframes bcDiceTumble{from{transform:translateY(-8px) rotate(-23deg) scale(.92)}to{transform:translateY(3px) rotate(23deg) scale(1.05)}}
+@media(min-width:420px){#bcDiceModal .bc-dice-stage{flex-direction:row}#bcDiceModal .bc-dice-group{flex:1;min-width:0}#bcDiceModal .bc-dice-row{gap:9px}#bcDiceModal .bc-dice-cell,#bcDiceModal .bc-dice-cell svg{width:62px!important;height:62px!important}}
+@media(prefers-reduced-motion:reduce){#bcDiceModal .bc-dice-cell.rolling{animation:none}}
