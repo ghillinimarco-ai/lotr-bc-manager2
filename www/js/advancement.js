@@ -34,8 +34,12 @@
     function setPending(unit, value) {
         if (!unit) return 0;
 
-        unit.advPending = xpValue(value);
+               unit.advPending = xpValue(value);
         unit.lvUp = unit.advPending > 0;
+
+        if (!unit.lvUp) {
+            delete unit.advTroopRoll;
+        }
 
         return unit.advPending;
     }
@@ -209,7 +213,7 @@
         delete hero.bt;
         hero.bx = [];
         hero.kl = 0;
-
+        delete hero.advTroopRoll;
         const oldHeroes = S.h.slice();
         const oldTroops = S.t.slice();
         const oldDirty = S.tDirty;
