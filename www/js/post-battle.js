@@ -241,6 +241,7 @@ var inp=document.getElementById('injIn'),v=parseInt(inp.value,10);
 if(isNaN(v)||v<min||v>max){inp.focus();inp.style.outline='2px solid #e03131';return}
 if(window.__tutOpen&&title.indexOf('Ferite')===0&&v!==7){inp.style.outline='2px solid #e03131';toast('Nel tutorial inserisci 7');return}
 closeM();cb(v)});
+if(window.BCDice)window.BCDice.attach(document.getElementById('injMdl'),[{selector:'#injIn',count:max===12?2:1}]);
 if(!window.__tutOpen)setTimeout(function(){var i=document.getElementById('injIn');if(i)i.focus()},50)}
 
 /* ---- effetti ---- */
