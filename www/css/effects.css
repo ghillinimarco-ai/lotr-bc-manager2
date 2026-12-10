@@ -59,6 +59,11 @@ body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] 
 #bcHeroAdvanceModal .bc-hero-option span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
 #bcHeroAdvanceModal .bc-hero-option:has(input:checked){border-color:var(--ac,#385c98);box-shadow:inset 0 0 0 1px var(--ac,#385c98)}
 #bcHeroAdvanceModal .bc-hero-roll button.pri{width:100%;box-sizing:border-box}
-#bcHeroAdvanceModal .bc-advance-footer{display:flex!important;align-items:stretch;justify-content:flex-start;flex-wrap:wrap;gap:6px;width:100%}
-#bcHeroAdvanceModal .bc-advance-footer button{font-size:12px;padding:9px 8px;white-space:normal;min-width:0;flex:0 1 auto;margin:0}
-#bcHeroAdvanceModal .bc-advance-footer .bc-dice-trigger{display:block;width:auto;padding:9px 8px}
+.bc-advance-footer{display:flex!important;align-items:stretch;justify-content:flex-start;flex-wrap:wrap;gap:6px;width:100%}
+.bc-advance-footer button{font-size:12px;padding:9px 8px;white-space:normal;min-width:0;flex:0 1 auto;margin:0}
+.bc-advance-footer .bc-dice-trigger{display:block;width:auto;padding:9px 8px}
+
+/* Troop advancement: readable promotion choices */
+.bc-troop-option{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0;padding:10px 0;border-top:1px solid var(--bd,#c7d1dc);min-width:0}
+.bc-troop-option button{width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.bc-troop-option>p{display:block!important;white-space:normal;overflow-wrap:anywhere;margin:0}
