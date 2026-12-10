@@ -736,6 +736,65 @@
         document.body.appendChild(overlay);
     }
 
+    /* HERO CHARACTERISTIC LIMITS — phase 11.4B */
+
+    const HERO_STATS = ['Mv','Fv','Sv','S','D','A','W','C','I'];
+    const HERO_RESOURCES = ['Might','Will','Fate'];
+
+    function heroStatPlan(unit, stat, delta) {
+        const data = window.BCAdvancementData;
+        const path = data.paths[unit.path];
+        const profile = D.profiles[unit.model];
+        const index = HERO_STATS.indexOf(stat);
+        const resource = HERO_RESOURCES.indexOf(stat);
+        const lower = ['Sv','C','I'].includes(stat);
+
+        if (!path || !Array.isArray(profile) ||
+            (index < 0 && resource < 0) ||
+            !Number.isInteger(delta) || !delta ||
+            (lower ? delta > 0 : delta < 0)) return null;
+
+        const base = resource >= 0 ? 1 : profile[index];
+        const values = resource >= 0 ? unit.mfw : unit.mod;
+        if (!Array.isArray(values) || !Number.isFinite(base)) return null;
+        const slot = resource >= 0 ? resource : index;
+        const offset = Number(values[slot] || 0);
+        if (!Number.isSafeInteger(offset)) return null;
+        const current = resource >= 0 ? offset :
+            base + (lower ? -offset : offset);
+        // A zero Shoot Value denotes a model without a shooting value.
+        if (lower && current <= 0) return null;
+
+        const limits = [data.globalLimits[stat], path.limits[stat]];
+        if (stat === 'Will' && path.globalWillMax) {
+            limits[0] = {absolute: path.globalWillMax};
+        }
+        // Movement has no permitted increase unless the Path defines one.
+        if (!limits[1]) return null;
+        const bounds = limits.filter(Boolean).map(function (limit) {
+            return Number.isFinite(limit.absolute) ? limit.absolute :
+                base + limit.relative;
+        });
+        if (!bounds.length || bounds.some(b => !Number.isFinite(b))) return null;
+        const maximum = lower ? Math.max(...bounds) : Math.min(...bounds);
+        const next = lower ? Math.max(maximum, current + delta) :
+            Math.min(maximum, current + delta);
+        if (lower ? next >= current : next <= current) return null;
+        // A +2 Will result may reach the cap without exceeding it.
+        return {stat, current, next, maximum, slot,
+            field: resource >= 0 ? 'mfw' : 'mod',
+            value: resource >= 0 ? next : (lower ? base-next : next-base)};
+    }
+
+    function applyHeroStat(unit, stat, delta) {
+        const plan = heroStatPlan(unit, stat, delta);
+        if (!plan) return false;
+        const values = unit[plan.field].slice();
+        values[plan.slot] = plan.value;
+        unit[plan.field] = values;
+        return true;
+    }
+
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         pending,
@@ -749,7 +808,9 @@
         promoteToHero,
         openHeroPromotion,
         getTroopPromotions,
-        openTroopAdvancement
+        openTroopAdvancement,
+        heroStatPlan,
+        applyHeroStat
     });
 
 })();
