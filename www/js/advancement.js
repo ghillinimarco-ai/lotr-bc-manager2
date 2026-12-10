@@ -318,6 +318,7 @@
     }
 
 
+    
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         pending,
@@ -326,7 +327,11 @@
         addXP,
         completeOne,
         hasPending,
-        totalPending
+        totalPending,
+        applyInitialPath,
+        promoteToHero,
+        openHeroPromotion
     });
 
 })();
+
