@@ -397,8 +397,17 @@ document.addEventListener('click',e=>{
         const id=lvb.dataset.lv;
         const u=(id[0]==='h'?S.h:S.t)[+id.slice(2)];
 
+        
         if(u&&BCAdvancement.pending(u)>0){
+
+            if(id[0]==='t'){
+                BCAdvancement.openTroopAdvancement(u);
+                return;
+            }
+
+            // Temporary hero advancement confirmation.
             BCAdvancement.completeOne(u);
+
             const y=scrollY;
             render();
             scrollTo(0,y);
