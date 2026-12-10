@@ -253,6 +253,7 @@
         render();
         scrollTo(0, 0);
 
+        celebrateAdvancement('Un nuovo eroe!', hero, 'Path of '+path+' · Might, Will e Fate: 1');
         toast('Promozione a eroe completata!');
 
         return true;
@@ -715,6 +716,7 @@
             ) {
                 if (improveTroop(unit)) {
                     overlay.remove();
+                    celebrateAdvancement('Avanzamento!', unit, 'Courage e Intelligence aggiornati');
                     toast('Caratteristiche aggiornate.');
                 }
 
@@ -729,6 +731,7 @@
 
                 if (applyTroopPromotion(unit, option)) {
                     overlay.remove();
+                    celebrateAdvancement('Promozione!', unit, option.model);
                     toast('Promozione completata!');
                 }
             }
@@ -797,6 +800,30 @@
     }
 
     /* HERO ADVANCEMENT OPTIONS — phase 11.4C-D */
+
+    // Celebration only after a successfully saved positive advancement.
+    function celebrateAdvancement(title, unit, subtitle) {
+        if (window.__tutOpen) return;
+        try {
+            const previous = document.getElementById('bcAdvanceCelebration');
+            if (previous) previous.remove();
+            const overlay = document.createElement('div');
+            overlay.id = 'bcAdvanceCelebration';
+            overlay.className = 'mdl bc-advance-celebration';
+            overlay.innerHTML = '<div class="mb" role="dialog" aria-modal="true" aria-labelledby="bcAdvanceTitle">' +
+                '<div class="bc-advance-emblem" aria-hidden="true">✦</div>' +
+                '<h3 id="bcAdvanceTitle">'+esc(title)+'</h3>'+
+                '<p><b>'+esc(unit.name||unit.model)+'</b></p>'+
+                '<p>'+esc(subtitle||'')+'</p>'+
+                '<button type="button" class="btn pri">Continua</button></div>';
+            overlay.addEventListener('click', e=>{
+                e.stopPropagation();
+                if (e.target.closest('button')) overlay.remove();
+            });
+            document.body.appendChild(overlay);
+            overlay.querySelector('button').focus();
+        } catch (e) { console.warn('[ADV celebration]',e); }
+    }
 
     function spellName(value) {
         return String(value).replace(/\s*\([^()]*,\s*\d+\+\)$/, '');
@@ -1031,7 +1058,7 @@
                     return finish();
                 })){
                     if(o.keep&&state.values.length===2)openHeroAdvancement(unit);
-                    else{overlay.remove();toast('Avanzamento eroe completato!');}
+                    else{overlay.remove();celebrateAdvancement('Avanzamento eroe!',unit,o.label);toast('Avanzamento eroe completato!');}
                 }
             }
         });
