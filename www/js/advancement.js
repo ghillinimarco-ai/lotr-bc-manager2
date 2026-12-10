@@ -173,7 +173,13 @@
 
         hero.rank = '';
         hero.pre = 0;
-        hero.mod = Array(9).fill(0);
+        
+        hero.mod = Array.from({length: 9}, function (_, i) {
+            return Number(
+                Array.isArray(unit.mod) ? unit.mod[i] : 0
+            ) || 0;
+        });
+
         hero.mfw = [1, 1, 1];
         hero.g = mk(HS);
 
