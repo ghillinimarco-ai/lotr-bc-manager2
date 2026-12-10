@@ -448,7 +448,8 @@ try{
         const confirm=box.querySelector('[data-hero-advance="confirm-rolls"],[data-troop-advance="roll"],[data-a="ok"]');
         let anchor=confirm;
         while(anchor&&anchor.parentElement!==box)anchor=anchor.parentElement;
-        box.insertBefore(wrap,anchor||null);
+        const footer=box.querySelector('.bc-advance-footer');
+        if(footer){footer.appendChild(launch);}else{box.insertBefore(wrap,anchor||null);}
         launch.addEventListener('click',e=>{
             e.stopPropagation();
             if(document.getElementById('bcDiceModal')||!parent.isConnected)return;
