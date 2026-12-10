@@ -180,7 +180,7 @@
             }
         }
     
-        for(const name of ['state-storage','advancement-data','advancement',
+        for(const name of ['state-storage','advancement-data','advancement-promotions','advancement',
     'rating','cards','battle','render','app',
     'company-init','roster-extensions','battle-extensions','navigation','save-local',
     'photo','graphics-effects','mfw-ui','faction-icons','tutorial','interface-guards','post-battle',
