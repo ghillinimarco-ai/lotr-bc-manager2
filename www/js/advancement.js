@@ -621,11 +621,11 @@
                                 : ''
                         );
 
-                    html += '<div style="margin:8px 0">' +
+                    html += '<section class="bc-troop-option">' +
                         button('promotion:' + index, label, true) +
                         '<p style="font-size:12px">Wargear base: ' +
                         esc(option.base.join(', ') || 'Nessuno') +
-                        '</p></div>';
+                        '</p></section>';
                 });
 
                 if (result.unresolved.length) {
@@ -650,10 +650,10 @@
             }
         }
 
-        html += '<hr><div>' +
+        html += '<hr><section class="bc-advance-footer">' +
             button('cancel', 'Annulla', false) +
             button('manual', 'Gestione manuale', false) +
-            '</div></div>';
+            '</section></div>';
 
         overlay.innerHTML = html;
 
