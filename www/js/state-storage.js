@@ -3,7 +3,7 @@ const HS={bw:['Wargear base',5],aw:['Wargear aggiuntivo',5],eq:['Equipaggiamento
 const TS={bw:['Wargear base',6],aw:['Wargear aggiuntivo',6],eq:['Equipaggiamento',6],inj:['Infortuni',2],tk:['Kit (temporaneo)',12]};
 const mk=(S)=>{const g={};for(const k in S)g[k]=Array(S[k][1]).fill('');return g};
 const newH=()=>({name:'',model:'',rank:'',path:'',mod:Array(9).fill(0),mfw:[0,0,0],g:mk(HS),xp:'',miss:false,img:''});
-const newT=()=>({name:'',model:'',rank:'',g:mk(TS),xp:'',miss:false,img:''});
+const newT=()=>({name:'',model:'',rank:'',mod:Array(9).fill(0),g:mk(TS),xp:'',miss:false,img:''});
 const fresh=()=>({bc:'',infl:0,wand:'',notes:'',h:Array.from({length:3},newH),t:Array.from({length:5},newT)});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 /* SAFE DATABASE INITIALIZATION */
