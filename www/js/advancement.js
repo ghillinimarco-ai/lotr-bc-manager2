@@ -479,11 +479,27 @@
         return finishTroop(unit, function () {
             const base = option.base.slice();
 
-            const additional = (unit.g.aw || [])
-                .filter(Boolean)
-                .filter(function (item) {
-                    return !base.includes(item);
-                });
+            // Retain gear only when the destination profile or one of its
+            // available loadouts explicitly supports it. Royal Guard throwing
+            // spears are additionally confirmed by the progression chart.
+            const family = option.model.split(/ with /i)[0];
+            const company = D.bcs.find(b => b.id === S.bc);
+            const legal = new Set(base);
+            ((company && company.models) || []).filter(m => modelMatches(m,family))
+                .forEach(m => (D.bwbase[m] || []).forEach(item => legal.add(item)));
+            if (/^Rohan Royal Guard$/i.test(family)) legal.add('Throwing Spear');
+            if (family === 'Ranger of Ithilien') legal.add('Spear');
+            const additional = [...new Set(troopGear(unit))]
+                .filter(item => legal.has(item) && !base.includes(item));
+            // Do not retain replaced armour, weapons or mounts implicitly.
+            const replaced = item => {
+                if (/Armour$/i.test(item)) return base.some(v=>/Armour$/i.test(v));
+                if (/Horse$|Warg$|Steed$|Goat$/i.test(item))
+                    return base.some(v=>/Horse$|Warg$|Steed$|Goat$/i.test(v));
+                return false;
+            };
+            const retained = additional.filter(item => !replaced(item));
+            additional.splice(0,additional.length,...retained);
 
             while (base.length < TS.bw[1]) {
                 base.push('');
