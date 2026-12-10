@@ -413,3 +413,98 @@ try{
 /* CSS extracted to css/effects.css: mordor81css */
 })();
 }catch(e){console.error('[MORDOR-SELECTIVE-OFF v81]',e)}
+
+/* Virtual dice: shared by advancement and injury dialogs. */
+(function(){
+    'use strict';
+    const pips=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+    const transforms=['','translateZ(23px)','rotateY(180deg) translateZ(23px)','rotateY(90deg) translateZ(23px)','rotateY(-90deg) translateZ(23px)','rotateX(90deg) translateZ(23px)','rotateX(-90deg) translateZ(23px)'];
+    const rotations=['','rotateX(0deg) rotateY(0deg)','rotateY(180deg)','rotateY(-90deg)','rotateY(90deg)','rotateX(-90deg)','rotateX(90deg)'];
+    function randomD6(){
+        // Rejection sampling avoids modulo bias; no connection needed.
+        if(window.crypto&&window.crypto.getRandomValues){
+            const x=new Uint8Array(1);
+            do{window.crypto.getRandomValues(x)}while(x[0]>=252);
+            return x[0]%6+1;
+        }
+        return Math.floor(Math.random()*6)+1;
+    }
+    function cube(value){
+        const c=document.createElement('div');
+        c.className='bc-dice-cube';
+        for(let face=1;face<=6;face++){
+            const f=document.createElement('div');
+            f.className='bc-dice-face';
+            f.style.transform=transforms[face];
+            for(let i=0;i<9;i++){
+                const dot=document.createElement('i');
+                if(pips[face].includes(i))dot.className='on';
+                f.appendChild(dot);
+            }
+            c.appendChild(f);
+        }
+        c.style.setProperty('--dice-final',rotations[value]);
+        return c;
+    }
+    function attach(overlay, fields){
+        if(!overlay||window.__tutOpen)return;
+        const inputs=fields.map(f=>({input:overlay.querySelector(f.selector),count:f.count})).filter(f=>f.input);
+        if(!inputs.length)return;
+        const wrap=document.createElement('div');
+        wrap.className='bc-dice-panel';
+        const launch=document.createElement('button');
+        launch.type='button';
+        launch.className='btn bc-dice-launch';
+        launch.textContent='⚄ '+(inputs.length>1?'Lancia tutti i dadi':inputs[0].count===2?'Lancia 2D6':'Lancia D6');
+        wrap.appendChild(launch);
+        const stage=document.createElement('div');
+        stage.className='bc-dice-stage';
+        stage.setAttribute('aria-hidden','true');
+        wrap.appendChild(stage);
+        const result=document.createElement('div');
+        result.className='bc-dice-result';
+        result.setAttribute('role','status');
+        result.setAttribute('aria-live','polite');
+        wrap.appendChild(result);
+        const use=document.createElement('button');
+        use.type='button';
+        use.className='btn pri';
+        use.textContent='Usa risultati';
+        use.hidden=true;
+        wrap.appendChild(use);
+        inputs[inputs.length-1].input.parentElement.insertAdjacentElement('afterend',wrap);
+        // Keep all existing manual fields and original confirmation logic.
+        let rolled=null, busy=false;
+        launch.addEventListener('click',function(e){
+            e.stopPropagation();
+            if(busy)return;
+            busy=true;launch.disabled=true;use.hidden=true;rolled=null;
+            stage.replaceChildren();result.textContent='Lancio in corso…';
+            const values=inputs.map(f=>Array.from({length:f.count},randomD6));
+            values.forEach((v,i)=>{
+                const group=document.createElement('div');
+                group.className='bc-dice-group';
+                v.forEach(n=>{const cell=document.createElement('div');cell.className='bc-dice-cell';cell.appendChild(cube(n));group.appendChild(cell)});
+                stage.appendChild(group);
+            });
+            const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            window.setTimeout(()=>{
+                if(!overlay.isConnected)return;
+                rolled=values;
+                result.textContent=values.map((v,i)=>(values.length>1?'Tiro '+(i+1)+': ':'')+v.join(' + ')+(v.length>1?' = '+v.reduce((a,b)=>a+b,0):'')).join(' · ');
+                busy=false;launch.disabled=false;use.hidden=false;
+                launch.textContent='⚄ Rilancia';
+            },reduced?0:1050);
+        });
+        use.addEventListener('click',function(e){
+            e.stopPropagation();
+            if(!rolled||busy)return;
+            inputs.forEach((f,i)=>{
+                f.input.value=String(rolled[i].reduce((a,b)=>a+b,0));
+            });
+            use.hidden=true;
+            result.textContent+=' · risultati inseriti';
+        });
+    }
+    window.BCDice=Object.freeze({attach,randomD6});
+})();
