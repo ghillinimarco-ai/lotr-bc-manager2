@@ -39,6 +39,7 @@
 
         if (!unit.lvUp) {
             delete unit.advTroopRoll;
+            delete unit.advHeroRolls;
         }
 
         return unit.advPending;
@@ -795,6 +796,248 @@
         return true;
     }
 
+    /* HERO ADVANCEMENT OPTIONS — phase 11.4C-D */
+
+    function spellName(value) {
+        return String(value).replace(/\s*\([^()]*,\s*\d+\+\)$/, '');
+    }
+
+    function heroOptions(unit, roll) {
+        const data = window.BCAdvancementData;
+        const path = data.paths[unit.path];
+        const entry = path && path.rolls[String(roll)];
+        if (!entry || !unit.g) return [];
+        const out = [];
+        const used = key => (unit.g[key] || []).filter(Boolean);
+        const statOption = (stat, delta, keep) => {
+            const plan = heroStatPlan(unit, stat, delta);
+            if (plan) out.push({
+                type: 'stat', stat, delta, keep: !!keep,
+                label: stat + ': ' + plan.current + ' → ' + plan.next
+            });
+        };
+        const slotOption = (field, value, label) => {
+            if (!used(field).includes(value))
+                out.push({type:'slot', field, value, label:label || value});
+        };
+        const group = kind => {
+            if (kind === 'minor' && used('mn').length < path.minorMax) {
+                D.minor.forEach(value => slotOption('mn',value,'Regola minore: '+value));
+            }
+            if (kind === 'heroic' && Number.isInteger(path.heroicMax)) {
+                const total = new Set(data.heroicUniversalActions.concat(used('ha'))).size;
+                if (total < path.heroicMax)
+                    D.heroic.forEach(value => slotOption('ha',value,'Azione: '+value));
+            }
+            if (kind === 'spellAdd') {
+                const names = used('spl').map(spellName);
+                D.spells.filter(value => !names.includes(spellName(value)))
+                    .forEach(value => slotOption('spl',value,'Incantesimo: '+value));
+            }
+            if (kind === 'spellImprove') {
+                used('spl').forEach(value => {
+                    const match = value.match(/(\d+)\+\)$/);
+                    if (match && Number(match[1]) > 2) {
+                        const next = value.replace(/\d+\+\)$/, (Number(match[1])-1)+'+)');
+                        out.push({type:'spellImprove', value, next, label:value+' → '+next});
+                    }
+                });
+            }
+        };
+        if (entry.type === 'statChoice')
+            entry.options.forEach(o => statOption(o.stat,o.delta,Number(roll)===5));
+        if (entry.type === 'choice') entry.options.forEach(group);
+        if (entry.type === 'pathRule') {
+            slotOption('sp',entry.rule);
+            if (entry.allowCompanyUpgrade && !used('cu').length) {
+                const company = D.bcs.find(b => b.id === S.bc);
+                // Restricted upgrades require a separate eligibility review.
+                ((company && company.comp) || []).filter(v => !/\bonly\b/i.test(v))
+                    .forEach(value => slotOption('cu',value,'Upgrade compagnia: '+value));
+            }
+        }
+        (entry.alternatives || []).forEach(o => {
+            if (o.stat) statOption(o.stat,o.delta,o.keepOtherRoll);
+            else if (o.type === 'specialRule') slotOption('sp',o.rule);
+            else if (o.type === 'multiStat') {
+                const applicable = o.options.filter(x => heroStatPlan(unit,x.stat,x.delta));
+                if (applicable.length) out.push({type:'multiStat',options:applicable,
+                    keep:!!o.keepOtherRoll,label:'Migliora '+applicable.map(x=>x.stat).join(' e ')});
+            } else group(o.type);
+        });
+        return out;
+    }
+
+    function applyHeroOption(unit, option, detail) {
+        if (option.type === 'stat') return applyHeroStat(unit,option.stat,option.delta);
+        if (option.type === 'multiStat') {
+            let changed = false;
+            option.options.forEach(o => {if (applyHeroStat(unit,o.stat,o.delta)) changed=true;});
+            return changed;
+        }
+        if (option.type === 'slot') {
+            const slots = (unit.g[option.field] || []).slice();
+            if (slots.includes(option.value)) return false;
+            addUniqueSlot(slots,option.value);
+            unit.g = Object.assign({},unit.g,{[option.field]:slots});
+            if (['Combat Synergy (X)','Poisoned Attacks (X)'].includes(option.value) ||
+                option.value.startsWith('Fury (X)')) {
+                if (!detail || !detail.trim()) return false;
+                unit.advDetails=Object.assign({},unit.advDetails,{[option.value]:detail.trim()});
+            }
+            return true;
+        }
+        if (option.type === 'spellImprove') {
+            const slots = unit.g.spl.slice();
+            const index = slots.indexOf(option.value);
+            if (index < 0) return false;
+            slots[index] = option.next;
+            unit.g=Object.assign({},unit.g,{spl:slots});
+            if(unit.advDetails && unit.advDetails[option.value]){
+                unit.advDetails=Object.assign({},unit.advDetails,{[option.next]:unit.advDetails[option.value]});
+                delete unit.advDetails[option.value];
+            }
+            return true;
+        }
+        return false;
+    }
+
+    function heroRollState(unit) {
+        const r = unit.advHeroRolls;
+        if (!r || r.path !== unit.path || !Array.isArray(r.values) ||
+            ![1,2].includes(r.values.length) ||
+            !r.values.every(v=>v===null||(Number.isInteger(v)&&v>=2&&v<=12)))
+            return {path:unit.path,values:[null,null]};
+        return {path:r.path,values:r.values.slice()};
+    }
+
+    function commitHeroChange(unit, mutate) {
+        if (!S.h.includes(unit) || pending(unit)===0) return false;
+        const before=Object.assign({},unit);
+        if (!mutate() || !save()) {
+            Object.keys(unit).forEach(k=>delete unit[k]);
+            Object.assign(unit,before);
+            toast('Avanzamento non applicato o non salvato.');
+            return false;
+        }
+        render();
+        return true;
+    }
+
+    function openHeroAdvancement(unit) {
+        if (!unit || !unit.model || pending(unit)===0) return;
+        if (unit.inj) {toast('Risolvi prima le ferite del personaggio.');return;}
+        const armyData=S;
+        const old=document.getElementById('bcHeroAdvanceModal');
+        if(old)old.remove();
+        const overlay=document.createElement('div');
+        overlay.className='mdl';
+        overlay.id='bcHeroAdvanceModal';
+        const data=window.BCAdvancementData;
+        const state=heroRollState(unit);
+        const validPath=Object.hasOwn(data.paths,unit.path);
+        const button=(action,label,primary=false)=>'<button type="button" class="btn'+
+            (primary?' pri':'')+'" data-hero-advance="'+esc(action)+'">'+esc(label)+'</button>';
+        let html='<div class="mb" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto">'+
+            '<h3>Avanzamento eroe</h3><p><b>'+esc(unit.name||unit.model)+'</b></p>'+
+            '<p>'+pending(unit)+' avanzamenti pendenti</p>';
+        const available=[];
+        const exhausted=validPath && !Array.from({length:11},(_,i)=>i+2)
+            .some(roll=>heroOptions(unit,roll).length);
+        if(!validPath){
+            html+='<p>Seleziona il Path del tuo eroe.</p><select id="bcExistingPath"><option value="">Seleziona</option>'+
+                Object.keys(data.paths).map(p=>'<option value="'+esc(p)+'">Path of '+esc(p)+'</option>').join('')+
+                '</select><p>'+button('path','Conferma Path',true)+'</p>';
+        }else if(exhausted){
+            html+='<p>Tutti i risultati del Path sono esauriti.</p>'+button('exhausted','Concludi avanzamento',true);
+        }else{
+            html+='<p>Path of '+esc(unit.path)+'</p>';
+            state.values.forEach((roll,i)=>{
+                const options=roll===null?[]:heroOptions(unit,roll);
+                available[i]=options;
+                html+='<div style="border-top:1px solid var(--bd,#888);padding:10px 0">'+
+                    '<b>'+ (state.values.length===1?'Tiro rimanente':'Tiro '+(i+1))+'</b>';
+                if(roll===null || !options.length){
+                    if(roll!==null) html+='<p>Risultato '+roll+': caratteristica già al massimo o risultato non disponibile. Ripeti il tiro.</p>';
+                    html+='<p><select id="bcHeroRoll'+i+'"><option value="">Risultato 2D6</option>'+
+                        Array.from({length:11},(_,n)=>'<option value="'+(n+2)+'">'+(n+2)+'</option>').join('')+
+                        '</select> '+button('roll:'+i,'Conferma tiro',true)+'</p>';
+                }else{
+                    html+='<p>Risultato '+roll+'</p>';
+                    if(state.values.every(v=>v!==null) &&
+                       state.values.every(v=>heroOptions(unit,v).length)){
+                        html+='<select id="bcHeroChoice'+i+'"><option value="">Scegli avanzamento</option>'+
+                            options.map((o,j)=>'<option value="'+j+'">'+esc(o.label)+(o.keep&&state.values.length===2?' (+ altro tiro)':'')+'</option>').join('')+
+                            '</select><p>'+button('apply:'+i,'Applica risultato',true)+'</p>';
+                    }
+                }
+                html+='</div>';
+            });
+        }
+        html+='<hr>'+button('cancel','Annulla')+' '+button('manual','Gestione manuale')+'</div>';
+        overlay.innerHTML=html;
+        overlay.addEventListener('click',function(e){
+            e.stopPropagation();
+            const b=e.target.closest('[data-hero-advance]');if(!b)return;
+            const action=b.dataset.heroAdvance;
+            if(action==='cancel'){overlay.remove();return;}
+            if(S!==armyData||!S.h.includes(unit)||unit.inj||pending(unit)===0){overlay.remove();return;}
+            if(action==='path'){
+                const p=overlay.querySelector('#bcExistingPath').value;
+                if(!Object.hasOwn(data.paths,p)){toast('Seleziona un Path.');return;}
+                if(commitHeroChange(unit,()=>{
+                    unit.g=Object.fromEntries(Object.entries(unit.g).map(([k,v])=>[k,v.slice()]));
+                    delete unit.advHeroRolls;
+                    return applyInitialPath(unit,p);
+                }))openHeroAdvancement(unit);
+                return;
+            }
+            const finish=()=>{completeOne(unit);delete unit.advHeroRolls;return true;};
+            if(action==='manual'){
+                confirmBox('Concludere un avanzamento senza modifiche automatiche?',()=>{
+                    if(S===armyData&&commitHeroChange(unit,finish))overlay.remove();
+                });return;
+            }
+            if(action==='exhausted'&&exhausted){
+                if(commitHeroChange(unit,finish))overlay.remove();return;
+            }
+            const i=Number(action.split(':')[1]);
+            if(!Number.isInteger(i)||i<0||i>=state.values.length)return;
+            if(action.startsWith('roll:')){
+                const v=Number(overlay.querySelector('#bcHeroRoll'+i).value);
+                if(!Number.isInteger(v)||v<2||v>12){toast('Inserisci un risultato da 2 a 12.');return;}
+                if(commitHeroChange(unit,()=>{
+                    const values=state.values.slice();values[i]=v;
+                    unit.advHeroRolls={path:unit.path,values};return true;
+                }))openHeroAdvancement(unit);
+                return;
+            }
+            if(action.startsWith('apply:')){
+                const raw=overlay.querySelector('#bcHeroChoice'+i).value;
+                if(raw===''){toast('Scegli un avanzamento.');return;}
+                const o=heroOptions(unit,state.values[i])[Number(raw)];
+                if(!o){toast('caratteristica già al massimo, scegliere un altro risultato');return;}
+                let detail='';
+                if(o.type==='slot'&&(/\(X\)/.test(o.value))){
+                    detail=window.prompt(o.value.startsWith('Combat Synergy')?'Indica il nome dell’eroe alleato':o.value.startsWith('Poisoned Attacks')?'Indica l’arma':'Indica la specie');
+                    if(!detail||!detail.trim())return;
+                }
+                if(commitHeroChange(unit,()=>{
+                    if(!applyHeroOption(unit,o,detail))return false;
+                    if(o.keep&&state.values.length===2){
+                        unit.advHeroRolls={path:unit.path,values:[state.values[1-i]]};
+                        return true;
+                    }
+                    return finish();
+                })){
+                    if(o.keep&&state.values.length===2)openHeroAdvancement(unit);
+                    else{overlay.remove();toast('Avanzamento eroe completato!');}
+                }
+            }
+        });
+        document.body.appendChild(overlay);
+    }
+
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         pending,
@@ -810,7 +1053,11 @@
         getTroopPromotions,
         openTroopAdvancement,
         heroStatPlan,
-        applyHeroStat
+        applyHeroStat,
+        heroOptions,
+        applyHeroOption,
+        heroRollState,
+        openHeroAdvancement
     });
 
 })();
