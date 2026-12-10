@@ -56,6 +56,7 @@ const SHELL=[
 
     'js/state-storage.js',
     'js/advancement-data.js',
+    'js/advancement-promotions.js',
     'js/advancement.js',
     'js/rating.js',
     'js/cards.js',
