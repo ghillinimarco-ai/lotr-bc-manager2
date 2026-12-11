@@ -587,3 +587,50 @@ return r};
 })();
 }catch(e){console.error('[INJURIES v91]',e)}
 ;
+
+/* Step 17 — Campaign history, per-company immutable match snapshots. */
+(function(){
+ const history=a=>Array.isArray(a.campaignHistory)?a.campaignHistory.filter(v=>v&&typeof v==='object'&&typeof v.id==='string'):[];
+ const num=v=>Number.isFinite(Number(v))?Number(v):0;
+ const label=u=>String(u.name||u.model||'Senza nome');
+ const snapshot=a=>{
+  const adv=a.adv||{},score=[num(a.sc?.[0]),num(a.sc?.[1])];
+  const units=['h','t'].flatMap(k=>a[k].filter(u=>u.model&&!u.miss).map(u=>({u,k,name:label(u),model:u.model,xp:num(u.xp),pending:BCAdvancement.pending(u),mvp:!!u.bx?.[3],out:mx(u,k,3)>0&&cur(u,k,3)<=0})));
+  return {id:adv.historyId||uid(),date:new Date().toISOString(),scenario:adv.scenario||'Senza scenario',duration:Math.max(0,num(tmNow())),rating:Number.isFinite(adv.mine)?adv.mine:rH()+rT()+rW(),opponentRating:Number.isFinite(adv.opp)?adv.opp:null,score,result:score[0]>score[1]?'w':score[0]===score[1]?'d':'l',infl:num(a.infl),units};
+ };
+ function complete(a,b){
+  const entries=b.units.map(x=>({name:x.name,model:x.model,kind:x.k,xp:Math.max(0,num(x.u.xp)-x.xp),advances:Math.max(0,BCAdvancement.pending(x.u)-x.pending),mvp:x.mvp,out:x.out}));
+  const row={id:b.id,date:b.date,scenario:b.scenario,duration:b.duration,rating:b.rating,opponentRating:b.opponentRating,score:b.score,result:b.result,influence:num(a.infl)-b.infl,xp:entries.reduce((s,u)=>s+u.xp,0),units:entries};
+  if(history(a).some(x=>x.id===row.id))return;
+  a.campaignHistory=[row,...history(a)];
+  if(!save())toast('Storico non salvato: verifica lo spazio di archiviazione.');
+ }
+ const previous=window.endBattle;
+ let closing=false;
+ window.endBattle=function(){
+  if(window.__tutOpen)return previous.apply(this,arguments);
+  if(closing)return;
+  const a=S;
+  if(!a.adv&&!a.tm?.run&&tmNow()<=0)return toast('Nessuna battaglia in corso.');
+  if(a.adv?.historyId&&history(a).some(x=>x.id===a.adv.historyId))return toast('Battaglia già registrata.');
+  const b=snapshot(a);closing=true;
+  try{
+   if(a.adv)a.adv.historyId=b.id;
+   const result=previous.apply(this,arguments);
+   if(S===a)complete(a,b);
+   render();return result;
+  }finally{closing=false}
+ };
+ function date(v){const d=new Date(v);return Number.isFinite(d.getTime())?d.toLocaleDateString('it-IT'):'—'}
+ function html(a){
+  const rows=history(a),wins=rows.filter(v=>v.result==='w').length,draws=rows.filter(v=>v.result==='d').length,losses=rows.filter(v=>v.result==='l').length;
+  const stats=[['Battaglie',rows.length],['Vittorie',wins],['Pareggi',draws],['Sconfitte',losses]];
+  return '<section class="card"><h3>Storico della campagna</h3><div class="bc-history-stats">'+stats.map(([l,v])=>'<div><small>'+l+'</small><b>'+v+'</b></div>').join('')+'</div><p>Vittorie: '+(rows.length?(100*wins/rows.length).toFixed(1):'0')+'%</p><p class="mu">Influenza ottenuta: '+rows.reduce((s,v)=>s+num(v.influence),0)+' · XP ottenuti: '+rows.reduce((s,v)=>s+num(v.xp),0)+'</p></section>'+
+  (rows.length?rows.map((v,i)=>{
+   const score=Array.isArray(v.score)?v.score:[0,0],units=Array.isArray(v.units)?v.units:[],mvp=units.filter(u=>u.mvp).map(u=>u.name),out=units.filter(u=>u.out).map(u=>u.name);
+   const result=v.result==='w'?'Vittoria':v.result==='d'?'Pareggio':'Sconfitta';
+   return '<section class="card bc-history-entry"><div class="bc-history-head"><div><small>'+esc(date(v.date))+'</small><h3>'+esc(v.scenario)+'</h3></div><b class="bc-history-result '+(v.result==='w'?'win':v.result==='l'?'loss':'draw')+'">'+result+'</b></div><div class="bc-history-score">'+num(score[0])+' – '+num(score[1])+'</div><p>Rating: '+num(v.rating)+' / '+(v.opponentRating==null?'—':num(v.opponentRating))+' · Durata: '+fmt(Math.max(0,num(v.duration)))+'</p><p>Influenza: +'+num(v.influence)+' · XP: +'+num(v.xp)+'</p><p>MVP: '+esc(mvp.join(', ')||'—')+'</p><details><summary>Dettagli della battaglia</summary><p>Fuori combattimento: '+esc(out.join(', ')||'Nessuno')+'</p>'+units.map(u=>'<div class="ro"><span style="flex:1">'+esc(u.name)+' <small>'+esc(u.model)+'</small></span><b>+'+num(u.xp)+' XP'+(u.advances?' · '+num(u.advances)+' avanz.':'')+'</b></div>').join('')+'</details></section>';
+  }).join(''):'<section class="card"><p class="mu">Nessuna battaglia registrata. Le prossime partite concluse verranno salvate automaticamente.</p></section>');
+ }
+ window.BCHistory=Object.freeze({html,history});
+})();
