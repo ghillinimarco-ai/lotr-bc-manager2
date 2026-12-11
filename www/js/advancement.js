@@ -1381,7 +1381,7 @@ function resolve(a,expr){
   else choices.push(k);
  }
  if(a.bc==='Wanderers_in_the_Wild')choices=choices.filter(v=>!(/^(Hobbit|Tookish Hunter|Battlin’ Brandybuck)/.test(v))||!a.h.concat(a.t).some(u=>u.model===v));
- if(a.bc==='Shire'&&!a.h.concat(a.t).some(u=>u.model==='Ranger of the North'))choices.push('Ranger of the North');
+ if(a.bc==='Shire'&&n===1&&!a.h.concat(a.t).some(u=>u.model==='Ranger of the North'))choices.push('Ranger of the North');
  if(a.bc==='Fornost')choices.push('Hobbit Archer');
  return {n,choices:[...new Set(choices)].map(v=>({model:v,known:!!D.profiles[v]&&(b.models||[]).includes(v)}))};
 }
@@ -1411,7 +1411,7 @@ function showResult(a){
  if(action!=='ok'||S!==a||state(a)!==p||!available(a))return;
  let boost=Number(o.querySelector('#bcRecruitBoost').value);if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<p.base+boost)return;
  let final=p.roll+boost;
- if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=true;return true}))return;close();render();infoBox(['Nessun rinforzo','Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
+ if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
  if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.recruitment={bc:a.bc,phase:chart(a,p.phase,final)==='!'?'special-wait':'choose',source:p.phase,final};return true}))return;
  render();resume(a)
  })
@@ -1419,17 +1419,18 @@ function showResult(a){
 function resume(a){let p=state(a);if(!p)return open();if(p.phase==='choose')return choose(a);return showResult(a)}
 function choose(a){
  let p=state(a);if(!p||p.phase!=='choose')return;
- let expr=chart(a,p.source,p.final);if(!expr)return;
+ let expr=p.source==='direct'?window.BCRecruitmentData.special[a.bc][0]:chart(a,p.source,p.final);if(!expr)return;
  let result=resolve(a,expr);
  let slots=result.n;
+ const direct=p.source==='direct';
  let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc(v.model+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
  let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti Rare e numerici vengono verificati alla conferma. Verifica manualmente i limiti di equipaggiamento.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
- if(p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore');
+ if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore');
  html+=btn('manual','Gestione manuale del risultato');
  modal(html,(action,o)=>{
  if(S!==a||state(a)!==p||!available(a))return;
- if(action==='lower'){let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
- if(action==='manual'){confirmBox('Chiudere il reclutamento già pagato e gestire manualmente i rinforzi?',()=>{if(S!==a||state(a)!==p)return;if(persist(a,()=>{a.recruitment=null;return true})){close();render()}});return}
+ if(action==='lower'&&!direct){let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
+ if(action==='manual'){close();confirmBox('Chiudere il reclutamento già pagato e gestire manualmente i rinforzi?',()=>{if(S!==a||state(a)!==p)return;if(persist(a,()=>{a.recruitment=null;return true})){close();render()}});return}
  if(action!=='ok')return;
  let picks=Array.from({length:slots},(_,i)=>o.querySelector('#bcRecruitPick'+i).value);
  if(picks.some(v=>v==='')){toast('Seleziona tutti i rinforzi.');return}
@@ -1453,7 +1454,8 @@ function open(){
  if(balance(a)<t[0])return infoBox(['Reclutamento','Influenza insufficiente: servono '+t[0]+' punti.']);
  rollDialog(a,'main')
 }
-function html(a){if(window.__tutOpen||!config(a))return '';return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button></section>'}
-document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();open()},true);
+function direct(){let a=S,d=window.BCRecruitmentData.special[a.bc];if(!d||!available(a)||state(a))return infoBox(['Unità speciale','Completa prima le operazioni pendenti.']);let model=d[0],cost=d[1],error=legal(a,[model]);if(error||balance(a)<cost)return infoBox(['Unità speciale',error||'Influenza insufficiente: servono '+cost+' punti.']);let b=D.bcs.find(x=>x.id===a.bc);if(!D.profiles[model]||!b.models.includes(model))return infoBox(['Unità speciale',model+' · '+cost+' influenza. Profilo non ancora verificato nel database. Nessun punto speso.']);confirmBox('Reclutare '+model+' per '+cost+' influenza?',()=>{if(S!==a||!available(a)||state(a)||balance(a)<cost||legal(a,[model]))return;let u=newT();u.model=model;u.g.bw=(D.bwbase[model]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;if(persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(u);a.tDirty=true;return true})){render();infoBox(['Unità speciale reclutata',model])}})}
+function html(a){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
+document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.dataset.bcRecruit==='direct')direct();else open()},true);
 window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count});
 })();
