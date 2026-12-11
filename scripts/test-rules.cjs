@@ -97,5 +97,16 @@ test('History last page clamped',()=>{let p=H.page(Array.from({length:31},(_,i)=
 test('History empty page',()=>{let p=H.page([],-1);assert.equal(p.index,0);assert.equal(p.count,1);assert.equal(p.rows.length,0)});
 test('Rating chart keeps endpoints and extrema',()=>{let values=Array.from({length:1000},(_,i)=>i===512?9999:i===513?-9:i);let s=H.sampleRating(values);assert.ok(s.length<=120);assert.equal(s[0].i,0);assert.equal(s.at(-1).i,999);assert.ok(s.some(x=>x.v===9999));assert.ok(s.some(x=>x.v===-9))});
 test('Short rating chart retains all points',()=>eq(H.sampleRating([5,2,7]),[{v:5,i:0},{v:2,i:1},{v:7,i:2}]));
+load('www/js/tutorial-sandbox.js');
+const makeSandbox=ctx.BCTutorialSandboxFactory;
+function demoHarness(ok=true){
+ const real={list:[{name:'Real',data:{xp:7}}]},state={db:real},writes=[];
+ const sandbox=makeSandbox({save:()=>{writes.push(state.db);return ok},make:()=>({list:[{name:'Demo',data:{xp:0}}]}),capture:()=>state.db,install:d=>{state.db=d},restore:d=>{state.db=d}});
+ return {real,state,writes,sandbox};
+}
+test('Tutorial isolates real database',()=>{let h=demoHarness();assert.equal(h.sandbox.enter(),true);h.state.db.list[0].data.xp=100;assert.equal(h.real.list[0].data.xp,7);assert.equal(h.sandbox.exit(),true);assert.equal(h.state.db,h.real)});
+test('Tutorial cannot nest sandboxes',()=>{let h=demoHarness();assert.equal(h.sandbox.enter(),true);assert.equal(h.sandbox.enter(),false);assert.equal(h.writes.length,1);h.sandbox.exit()});
+test('Tutorial blocked if initial save fails',()=>{let h=demoHarness(false);assert.equal(h.sandbox.enter(),false);assert.equal(h.state.db,h.real);assert.equal(h.sandbox.active,false)});
+test('Tutorial repeated session starts fresh',()=>{let h=demoHarness();h.sandbox.enter();h.state.db.list[0].data.xp=42;h.sandbox.exit();h.sandbox.enter();assert.equal(h.state.db.list[0].data.xp,0);h.sandbox.exit()});
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;

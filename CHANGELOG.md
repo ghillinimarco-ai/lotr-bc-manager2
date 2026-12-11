@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 19.1A: isolated in-memory tutorial sandbox, original database restored on exit, demo saves bypass durable storage; four regression checks. Existing guided tutorial retained.
+
 - Icona pergamena per la scheda Storico, inclusa nella cache offline PWA.
 
 - Step 18.5: paginated campaign history (12 entries per page), result filter, responsive two-column tablet layout and bounded rating chart preserving extrema; five automated regression tests.

@@ -161,6 +161,8 @@ let S=army().data,pend='',mo=false,mc=false,mb=false;const OP={};
 /* VERIFIED DATABASE SAVE */
 
 const save=()=>{
+    // Demo changes are memory-only, including render-triggered saves.
+    if(window.BCTutorialSandbox?.active)return true;
 
     try{
 

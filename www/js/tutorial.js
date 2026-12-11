@@ -1627,11 +1627,13 @@ document.addEventListener('visibilitychange',function(){
     function stopTick(){ if(tickTimer){clearInterval(tickTimer);tickTimer=null;} }
     function openTut(){
       if(window.__tutOpen)return;
+      if(!window.BCTutorialSandbox||!BCTutorialSandbox.enter()){toast('Impossibile avviare il tutorial: verifica il salvataggio.');return;}
       window.__tutOpen=true; window.__tutDone1=false; window.__tutDone9=false; window.__tutDone16=false; window.__tutDone17=false;
       delayPending=false;
       unliftMenu(); clearRaised();
       document.body.classList.add('tut4-open');
-      ensureFreshOverview();
+      render();
+      scrollTo(0,0);
       enterStep(0);
       startTick();
     }
@@ -1646,6 +1648,7 @@ document.addEventListener('visibilitychange',function(){
       document.body.classList.remove('tut4-open');
       removeSpot(); removeModal(); clearMenuDecor();
       clearRaised(); unliftMenu();
+      if(window.BCTutorialSandbox?.active){BCTutorialSandbox.exit();render();scrollTo(0,0);}
       keepButtons();
     }
 

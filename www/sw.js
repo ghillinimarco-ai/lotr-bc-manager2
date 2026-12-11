@@ -73,6 +73,7 @@ const SHELL=[
     'js/graphics-effects.js',
     'js/mfw-ui.js',
     'js/faction-icons.js',
+    'js/tutorial-sandbox.js',
     'js/tutorial.js',
     'js/interface-guards.js',
     'js/post-battle.js',
