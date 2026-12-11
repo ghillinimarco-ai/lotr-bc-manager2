@@ -1017,7 +1017,7 @@ window.BCRecruitmentData = {
   const g=u.g||{},items=[...(g.bw||[]),...(g.aw||[])].filter(Boolean),out=[];
   const layouts=loadouts(a,u);
   if(!isHero&&layouts.length&&!layouts.some(l=>l.length===items.length&&l.every(v=>items.includes(v))))out.push('Combinazione Wargear non corrispondente a un loadout registrato.');
-  if(!isHero&&!layouts.length&&items.length)out.push('Opzioni del profilo non documentate nel database.');
+  if(!isHero&&!layouts.length)out.push('Opzioni del profilo non documentate nel database.');
   if(isHero){
    const allowed=uniq([...loadouts(a,u).flat(),...heroOptions(a,u)]);
    const bad=items.filter(v=>!allowed.includes(v));if(bad.length)out.push('Wargear da verificare: '+uniq(bad).join(', ')+'.');
@@ -1041,13 +1041,14 @@ window.BCRecruitmentData = {
  const size=u=>u.model==='Warg Marauder'?3:1;
  function report(a){
   const all=[...(a.h||[]),...(a.t||[])].filter(u=>u.model),n=all.reduce((t,u)=>t+size(u),0);
-  const exempt=u=>a.bc==='Rohan'&&/^Rider of Rohan(?:$| with )/i.test(u.model);
+  const bowExempt=u=>['Rohan','Paths_of_the_Druadan'].includes(a.bc)&&/^Rider of Rohan(?:$| with )/i.test(u.model);
+  const cavalryExempt=u=>a.bc==='Rohan'&&/^Rider of Rohan(?:$| with )/i.test(u.model);
   const bowN=all.length, bowMax=Math.ceil(bowN*(['Harad','Osgiliath_Ithilien'].includes(a.bc)?1/2:1/3));
   const rows=[
    {key:'size',label:'Modelli',n,max:R.limits[a.bc]||15},
-   {key:'bow',label:'Bow',n:all.filter(u=>!exempt(u)&&isBow(u)).length,max:bowMax},
+   {key:'bow',label:'Bow',n:all.filter(u=>!bowExempt(u)&&isBow(u)).length,max:bowMax},
    {key:'throw',label:'Throwing Weapons',n:all.filter(isThrow).length,max:Math.ceil(n/3)},
-   {key:'cavalry',label:'Cavalry',n:all.filter(u=>!exempt(u)&&isCavalry(u)).length,max:Math.floor(n*(a.bc==='Wolves_of_Isengard'?2/3:1/3))}
+   {key:'cavalry',label:'Cavalry',n:all.filter(u=>!cavalryExempt(u)&&isCavalry(u)).length,max:Math.floor(n*(a.bc==='Wolves_of_Isengard'?2/3:1/3))}
   ];
   if(a.bc==='Helms_Deep')rows.push({key:'elf',label:'Elf',n:all.filter(u=>L.elf(u.model)).length,max:Math.floor(n/3)});
   if(a.bc==='Defenders_of_the_North')rows.push({key:'dwarf',label:'Nani / Dale',n:all.filter(u=>/^Iron Hills Dwarf/i.test(u.model)).length,max:all.filter(u=>/^(Warrior of Dale|Knight of Dale)/i.test(u.model)).length});
