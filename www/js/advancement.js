@@ -1,0 +1,1186 @@
+
+/* ==================================================
+   CHARACTER ADVANCEMENT ENGINE
+   Phase 11.2A - Pending advancement management
+   ================================================== */
+
+(function () {
+    'use strict';
+
+    const XP_STEP = 5;
+
+    function xpValue(value) {
+        const n = Number(value);
+
+        return Number.isSafeInteger(n) && n >= 0
+            ? n
+            : 0;
+    }
+
+    // Company-chart exclusions: existing XP is retained for legacy saves.
+    function ownPath(unit) {
+        if (!unit || !unit.model) return false;
+        const name = String(unit.model);
+        if (/^(Son of Eorl|Wood Elf Sentinel|Iron Guard|Spectre|Werewolf|Crebain|Feral Uruk-hai|Uruk-hai Berserker|Morgul Stalker|Cave Troll|Bat Swarm|Warg Marauder|Mirkwood (Giant|Hunting) Spider|Dragon Cult Acolyte|Rhûnish War Drake|Half Troll|Goblin Hulk|Gundabad (Ogre|Berserker)|War Bat)(?:$| with )/i.test(name)) return true;
+        return /^Watcher of Kârna/i.test(name) &&
+            (/Twin Blades/i.test(name) || troopGear(unit).includes('Twin Blades'));
+    }
+
+    function pending(unit) {
+        if (!unit || ownPath(unit)) return 0;
+
+        if (
+            Number.isSafeInteger(unit.advPending) &&
+            unit.advPending >= 0
+        ) {
+            return unit.advPending;
+        }
+
+        // Compatibility with existing saved characters.
+        return unit.lvUp ? 1 : 0;
+    }
+
+    function setPending(unit, value) {
+        if (!unit) return 0;
+
+               unit.advPending = xpValue(value);
+        unit.lvUp = unit.advPending > 0;
+
+        if (!unit.lvUp) {
+            delete unit.advTroopRoll;
+            delete unit.advHeroRolls;
+        }
+
+        return unit.advPending;
+    }
+
+    function updateXP(unit, value) {
+        if (!unit) return 0;
+
+        const previous = xpValue(unit.xp);
+        const next = xpValue(value);
+        if (ownPath(unit) && next >= previous) return 0;
+
+        const previousLevel = Math.floor(previous / XP_STEP);
+        const nextLevel = Math.floor(next / XP_STEP);
+
+        const difference = nextLevel - previousLevel;
+
+        const count = Math.max(
+            0,
+            pending(unit) + difference
+        );
+
+        unit.xp = next;
+
+        setPending(unit, count);
+
+        return Math.max(0, difference);
+    }
+
+    function addXP(unit, amount) {
+        if (!unit) return 0;
+
+        return updateXP(
+            unit,
+            xpValue(unit.xp) + xpValue(amount)
+        );
+    }
+
+    function completeOne(unit) {
+        const count = pending(unit);
+
+        if (count === 0) return false;
+
+        setPending(unit, count - 1);
+
+        return true;
+    }
+
+    function hasPending(armyData) {
+        if (!armyData) return false;
+
+        const heroes = Array.isArray(armyData.h)
+            ? armyData.h
+            : [];
+
+        const troops = Array.isArray(armyData.t)
+            ? armyData.t
+            : [];
+
+        return heroes.concat(troops).some(function (unit) {
+            return unit &&
+                (unit.model || unit.name) &&
+                pending(unit) > 0;
+        });
+    }
+
+    function totalPending(armyData) {
+        if (!armyData) return 0;
+
+        const heroes = Array.isArray(armyData.h)
+            ? armyData.h
+            : [];
+
+        const troops = Array.isArray(armyData.t)
+            ? armyData.t
+            : [];
+
+        return heroes.concat(troops).reduce(function (total, unit) {
+            if (!unit || !(unit.model || unit.name)) {
+                return total;
+            }
+
+            return total + pending(unit);
+        }, 0);
+    }
+
+    /* HERO PROMOTION AND PATH SELECTION */
+
+    function addUniqueSlot(slots, value) {
+        if (!value || slots.includes(value)) return;
+
+        const index = slots.indexOf('');
+
+        if (index >= 0) {
+            slots[index] = value;
+        } else {
+            slots.push(value);
+        }
+    }
+
+    function applyInitialPath(hero, path) {
+        if (!Object.keys(D.paths).includes(path)) {
+            return false;
+        }
+
+        hero.path = path;
+
+        const action = 'Heroic ' + path;
+
+        if (D.heroic.includes(action)) {
+            addUniqueSlot(hero.g.ha, action);
+        }
+
+        if (path === 'Channeling') {
+            const spell = D.spells.find(function (value) {
+                return value.startsWith('Wither (');
+            });
+
+            if (spell) {
+                addUniqueSlot(hero.g.spl, spell);
+            }
+        }
+
+        return true;
+    }
+
+    function promoteToHero(unit, path, consumeAdvance) {
+        const index = S.t.indexOf(unit);
+
+        if (index < 0 || !unit.model || ownPath(unit)) return false;
+
+        if (consumeAdvance && pending(unit) === 0) {
+            return false;
+        }
+
+        const hero = Object.assign(newH(), unit);
+
+        hero.rank = '';
+        hero.pre = 0;
+        
+        hero.mod = Array.from({length: 9}, function (_, i) {
+            return Number(
+                Array.isArray(unit.mod) ? unit.mod[i] : 0
+            ) || 0;
+        });
+
+        hero.mfw = [1, 1, 1];
+        hero.g = mk(HS);
+
+        Object.keys(HS).forEach(function (key) {
+            const old = unit.g && unit.g[key];
+
+            if (!Array.isArray(old)) return;
+
+            const values = old.filter(Boolean);
+
+            while (values.length < HS[key][1]) {
+                values.push('');
+            }
+
+            hero.g[key] = values;
+        });
+
+        if (!applyInitialPath(hero, path)) {
+            return false;
+        }
+
+        setPending(
+            hero,
+            pending(unit) - (consumeAdvance ? 1 : 0)
+        );
+
+        delete hero.bt;
+        hero.bx = [];
+        hero.kl = 0;
+        delete hero.advTroopRoll;
+        const oldHeroes = S.h.slice();
+        const oldTroops = S.t.slice();
+        const oldDirty = S.tDirty;
+
+        let position = S.h.findIndex(emp);
+
+        if (position < 0) {
+            position = S.h.length;
+            S.h.push(hero);
+        } else {
+            S.h[position] = hero;
+        }
+
+        S.t.splice(index, 1);
+        S.tDirty = true;
+
+        if (!save()) {
+            S.h = oldHeroes;
+            S.t = oldTroops;
+            S.tDirty = oldDirty;
+
+            toast('Promozione non salvata. Riprova.');
+            return false;
+        }
+
+        Object.keys(OP).forEach(function (key) {
+            if (
+                key.startsWith('t.') ||
+                key.startsWith('h.' + position + '.')
+            ) {
+                delete OP[key];
+            }
+        });
+
+        tab = 'h';
+        render();
+        scrollTo(0, 0);
+
+        celebrateAdvancement('Un nuovo eroe!', hero, 'Path of '+path+' · Might, Will e Fate: 1');
+        toast('Promozione a eroe completata!');
+
+        return true;
+    }
+
+    function openHeroPromotion(unit, consumeAdvance) {
+        if (!unit || !unit.model) {
+            toast('Seleziona prima il profilo base.');
+            return;
+        }
+
+        if (ownPath(unit)) {toast('On Their Own Path: promozione non consentita.');return;}
+        const armyData = S;
+        const previous = document.getElementById('bcPathModal');
+
+        if (previous) previous.remove();
+
+        const overlay = document.createElement('div');
+
+        overlay.className = 'mdl';
+        overlay.id = 'bcPathModal';
+
+        const options = Object.keys(D.paths).map(function (path) {
+            return '<option value="' + esc(path) + '">' +
+                'Path of ' + esc(path) +
+                '</option>';
+        }).join('');
+
+        overlay.innerHTML =
+            '<div class="mb" role="dialog" aria-modal="true">' +
+            '<h3>Promozione a eroe</h3>' +
+            '<p>' + esc(unit.name || unit.model) + '</p>' +
+            '<label>Scegli il Path del tuo eroe</label>' +
+            '<select id="bcHeroPath">' +
+            '<option value="">Seleziona un Path</option>' +
+            options +
+            '</select>' +
+            '<p>+1 Might · +1 Will · +1 Fate</p>' +
+            '<div>' +
+            '<button class="btn" data-path-action="cancel">Annulla</button>' +
+            '<button class="btn pri" data-path-action="confirm">Conferma promozione</button>' +
+            '</div></div>';
+
+        overlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            const button = event.target.closest('[data-path-action]');
+
+            if (!button) return;
+
+            if (button.dataset.pathAction === 'cancel') {
+                overlay.remove();
+                return;
+            }
+
+            const path = overlay.querySelector('#bcHeroPath').value;
+
+            if (!path) {
+                toast('Seleziona un Path.');
+                return;
+            }
+
+            if (S !== armyData || !S.t.includes(unit)) {
+                overlay.remove();
+                toast('Personaggio non disponibile.');
+                return;
+            }
+
+            if (promoteToHero(unit, path, consumeAdvance)) {
+                overlay.remove();
+            }
+        });
+
+        document.body.appendChild(overlay);
+    }
+
+
+    
+
+    /* TROOP ADVANCEMENT ENGINE */
+
+    function troopGear(unit) {
+        return (unit.g.bw || [])
+            .concat(unit.g.aw || [])
+            .filter(Boolean);
+    }
+
+    function modelMatches(model, source) {
+        const name = String(model).toLowerCase();
+        const base = String(source).toLowerCase();
+
+        return name === base ||
+            name.startsWith(base + ' with ') ||
+            (
+                base === 'galadhrim warrior' &&
+                name.startsWith(base + ' elven spear')
+            );
+    }
+
+    function getTroopPromotions(unit) {
+        const rules = BCPromotionData[S.bc] || [];
+        const gear = troopGear(unit);
+
+        const company = D.bcs.find(function (b) {
+            return b.id === S.bc;
+        });
+
+        const models = company ? company.models : [];
+        const options = [];
+        const unresolved = [];
+
+        rules.forEach(function (rule) {
+            const [source, required, target, granted = []] = rule;
+
+            if (!modelMatches(unit.model, source)) return;
+
+            if (!required.every(function (item) {
+                return gear.includes(item);
+            })) return;
+
+            if (granted.length && granted.every(function (item) {
+                return gear.includes(item);
+            })) return;
+
+            let candidates = models.filter(function (model) {
+                return modelMatches(model, target);
+            });
+
+            // Explicit promotion allowed by the Mirkwood chart.
+            if (
+                S.bc === 'Mirkwood' &&
+                target === 'Fell Warg' &&
+                D.profiles[target]
+            ) {
+                candidates = [target];
+            }
+
+            candidates = candidates.filter(function (model) {
+                return Array.isArray(D.profiles[model]) &&
+                    (
+                        Array.isArray(D.bwbase[model]) ||
+                        model === 'Fell Warg'
+                    );
+            });
+
+            if (!candidates.length) {
+                unresolved.push(target);
+                return;
+            }
+
+            candidates.forEach(function (model) {
+                const base = (D.bwbase[model] || []).slice();
+
+                granted.forEach(function (item) {
+                    if (!base.includes(item)) base.push(item);
+                });
+
+                if (model === unit.model && !granted.length) return;
+
+                const key = model + '|' + granted.join('|');
+
+                if (options.some(function (item) {
+                    return item.key === key;
+                })) return;
+
+                options.push({
+                    key,
+                    model,
+                    base,
+                    granted
+                });
+            });
+        });
+
+        return {options, unresolved};
+    }
+
+    function finishTroop(unit, change) {
+        if (!S.t.includes(unit) || pending(unit) === 0) {
+            return false;
+        }
+
+        const previous = Object.assign({}, unit);
+        const oldDirty = S.tDirty;
+
+        if (typeof change === 'function') {
+            change();
+        }
+
+        completeOne(unit);
+        delete unit.advTroopRoll;
+
+        S.tDirty = true;
+
+        if (!save()) {
+            Object.keys(unit).forEach(function (key) {
+                delete unit[key];
+            });
+
+            Object.assign(unit, previous);
+            S.tDirty = oldDirty;
+
+            toast('Avanzamento non salvato. Riprova.');
+            return false;
+        }
+
+        render();
+
+        return true;
+    }
+
+    function applyTroopPromotion(unit, option) {
+        return finishTroop(unit, function () {
+            const base = option.base.slice();
+
+            // Retain gear only when the destination profile or one of its
+            // available loadouts explicitly supports it. Royal Guard throwing
+            // spears are additionally confirmed by the progression chart.
+            const family = option.model.split(/ with /i)[0];
+            const company = D.bcs.find(b => b.id === S.bc);
+            const legal = new Set(base);
+            ((company && company.models) || []).filter(m => modelMatches(m,family))
+                .forEach(m => (D.bwbase[m] || []).forEach(item => legal.add(item)));
+            if (/^Rohan Royal Guard$/i.test(family)) legal.add('Throwing Spear');
+            if (family === 'Ranger of Ithilien') legal.add('Spear');
+            const additional = [...new Set(troopGear(unit))]
+                .filter(item => legal.has(item) && !base.includes(item));
+            // Do not retain replaced armour, weapons or mounts implicitly.
+            const replaced = item => {
+                if (/Armour$/i.test(item)) return base.some(v=>/Armour$/i.test(v));
+                if (/Horse$|Warg$|Steed$|Goat$/i.test(item))
+                    return base.some(v=>/Horse$|Warg$|Steed$|Goat$/i.test(v));
+                return false;
+            };
+            const retained = additional.filter(item => !replaced(item));
+            additional.splice(0,additional.length,...retained);
+
+            while (base.length < TS.bw[1]) {
+                base.push('');
+            }
+
+            while (additional.length < TS.aw[1]) {
+                additional.push('');
+            }
+
+            unit.model = option.model;
+
+            unit.g = Object.assign({}, unit.g, {
+                bw: base,
+                aw: additional
+            });
+
+            unit.bwa = 1;
+            delete unit.bt;
+        });
+    }
+
+    function improveTroop(unit) {
+        return finishTroop(unit, function () {
+            const mod = Array.from({length: 9}, function (_, i) {
+                return Number(
+                    Array.isArray(unit.mod) ? unit.mod[i] : 0
+                ) || 0;
+            });
+
+            const base = D.profiles[unit.model];
+
+            [7, 8].forEach(function (index) {
+                if (
+                    base &&
+                    Number.isFinite(base[index]) &&
+                    base[index] - mod[index] > 3
+                ) {
+                    mod[index]++;
+                }
+            });
+
+            unit.mod = mod;
+        });
+    }
+
+    function openTroopAdvancement(unit) {
+        if (!unit || pending(unit) === 0) return;
+
+        if (!unit.model) {
+            toast('Seleziona prima il profilo base.');
+            return;
+        }
+
+        if (unit.inj) {
+            toast('Risolvi prima le ferite del personaggio.');
+            return;
+        }
+
+        const armyData = S;
+        const previous = document.getElementById('bcTroopModal');
+
+        if (previous) previous.remove();
+
+        const overlay = document.createElement('div');
+
+        overlay.className = 'mdl';
+        overlay.id = 'bcTroopModal';
+
+        const roll = unit.advTroopRoll;
+        const validRoll = Number.isInteger(roll) &&
+            roll >= 1 && roll <= 6;
+
+        const result = getTroopPromotions(unit);
+        const options = result.options;
+
+        let html =
+            '<div class="mb" role="dialog" aria-modal="true">' +
+            '<h3>Avanzamento truppa</h3>' +
+            '<p><b>' + esc(unit.name || unit.model) + '</b></p>' +
+            '<p>' + pending(unit) + ' avanzamenti pendenti</p>';
+
+        function button(action, label, primary) {
+            return '<button class="btn' +
+                (primary ? ' pri' : '') +
+                '" data-troop-advance="' + esc(action) + '">' +
+                esc(label) + '</button>';
+        }
+
+        if (!validRoll) {
+            html +=
+                '<label>Inserisci il risultato del D6</label>' +
+                '<select id="bcTroopRoll">' +
+                '<option value="">Seleziona risultato</option>' +
+                [1,2,3,4,5,6].map(function (n) {
+                    return '<option value="' + n + '">' +
+                        n + '</option>';
+                }).join('') +
+                '</select><p>' +
+                button('roll', 'Conferma tiro', true) +
+                '</p>';
+        } else {
+            html += '<p>Risultato del D6: <b>' + roll + '</b></p>';
+
+            if (roll <= 3) {
+                html += '<p>Nessun cambiamento.</p>' +
+                    button('none', 'Concludi avanzamento', true);
+            } else {
+                if (roll === 6) {
+                    html += '<p>' +
+                        button('hero', 'Promuovi a eroe', true) +
+                        '</p>';
+                }
+
+                options.forEach(function (option, index) {
+                    const label = option.model +
+                        (
+                            option.granted.length
+                                ? ' + ' + option.granted.join(', ')
+                                : ''
+                        );
+
+                    html += '<section class="bc-troop-option">' +
+                        button('promotion:' + index, label, true) +
+                        '<p style="font-size:12px">Wargear base: ' +
+                        esc(option.base.join(', ') || 'Nessuno') +
+                        '</p></section>';
+                });
+
+                if (result.unresolved.length) {
+                    html += '<p>Profili da verificare: ' +
+                        esc(result.unresolved.join(', ')) +
+                        '</p>';
+                }
+
+                if (
+                    roll <= 5 &&
+                    !options.length &&
+                    !result.unresolved.length
+                ) {
+                    html +=
+                        '<p>Nessuna promozione disponibile.</p>' +
+                        button(
+                            'improve',
+                            'Migliora Courage e Intelligence',
+                            true
+                        );
+                }
+            }
+        }
+
+        html += '<hr><section class="bc-advance-footer">' +
+            button('cancel', 'Annulla', false) +
+            button('manual', 'Gestione manuale', false) +
+            '</section></div>';
+
+        overlay.innerHTML = html;
+
+        overlay.addEventListener('click', function (event) {
+            event.stopPropagation();
+
+            const btn = event.target.closest('[data-troop-advance]');
+
+            if (!btn) return;
+
+            const action = btn.dataset.troopAdvance;
+
+            if (action === 'cancel') {
+                overlay.remove();
+                return;
+            }
+
+            if (
+                S !== armyData ||
+                !S.t.includes(unit) ||
+                pending(unit) === 0 ||
+                unit.inj
+            ) {
+                overlay.remove();
+                toast('Personaggio non disponibile.');
+                return;
+            }
+
+            if (action === 'roll') {
+                const value = Number(
+                    overlay.querySelector('#bcTroopRoll').value
+                );
+
+                if (!Number.isInteger(value) || value < 1 || value > 6) {
+                    toast('Seleziona un risultato da 1 a 6.');
+                    return;
+                }
+
+                unit.advTroopRoll = value;
+
+                if (!save()) {
+                    delete unit.advTroopRoll;
+                    toast('Risultato non salvato. Riprova.');
+                    return;
+                }
+
+                openTroopAdvancement(unit);
+                return;
+            }
+
+            if (action === 'manual') {
+                confirmBox(
+                    'Concludere questo avanzamento senza applicare modifiche automatiche? Potrai gestire il personaggio manualmente.',
+                    function () {
+                        if (S !== armyData) return;
+
+                        if (finishTroop(unit)) {
+                            overlay.remove();
+                        }
+                    }
+                );
+
+                return;
+            }
+
+            if (action === 'hero' && roll === 6) {
+                overlay.remove();
+                openHeroPromotion(unit, true);
+                return;
+            }
+
+            if (action === 'none' && roll <= 3 && validRoll) {
+                if (finishTroop(unit)) {
+                    overlay.remove();
+                    toast('Avanzamento concluso.');
+                }
+
+                return;
+            }
+
+            if (
+                action === 'improve' &&
+                roll >= 4 &&
+                roll <= 5 &&
+                !options.length &&
+                !result.unresolved.length
+            ) {
+                if (improveTroop(unit)) {
+                    overlay.remove();
+                    celebrateAdvancement('Avanzamento!', unit, 'Courage e Intelligence aggiornati');
+                    toast('Caratteristiche aggiornate.');
+                }
+
+                return;
+            }
+
+            if (action.startsWith('promotion:') && roll >= 4) {
+                const index = Number(action.split(':')[1]);
+                const option = options[index];
+
+                if (!option) return;
+
+                if (applyTroopPromotion(unit, option)) {
+                    overlay.remove();
+                    celebrateAdvancement('Promozione!', unit, option.model);
+                    toast('Promozione completata!');
+                }
+            }
+        });
+
+        document.body.appendChild(overlay);
+        if(window.BCDice)window.BCDice.attach(overlay,[{selector:'#bcTroopRoll',count:1}]);
+    }
+
+    /* HERO CHARACTERISTIC LIMITS — phase 11.4B */
+
+    const HERO_STATS = ['Mv','Fv','Sv','S','D','A','W','C','I'];
+    const HERO_RESOURCES = ['Might','Will','Fate'];
+
+    function heroStatPlan(unit, stat, delta) {
+        const data = window.BCAdvancementData;
+        const path = data.paths[unit.path];
+        const profile = D.profiles[unit.model];
+        const index = HERO_STATS.indexOf(stat);
+        const resource = HERO_RESOURCES.indexOf(stat);
+        const lower = ['Sv','C','I'].includes(stat);
+
+        if (!path || !Array.isArray(profile) ||
+            (index < 0 && resource < 0) ||
+            !Number.isInteger(delta) || !delta ||
+            (lower ? delta > 0 : delta < 0)) return null;
+
+        const base = resource >= 0 ? 1 : profile[index];
+        const values = resource >= 0 ? unit.mfw : unit.mod;
+        if (!Array.isArray(values) || !Number.isFinite(base)) return null;
+        const slot = resource >= 0 ? resource : index;
+        const offset = Number(values[slot] || 0);
+        if (!Number.isSafeInteger(offset)) return null;
+        const current = resource >= 0 ? offset :
+            base + (lower ? -offset : offset);
+        // A zero Shoot Value denotes a model without a shooting value.
+        if (lower && current <= 0) return null;
+
+        const limits = [data.globalLimits[stat], path.limits[stat]];
+        if (stat === 'Will' && path.globalWillMax) {
+            limits[0] = {absolute: path.globalWillMax};
+        }
+        // Movement has no permitted increase unless the Path defines one.
+        if (!limits[1]) return null;
+        const bounds = limits.filter(Boolean).map(function (limit) {
+            return Number.isFinite(limit.absolute) ? limit.absolute :
+                base + limit.relative;
+        });
+        if (!bounds.length || bounds.some(b => !Number.isFinite(b))) return null;
+        const maximum = lower ? Math.max(...bounds) : Math.min(...bounds);
+        const next = lower ? Math.max(maximum, current + delta) :
+            Math.min(maximum, current + delta);
+        if (lower ? next >= current : next <= current) return null;
+        // A +2 Will result may reach the cap without exceeding it.
+        return {stat, current, next, maximum, slot,
+            field: resource >= 0 ? 'mfw' : 'mod',
+            value: resource >= 0 ? next : (lower ? base-next : next-base)};
+    }
+
+    function applyHeroStat(unit, stat, delta) {
+        const plan = heroStatPlan(unit, stat, delta);
+        if (!plan) return false;
+        const values = unit[plan.field].slice();
+        values[plan.slot] = plan.value;
+        unit[plan.field] = values;
+        return true;
+    }
+
+    /* HERO ADVANCEMENT OPTIONS — phase 11.4C-D */
+
+    // Celebration only after a successfully saved positive advancement.
+    function celebrateAdvancement(title, unit, subtitle) {
+        if (window.__tutOpen) return;
+        try {
+            const previous = document.getElementById('bcAdvanceCelebration');
+            if (previous) previous.remove();
+            const overlay = document.createElement('div');
+            overlay.id = 'bcAdvanceCelebration';
+            overlay.className = 'mdl bc-advance-celebration';
+            overlay.innerHTML = '<div class="mb" role="dialog" aria-modal="true" aria-labelledby="bcAdvanceTitle">' +
+                '<div class="bc-advance-emblem" aria-hidden="true">✦</div>' +
+                '<h3 id="bcAdvanceTitle">'+esc(title)+'</h3>'+
+                '<p><b>'+esc(unit.name||unit.model)+'</b></p>'+
+                '<p>'+esc(subtitle||'')+'</p>'+
+                '<button type="button" class="btn pri">Continua</button></div>';
+            overlay.addEventListener('click', e=>{
+                e.stopPropagation();
+                if (e.target.closest('button')) overlay.remove();
+            });
+            document.body.appendChild(overlay);
+            overlay.querySelector('button').focus();
+        } catch (e) { console.warn('[ADV celebration]',e); }
+    }
+
+    // Group level-up announcements from normal and bonus battle XP.
+    let levelUpQueue = new Set();
+    function showLevelUpNotice(units) {
+        const list = (Array.isArray(units) ? units : [units]).filter(Boolean);
+        if (!list.length) return;
+        if (window.__tutOpen) {
+            infoBox(list.map(u=>'Attenzione: '+(u.name||u.model)+' è salito di livello'));
+            return;
+        }
+        const previous = document.getElementById('bcLevelUpNotice');
+        if (!previous) levelUpQueue = new Set();
+        list.forEach(u=>levelUpQueue.add(u));
+        if (previous) previous.remove();
+        const overlay = document.createElement('div');
+        overlay.id = 'bcLevelUpNotice';
+        overlay.className = 'mdl bc-advance-celebration';
+        overlay.innerHTML = '<div class="mb" role="dialog" aria-modal="true" aria-labelledby="bcLevelUpTitle" style="max-height:85vh;overflow:auto">'+
+            '<div class="bc-advance-emblem" aria-hidden="true">✦</div>'+
+            '<h3 id="bcLevelUpTitle">Nuovi avanzamenti!</h3>'+
+            Array.from(levelUpQueue).map(u=>'<p><b>'+esc(u.name||u.model)+'</b><br>'+pending(u)+' '+(pending(u)===1?'avanzamento disponibile':'avanzamenti disponibili')+'</p>').join('')+
+            '<p>Tocca gli scudi lampeggianti sulle schede per risolverli.</p>'+
+            '<button type="button" class="btn pri">Continua</button></div>';
+        overlay.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(e.target.closest('button')){overlay.remove();levelUpQueue.clear();}
+        });
+        document.body.appendChild(overlay);
+        overlay.querySelector('button').focus();
+    }
+
+    function showPendingAdvancementsNotice() {
+        if (document.getElementById('bcPendingAdvancements')) return;
+        const overlay = document.createElement('div');
+        overlay.id='bcPendingAdvancements';
+        overlay.className='mdl';
+        overlay.innerHTML='<div class="mb" role="alertdialog" aria-modal="true" aria-labelledby="bcPendingTitle" aria-describedby="bcPendingText">'+
+            '<h3 id="bcPendingTitle">Avanzamenti pendenti</h3>'+
+            '<p id="bcPendingText">Non puoi iniziare una nuova battaglia. Risolvi prima gli avanzamenti: tocca gli scudi lampeggianti sulle schede degli eroi e delle truppe.</p>'+
+            '<button type="button" class="btn pri">Ho capito</button></div>';
+        overlay.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(e.target.closest('button'))overlay.remove();
+        });
+        document.body.appendChild(overlay);
+        overlay.querySelector('button').focus();
+    }
+
+    function spellName(value) {
+        return String(value).replace(/\s*\([^()]*,\s*\d+\+\)$/, '');
+    }
+
+    function heroOptions(unit, roll) {
+        const data = window.BCAdvancementData;
+        const path = data.paths[unit.path];
+        const entry = path && path.rolls[String(roll)];
+        if (!entry || !unit.g) return [];
+        const out = [];
+        const used = key => (unit.g[key] || []).filter(Boolean);
+        const statOption = (stat, delta, keep) => {
+            const plan = heroStatPlan(unit, stat, delta);
+            if (plan) out.push({
+                type: 'stat', stat, delta, keep: !!keep,
+                label: stat + ': ' + plan.current + ' → ' + plan.next
+            });
+        };
+        const slotOption = (field, value, label) => {
+            if (!used(field).includes(value))
+                out.push({type:'slot', field, value, label:label || value});
+        };
+        const group = kind => {
+            if (kind === 'minor' && used('mn').length < path.minorMax) {
+                D.minor.forEach(value => slotOption('mn',value,'Regola minore: '+value));
+            }
+            if (kind === 'heroic' && Number.isInteger(path.heroicMax)) {
+                const total = new Set(data.heroicUniversalActions.concat(used('ha'))).size;
+                if (total < path.heroicMax)
+                    D.heroic.forEach(value => slotOption('ha',value,'Azione: '+value));
+            }
+            if (kind === 'spellAdd') {
+                const names = used('spl').map(spellName);
+                D.spells.filter(value => !names.includes(spellName(value)))
+                    .forEach(value => slotOption('spl',value,'Incantesimo: '+value));
+            }
+            if (kind === 'spellImprove') {
+                used('spl').forEach(value => {
+                    const match = value.match(/(\d+)\+\)$/);
+                    if (match && Number(match[1]) > 2) {
+                        const next = value.replace(/\d+\+\)$/, (Number(match[1])-1)+'+)');
+                        out.push({type:'spellImprove', value, next, label:value+' → '+next});
+                    }
+                });
+            }
+        };
+        if (entry.type === 'statChoice')
+            entry.options.forEach(o => statOption(o.stat,o.delta,Number(roll)===5));
+        if (entry.type === 'choice') entry.options.forEach(group);
+        if (entry.type === 'pathRule') {
+            slotOption('sp',entry.rule);
+            if (entry.allowCompanyUpgrade && !used('cu').length) {
+                const company = D.bcs.find(b => b.id === S.bc);
+                // Restricted upgrades require a separate eligibility review.
+                ((company && company.comp) || []).filter(v => !/\bonly\b/i.test(v))
+                    .forEach(value => slotOption('cu',value,'Upgrade compagnia: '+value));
+            }
+        }
+        (entry.alternatives || []).forEach(o => {
+            if (o.stat) statOption(o.stat,o.delta,o.keepOtherRoll);
+            else if (o.type === 'specialRule') slotOption('sp',o.rule);
+            else if (o.type === 'multiStat') {
+                const applicable = o.options.filter(x => heroStatPlan(unit,x.stat,x.delta));
+                if (applicable.length) out.push({type:'multiStat',options:applicable,
+                    keep:!!o.keepOtherRoll,label:'Migliora '+applicable.map(x=>x.stat).join(' e ')});
+            } else group(o.type);
+        });
+        return out;
+    }
+
+    function applyHeroOption(unit, option, detail) {
+        if (option.type === 'stat') return applyHeroStat(unit,option.stat,option.delta);
+        if (option.type === 'multiStat') {
+            let changed = false;
+            option.options.forEach(o => {if (applyHeroStat(unit,o.stat,o.delta)) changed=true;});
+            return changed;
+        }
+        if (option.type === 'slot') {
+            const slots = (unit.g[option.field] || []).slice();
+            if (slots.includes(option.value)) return false;
+            addUniqueSlot(slots,option.value);
+            unit.g = Object.assign({},unit.g,{[option.field]:slots});
+            if (['Combat Synergy (X)','Poisoned Attacks (X)'].includes(option.value) ||
+                option.value.startsWith('Fury (X)')) {
+                if (!detail || !detail.trim()) return false;
+                unit.advDetails=Object.assign({},unit.advDetails,{[option.value]:detail.trim()});
+            }
+            return true;
+        }
+        if (option.type === 'spellImprove') {
+            const slots = unit.g.spl.slice();
+            const index = slots.indexOf(option.value);
+            if (index < 0) return false;
+            slots[index] = option.next;
+            unit.g=Object.assign({},unit.g,{spl:slots});
+            if(unit.advDetails && unit.advDetails[option.value]){
+                unit.advDetails=Object.assign({},unit.advDetails,{[option.next]:unit.advDetails[option.value]});
+                delete unit.advDetails[option.value];
+            }
+            return true;
+        }
+        return false;
+    }
+
+    function heroRollState(unit) {
+        const r = unit.advHeroRolls;
+        if (!r || r.path !== unit.path || !Array.isArray(r.values) ||
+            ![1,2].includes(r.values.length) ||
+            !r.values.every(v=>v===null||(Number.isInteger(v)&&v>=2&&v<=12)))
+            return {path:unit.path,values:[null,null]};
+        return {path:r.path,values:r.values.slice()};
+    }
+
+    function commitHeroChange(unit, mutate) {
+        if (!S.h.includes(unit) || pending(unit)===0) return false;
+        const before=Object.assign({},unit);
+        if (!mutate() || !save()) {
+            Object.keys(unit).forEach(k=>delete unit[k]);
+            Object.assign(unit,before);
+            toast('Avanzamento non applicato o non salvato.');
+            return false;
+        }
+        render();
+        return true;
+    }
+
+    function openHeroAdvancement(unit) {
+        if (!unit || !unit.model || pending(unit)===0) return;
+        if (unit.inj) {toast('Risolvi prima le ferite del personaggio.');return;}
+        const armyData=S;
+        const old=document.getElementById('bcHeroAdvanceModal');
+        if(old)old.remove();
+        const overlay=document.createElement('div');
+        overlay.className='mdl';
+        overlay.id='bcHeroAdvanceModal';
+        const data=window.BCAdvancementData;
+        const state=heroRollState(unit);
+        const validPath=Object.hasOwn(data.paths,unit.path);
+        const button=(action,label,primary=false)=>'<button type="button" class="btn'+
+            (primary?' pri':'')+'" data-hero-advance="'+esc(action)+'">'+esc(label)+'</button>';
+        let html='<div class="mb" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto">'+
+            '<h3>Avanzamento eroe</h3><p><b>'+esc(unit.name||unit.model)+'</b></p>'+
+            '<p>'+pending(unit)+' avanzamenti pendenti</p>';
+        const available=[];
+        const exhausted=validPath && !Array.from({length:11},(_,i)=>i+2)
+            .some(roll=>heroOptions(unit,roll).length);
+        if(!validPath){
+            html+='<p>Seleziona il Path del tuo eroe.</p><select id="bcExistingPath"><option value="">Seleziona</option>'+
+                Object.keys(data.paths).map(p=>'<option value="'+esc(p)+'">Path of '+esc(p)+'</option>').join('')+
+                '</select><p>'+button('path','Conferma Path',true)+'</p>';
+        }else if(exhausted){
+            html+='<p>Tutti i risultati del Path sono esauriti.</p>'+button('exhausted','Concludi avanzamento',true);
+        }else{
+            html+='<p>Path of '+esc(unit.path)+'</p>';
+            state.values.forEach((roll,i)=>{
+                const options=roll===null?[]:heroOptions(unit,roll);
+                available[i]=options;
+                html+='<section class="bc-hero-roll">'+
+                    '<b>'+ (state.values.length===1?'Tiro rimanente':'Tiro '+(i+1))+'</b>';
+                if(roll===null || !options.length){
+                    if(roll!==null) html+='<p>Risultato '+roll+': caratteristica già al massimo o risultato non disponibile. Ripeti il tiro.</p>';
+                    html+='<p><select id="bcHeroRoll'+i+'"><option value="">Risultato 2D6</option>'+
+                        Array.from({length:11},(_,n)=>'<option value="'+(n+2)+'">'+(n+2)+'</option>').join('')+
+                        '</select></p>';
+                }else{
+                    html+='<p>Risultato '+roll+'</p>';
+                    if(state.values.every(v=>v!==null) &&
+                       state.values.every(v=>heroOptions(unit,v).length)){
+                        html+='<section class="bc-hero-options" role="radiogroup" aria-label="Scegli avanzamento"><input type="hidden" id="bcHeroChoice'+i+'" value="">'+
+                            options.map((o,j)=>'<label class="bc-hero-option"><input type="radio" name="bcHeroOption'+i+'" data-hero-choice="'+i+'" value="'+j+'"><span>'+esc(o.label)+(o.keep&&state.values.length===2?' (+ altro tiro)':'')+'</span></label>').join('')+
+                            '</section><p>'+button('apply:'+i,'Applica risultato',true)+'</p>';
+                    }
+                }
+                html+='</section>';
+            });
+            if(state.values.some(v=>v===null||!heroOptions(unit,v).length)) {
+                html+='<p>'+button('confirm-rolls',state.values.length===1?'Conferma risultato':'Conferma risultati',true)+'</p>';
+            }
+        }
+        html+='<hr><section class="bc-advance-footer">'+button('cancel','Annulla')+' '+button('manual','Gestione manuale')+'</section></div>';
+        overlay.innerHTML=html;
+        overlay.addEventListener('change',e=>{
+            if(e.target.matches('[data-hero-choice]')){
+                e.stopPropagation();
+                overlay.querySelector('#bcHeroChoice'+e.target.dataset.heroChoice).value=e.target.value;
+            }
+        });
+        overlay.addEventListener('click',function(e){
+            e.stopPropagation();
+            const b=e.target.closest('[data-hero-advance]');if(!b)return;
+            const action=b.dataset.heroAdvance;
+            if(action==='cancel'){overlay.remove();return;}
+            if(S!==armyData||!S.h.includes(unit)||unit.inj||pending(unit)===0){overlay.remove();return;}
+            if(action==='path'){
+                const p=overlay.querySelector('#bcExistingPath').value;
+                if(!Object.hasOwn(data.paths,p)){toast('Seleziona un Path.');return;}
+                if(commitHeroChange(unit,()=>{
+                    unit.g=Object.fromEntries(Object.entries(unit.g).map(([k,v])=>[k,v.slice()]));
+                    delete unit.advHeroRolls;
+                    return applyInitialPath(unit,p);
+                }))openHeroAdvancement(unit);
+                return;
+            }
+            const finish=()=>{completeOne(unit);delete unit.advHeroRolls;return true;};
+            if(action==='manual'){
+                confirmBox('Concludere un avanzamento senza modifiche automatiche?',()=>{
+                    if(S===armyData&&commitHeroChange(unit,finish))overlay.remove();
+                });return;
+            }
+            if(action==='exhausted'&&exhausted){
+                if(commitHeroChange(unit,finish))overlay.remove();return;
+            }
+            if(action==='confirm-rolls'){
+                const values=state.values.slice();
+                for(let idx=0;idx<values.length;idx++){
+                    const select=overlay.querySelector('#bcHeroRoll'+idx);
+                    if(!select)continue;
+                    const v=Number(select.value);
+                    if(!Number.isInteger(v)||v<2||v>12){
+                        toast('Inserisci tutti i risultati da 2 a 12.');return;
+                    }
+                    values[idx]=v;
+                }
+                if(commitHeroChange(unit,()=>{
+                    unit.advHeroRolls={path:unit.path,values};return true;
+                }))openHeroAdvancement(unit);
+                return;
+            }
+            const i=Number(action.split(':')[1]);
+            if(!Number.isInteger(i)||i<0||i>=state.values.length)return;
+            if(action.startsWith('apply:')){
+                const raw=overlay.querySelector('#bcHeroChoice'+i).value;
+                if(raw===''){toast('Scegli un avanzamento.');return;}
+                const o=heroOptions(unit,state.values[i])[Number(raw)];
+                if(!o){toast('caratteristica già al massimo, scegliere un altro risultato');return;}
+                let detail='';
+                if(o.type==='slot'&&(/\(X\)/.test(o.value))){
+                    detail=window.prompt(o.value.startsWith('Combat Synergy')?'Indica il nome dell’eroe alleato':o.value.startsWith('Poisoned Attacks')?'Indica l’arma':'Indica la specie');
+                    if(!detail||!detail.trim())return;
+                }
+                if(commitHeroChange(unit,()=>{
+                    if(!applyHeroOption(unit,o,detail))return false;
+                    if(o.keep&&state.values.length===2){
+                        unit.advHeroRolls={path:unit.path,values:[state.values[1-i]]};
+                        return true;
+                    }
+                    return finish();
+                })){
+                    if(o.keep&&state.values.length===2)openHeroAdvancement(unit);
+                    else{overlay.remove();celebrateAdvancement('Avanzamento eroe!',unit,o.label);toast('Avanzamento eroe completato!');}
+                }
+            }
+        });
+        document.body.appendChild(overlay);
+        if(window.BCDice)window.BCDice.attach(overlay,state.values.map((_,i)=>({selector:'#bcHeroRoll'+i,count:2})));
+    }
+
+    window.BCAdvancement = Object.freeze({
+        XP_STEP,
+        ownPath,
+        pending,
+        setPending,
+        updateXP,
+        addXP,
+        completeOne,
+        hasPending,
+        totalPending,
+        applyInitialPath,
+        promoteToHero,
+        openHeroPromotion,
+        getTroopPromotions,
+        openTroopAdvancement,
+        heroStatPlan,
+        applyHeroStat,
+        heroOptions,
+        applyHeroOption,
+        heroRollState,
+        openHeroAdvancement,
+        showLevelUpNotice,
+        showPendingAdvancementsNotice
+    });
+
+})();
+

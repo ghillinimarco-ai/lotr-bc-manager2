@@ -74,11 +74,11 @@
       /* 13 */ { mode:'spot', advance:'next', sel:'.card', titles:['PROFILO BASE'], match:'contains', first:true, half:'bottom', scroll:'center', title:'Equipaggiamento e livello 1/2',
         body:'In questa sezione potrai assegnare equipaggiamenti e wargear aggiuntivi (acquistabili tramite oro o punti influenza).', gap:14 },
       /* 14 */ { mode:'spot', advance:'next', sel:'.card', titles:['PROFILO BASE'], match:'contains', first:true, half:'bottom', scroll:'center', title:'Equipaggiamento e livello 2/2',
-        body:'Inoltre qui puoi visualizzare il livello attuale della truppa e mediante l\'apposito pulsante segnare se salter\u00e0 la prossima partita.', gap:14 },
+        body:'Ogni 5 XP lo scudo lampeggia: toccalo per inserire il risultato del D6 e risolvere l\'avanzamento. Puoi anche segnare se la truppa salter\u00e0 la prossima partita.', gap:14 },
       /* 15 */ { mode:'spot', advance:'next', find:'promuovi', scroll:'center', title:'Promuovi a eroe 1/2',
         body:'Tramite questo pulsante \u00e8 possibile promuovere l\'unit\u00e0 e rendere la tua truppa un eroe.', gap:14 },
       /* 16 */ { mode:'spot', advance:'action', lock:'promuovi', find:'promuovi', scroll:'center', title:'Promuovi a eroe 2/2',
-        body:'Clicca sul pulsante \'promuovi a eroe\' e conferma la scelta.', gap:14 },
+        body:'Clicca su \'promuovi a eroe\', conferma, scegli il Path nella finestra e conferma la promozione.', gap:14 },
       /* 17 */ { mode:'spot', advance:'action', lock:'eroi', sel:'#gcbtn', title:'Gestione BC',
         body:'Hai promosso la tua prima truppa ad eroe! Ora vediamo le parti aggiuntive delle schede rispetto alle truppe.', gap:14 },
       /* 18 */ { mode:'spot', advance:'next', find:'modifiers', scroll:'center', title:'Modificatori',
@@ -88,7 +88,7 @@
       /* 20 */ { mode:'spot', advance:'next', find:'mwf', scroll:'center', title:'Might / Will / Fate 2/2',
         body:'Quando una truppa viene promossa gli vengono assegnati automaticamente 1 punto per ogni valore.', gap:14 },
       /* 21 */ { mode:'spot', advance:'next', sel:'.card', titles:['AZIONI EROICHE'], match:'contains', first:true, half:'bottom', scroll:'center', title:'Opzioni eroe',
-        body:'Come nella sezione truppe, qui puoi aggiungere le wargear e gli equipaggiamenti e visualizzare il livello per il tuo eroe.', gap:14 },
+        body:'Qui puoi aggiungere wargear ed equipaggiamenti. Ogni 5 XP tocca lo scudo lampeggiante, inserisci due risultati da 2D6 e scegli l\'avanzamento previsto dal Path.', gap:14 },
       /* 22 */ { mode:'spot', advance:'next', find:'skipbox', scroll:'center', title:'Salta la prossima partita',
         body:'La casella \'Salta la prossima partita\' permette di rimuovere la scheda eroe (o truppa) dalla sezione \'battaglia\' che ora andremo esplorare.', gap:14 },
       /* 23 */ { mode:'spot', advance:'action', sel:'button[data-tab="bat"]', scroll:'center', title:'Battaglia',
@@ -1133,6 +1133,7 @@ function alignTail(balloon, mascot){
       }
       if(lk==='end'){ var eb=findEndBtn(); if(!eb)return true; return !!(t===eb||eb.contains(t)); }
       if(lk==='promuovi'){
+        if(t.closest('#bcPathModal'))return true;
         var pb=findPromAction();
         if(pb&&(t===pb||pb.contains(t)))return true;
         var rb=t.closest('button,.btn,[role="button"]');

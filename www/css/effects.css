@@ -15,3 +15,55 @@
 
 /* mordor81css */
 body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] #crest svg,body[data-th="mordor"] .cr svg,.f52beat,.f52glow{animation:none!important}body[data-th="mordor"] .ban::after,body[data-th="mordor"] .f52ban::after,body[data-th="mordor"] .f51ban::after{background:none!important;box-shadow:none!important;animation:none!important}
+
+/* Character advancement celebration */
+.bc-advance-celebration{z-index:10000}
+.bc-advance-celebration .mb{position:relative;text-align:center;border:1px solid #c9a45b;box-shadow:0 0 36px #c9a45555;animation:bcAdvanceEnter .5s ease-out both}
+.bc-advance-celebration h3{color:#d8b66d;font-size:1.35rem}
+.bc-advance-emblem{font-size:3.6rem;line-height:1.2;color:#f5d894;text-shadow:0 0 25px #e6b951;animation:bcAdvanceGlow 1.3s ease-in-out 2}
+.bc-advance-celebration button{margin-top:12px;min-width:120px}
+@keyframes bcAdvanceEnter{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes bcAdvanceGlow{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.15);opacity:1}}
+@media(prefers-reduced-motion:reduce){.bc-advance-celebration .mb,.bc-advance-emblem{animation:none}}
+
+/* Virtual dice — dedicated modal and responsive tray */
+.bc-dice-launcher{display:block!important;clear:both;width:100%;margin:12px 0;box-sizing:border-box}
+.bc-dice-launcher .bc-dice-trigger{display:block;width:100%;padding:11px;font-weight:700}
+#bcDiceModal{z-index:11000}
+#bcDiceModal .bc-dice-modal{display:block!important;width:min(92vw,460px);max-width:460px;max-height:88vh;overflow:auto;box-sizing:border-box;text-align:center;padding:20px;background:#14212b;color:#f5e8cc;border:1px solid #b39860;border-radius:16px;box-shadow:0 12px 50px #0008}
+#bcDiceModal h3{color:#f4dfae;margin:0 0 6px;font-size:1.3rem}
+#bcDiceModal .bc-dice-intro{display:block!important;color:#d9caab;text-align:center;margin:0 0 16px}
+#bcDiceModal .bc-dice-stage{display:flex!important;flex-direction:column;gap:12px;padding:0;width:100%;box-sizing:border-box}
+#bcDiceModal .bc-dice-group{display:flex!important;flex-direction:column;align-items:center;gap:10px;padding:14px 8px;background:#0d1821;border:1px solid #b3986044;border-radius:12px}
+#bcDiceModal .bc-dice-row{display:flex!important;justify-content:center;align-items:center;gap:18px;padding:4px 0}
+#bcDiceModal .bc-dice-cell{display:block!important;width:72px;height:72px;flex:none;filter:drop-shadow(3px 5px 2px #0008)}
+#bcDiceModal .bc-dice-cell svg{display:block!important;width:72px!important;height:72px!important;max-width:none!important}
+#bcDiceModal .bc-dice-cell.rolling{animation:bcDiceTumble .48s ease-in-out infinite alternate}
+#bcDiceModal .bc-dice-cell.rolling:nth-child(even){animation-direction:alternate-reverse}
+#bcDiceModal .bc-dice-total{display:block;color:#ffdfa0;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}
+#bcDiceModal .bc-dice-result{display:block!important;text-align:center;font-size:13px;color:#e0d2b6;margin:12px 0}
+#bcDiceModal .bc-dice-actions{display:flex!important;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+#bcDiceModal .bc-dice-actions button{margin:0;flex:1 1 auto;min-height:40px}
+#bcDiceModal .bc-dice-actions [hidden]{display:none!important}
+@keyframes bcDiceTumble{from{transform:translateY(-8px) rotate(-23deg) scale(.92)}to{transform:translateY(3px) rotate(23deg) scale(1.05)}}
+@media(min-width:420px){#bcDiceModal .bc-dice-stage{flex-direction:row}#bcDiceModal .bc-dice-group{flex:1;min-width:0}#bcDiceModal .bc-dice-row{gap:9px}#bcDiceModal .bc-dice-cell,#bcDiceModal .bc-dice-cell svg{width:62px!important;height:62px!important}}
+@media(prefers-reduced-motion:reduce){#bcDiceModal .bc-dice-cell.rolling{animation:none}}
+
+/* Readable hero advancement choices and compact dialog footer */
+#bcHeroAdvanceModal .bc-hero-roll{display:flex!important;flex-direction:column;align-items:stretch;gap:8px;min-width:0;padding:12px 0;border-top:1px solid var(--bd,#c7d1dc)}
+#bcHeroAdvanceModal .bc-hero-roll>p{display:block!important;margin:0;white-space:normal}
+#bcHeroAdvanceModal .bc-hero-roll select{display:block;width:100%;min-width:0;box-sizing:border-box}
+#bcHeroAdvanceModal .bc-hero-options{display:flex!important;flex-direction:column;gap:6px;min-width:0}
+#bcHeroAdvanceModal .bc-hero-option{display:flex!important;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--bd,#c7d1dc);border-radius:8px;cursor:pointer;min-width:0;text-align:left;white-space:normal}
+#bcHeroAdvanceModal .bc-hero-option input[type=radio]{appearance:auto!important;flex:0 0 17px;width:17px!important;height:17px!important;margin:2px 0 0!important;accent-color:var(--ac,#385c98)}
+#bcHeroAdvanceModal .bc-hero-option span{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.4}
+#bcHeroAdvanceModal .bc-hero-option:has(input:checked){border-color:var(--ac,#385c98);box-shadow:inset 0 0 0 1px var(--ac,#385c98)}
+#bcHeroAdvanceModal .bc-hero-roll button.pri{width:100%;box-sizing:border-box}
+.bc-advance-footer{display:flex!important;align-items:stretch;justify-content:flex-start;flex-wrap:wrap;gap:6px;width:100%}
+.bc-advance-footer button{font-size:12px;padding:9px 8px;white-space:normal;min-width:0;flex:0 1 auto;margin:0}
+.bc-advance-footer .bc-dice-trigger{display:block;width:auto;padding:9px 8px}
+
+/* Troop advancement: readable promotion choices */
+.bc-troop-option{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0;padding:10px 0;border-top:1px solid var(--bd,#c7d1dc);min-width:0}
+.bc-troop-option button{width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
+.bc-troop-option>p{display:block!important;white-space:normal;overflow-wrap:anywhere;margin:0}

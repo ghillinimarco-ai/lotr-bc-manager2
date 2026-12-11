@@ -83,7 +83,8 @@ S.adv.wd=name;notice([name+' è stato aggiunto alla sezione Eroi e verrà rimoss
 window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
-if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();toast('Risolvi prima le ferite: tocca le croci rosse sulle schede');return}
+if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite: tocca le croci rosse sulle schede.']);return}
+if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
 if(S.adv&&S.adv.phase==='tk'){tab='h';render();return}
@@ -158,14 +159,22 @@ try{
 var ups=[];
 if(a&&a.mineLow&&a.kind==='infl'){var g=res==='w'?2:1;S.infl=(+S.infl||0)+g;toast('Vantaggio Influenza: +'+g+' punti influenza')}
 if(a&&a.mineLow&&a.kind==='xp'){var bn=res==='w'?2:1,n=0;
-S.h.concat(S.t).forEach(function(u){if((u.model||u.name)&&!u.miss){var x0=Math.max(0,parseInt(u.xp)||0);u.xp=x0+bn;n++;if(Math.floor(u.xp/5)>Math.floor(x0/5)&&!u.lvUp){u.lvUp=true;ups.push(u.name||u.model)}}});
+
+ S.h.concat(S.t).forEach(function(u){
+     if((u.model||u.name)&&!u.miss){
+         if(BCAdvancement.addXP(u,bn)>0){
+             ups.push(u);
+         }
+         n++;
+     }
+ });
 toast('Vantaggio Esperienza: +'+bn+' XP a '+n+' unità')}
 S.h.concat(S.t).forEach(function(u){if(u.g&&u.g.tk)u.g.tk=Array(12).fill('')});
 if(S.ex)delete S.ex.aw;
 S.adv=null;
 try{save()}catch(e){}
 render();
-if(ups.length)infoBox(ups.map(function(x){return 'Attenzione: '+x+' è salito di livello'}))
+if(ups.length)BCAdvancement.showLevelUpNotice(ups)
 }catch(e){console.error('[RATING-ADV end]',e)}
 return r};
 })();
@@ -232,6 +241,7 @@ var inp=document.getElementById('injIn'),v=parseInt(inp.value,10);
 if(isNaN(v)||v<min||v>max){inp.focus();inp.style.outline='2px solid #e03131';return}
 if(window.__tutOpen&&title.indexOf('Ferite')===0&&v!==7){inp.style.outline='2px solid #e03131';toast('Nel tutorial inserisci 7');return}
 closeM();cb(v)});
+if(window.BCDice)window.BCDice.attach(document.getElementById('injMdl'),[{selector:'#injIn',count:max===12?2:1}]);
 if(!window.__tutOpen)setTimeout(function(){var i=document.getElementById('injIn');if(i)i.focus()},50)}
 
 /* ---- effetti ---- */
@@ -268,7 +278,10 @@ if(r<=5){skipNext(u);return finish(u,['Ferito: salta la prossima partita a cui p
 if(r<=11)return finish(u,['Guarigione completa: può combattere nella prossima battaglia come al solito.']);
 askNum('Lezione appresa','Risultato 12: inserisci il risultato del tiro per l\'esperienza (D3, inserisci il valore del dado 1–6: verrà dimezzato per eccesso).',1,6,function(v){
 var d3=Math.ceil(v/2),x0=Math.max(0,parseInt(u.xp)||0),l=['Lezione appresa: guarigione completa.','Esperienza ottenuta: +'+d3+' (dado '+v+' → D3 = '+d3+').'];
-u.xp=x0+d3;if(Math.floor(u.xp/5)>Math.floor(x0/5)){u.lvUp=true;l.push('Attenzione: '+nm(u)+' è salito di livello')}
+
+ if(BCAdvancement.addXP(u,d3)>0){
+     l.push('Attenzione: '+nm(u)+' è salito di livello');
+ }
 finish(u,l)})}
 function openInj(k,i){
 var u=(k==='h'?S.h:S.t)[i];if(!u)return;

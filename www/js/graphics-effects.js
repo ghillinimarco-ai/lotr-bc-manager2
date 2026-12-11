@@ -413,3 +413,128 @@ try{
 /* CSS extracted to css/effects.css: mordor81css */
 })();
 }catch(e){console.error('[MORDOR-SELECTIVE-OFF v81]',e)}
+
+/* Virtual dice: shared by advancement and injury dialogs. */
+(function(){
+    'use strict';
+    const pips=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+    function randomD6(){
+        if(window.crypto&&window.crypto.getRandomValues){
+            const x=new Uint8Array(1);
+            do{window.crypto.getRandomValues(x)}while(x[0]>=252);
+            return x[0]%6+1;
+        }
+        return Math.floor(Math.random()*6)+1;
+    }
+    function face(value){
+        // SVG circles have explicit geometry and fill; no global i/grid styles can hide them.
+        const dots=pips[value].map(i=>'<circle cx="'+(16+(i%3)*24)+'" cy="'+(16+Math.floor(i/3)*24)+'" r="5.8" fill="#252019"/>').join('');
+        return '<svg viewBox="0 0 80 80" width="72" height="72" aria-hidden="true"><rect x="1" y="1" width="78" height="78" rx="13" fill="#f3e5c7" stroke="#ad9360" stroke-width="2"/>'+dots+'</svg>';
+    }
+    function attach(parent,fields){
+        if(!parent||window.__tutOpen||parent.querySelector('.bc-dice-trigger'))return;
+        const inputs=fields.map((f,i)=>({input:parent.querySelector(f.selector),count:f.count,index:i})).filter(f=>f.input);
+        if(!inputs.length)return;
+        const box=parent.querySelector('.mb');
+        if(!box)return;
+        const wrap=document.createElement('section');
+        wrap.className='bc-dice-launcher';
+        const launch=document.createElement('button');
+        launch.type='button';
+        launch.className='btn bc-dice-trigger';
+        launch.textContent='⚄ Dadi virtuali';
+        wrap.appendChild(launch);
+        // Insert as a direct full-width child of the dialog, not inside a flex paragraph.
+        const confirm=box.querySelector('[data-hero-advance="confirm-rolls"],[data-troop-advance="roll"],[data-a="ok"]');
+        if(!confirm)return;
+        let anchor=confirm;
+        while(anchor&&anchor.parentElement!==box)anchor=anchor.parentElement;
+        const footer=box.querySelector('.bc-advance-footer');
+        if(footer){footer.appendChild(launch);}else{box.insertBefore(wrap,anchor||null);}
+        launch.addEventListener('click',e=>{
+            e.stopPropagation();
+            if(document.getElementById('bcDiceModal')||!parent.isConnected)return;
+            const overlay=document.createElement('div');
+            overlay.id='bcDiceModal';
+            overlay.className='mdl';
+            overlay.innerHTML='<section class="mb bc-dice-modal" role="dialog" aria-modal="true" aria-labelledby="bcDiceTitle">'+
+                '<h3 id="bcDiceTitle">Dadi virtuali</h3>'+
+                '<p class="bc-dice-intro">'+(inputs.length>1?'Due tiri da 2D6':inputs[0].count===2?'Tiro da 2D6':'Tiro da D6')+'</p>'+
+                '<section class="bc-dice-stage"></section>'+
+                '<p class="bc-dice-result" role="status" aria-live="polite"></p>'+
+                '<section class="bc-dice-actions"><button type="button" class="btn" data-dice="close">Annulla</button><button type="button" class="btn pri" data-dice="use" hidden>Usa risultati</button></section></section>';
+            document.body.appendChild(overlay);
+            const stage=overlay.querySelector('.bc-dice-stage');
+            const result=overlay.querySelector('.bc-dice-result');
+            const use=overlay.querySelector('[data-dice="use"]');
+            const close=overlay.querySelector('[data-dice="close"]');
+            let values=null,busy=false,timer=null;
+            const reduced=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+            function draw(data,rolling){
+                stage.replaceChildren();
+                data.forEach((v,i)=>{
+                    const group=document.createElement('section');
+                    group.className='bc-dice-group';
+                    const title=document.createElement('strong');
+                    title.textContent=fields.length>1?'Tiro '+(inputs[i].index+1):'Risultato';
+                    group.appendChild(title);
+                    const row=document.createElement('section');
+                    row.className='bc-dice-row';
+                    v.forEach(n=>{
+                        const cell=document.createElement('span');
+                        cell.className='bc-dice-cell'+(rolling?' rolling':'');
+                        cell.innerHTML=face(n);
+                        row.appendChild(cell);
+                    });
+                    group.appendChild(row);
+                    const total=document.createElement('strong');
+                    total.className='bc-dice-total';
+                    total.textContent=rolling?'…':(v.length>1?v.join(' + ')+' = ':'')+v.reduce((a,b)=>a+b,0);
+                    group.appendChild(total);
+                    stage.appendChild(group);
+                });
+            }
+            function dismiss(){
+                if(timer!==null)window.clearInterval(timer);
+                overlay.remove();
+                if(launch.isConnected)launch.focus();
+            }
+            function roll(){
+                if(busy)return;
+                busy=true;values=null;use.hidden=true;
+                result.textContent='Lancio in corso…';
+                const final=inputs.map(f=>Array.from({length:f.count},randomD6));
+                const finish=()=>{
+                    if(timer!==null){window.clearInterval(timer);timer=null;}
+                    if(!overlay.isConnected)return;
+                    values=final;draw(values,false);
+                    result.textContent='Risultati pronti. Premi Usa risultati per confermare il tiro.';
+                    busy=false;use.hidden=false;
+                };
+                if(reduced){finish();return;}
+                let ticks=0;
+                draw(inputs.map(f=>Array.from({length:f.count},randomD6)),true);
+                timer=window.setInterval(()=>{
+                    if(!overlay.isConnected){window.clearInterval(timer);return;}
+                    if(++ticks>=10){finish();return;}
+                    // Change visible faces without reconstructing the animated tray.
+                    stage.querySelectorAll('.bc-dice-cell').forEach(cell=>cell.innerHTML=face(randomD6()));
+                },100);
+            }
+            overlay.addEventListener('click',e=>e.stopPropagation());
+            close.addEventListener('click',dismiss);
+            use.addEventListener('click',()=>{
+                if(!values||busy||!parent.isConnected||!confirm.isConnected||confirm.disabled)return;
+                inputs.forEach((f,i)=>f.input.value=String(values[i].reduce((a,b)=>a+b,0)));
+                values=null;
+                use.disabled=true;
+                dismiss();
+                // Reuse the original confirmation handler, including all validation and mandatory rerolls.
+                confirm.click();
+            });
+            close.focus();
+            roll();
+        });
+    }
+    window.BCDice=Object.freeze({attach,randomD6});
+})();
