@@ -83,7 +83,7 @@ S.adv.wd=name;notice([name+' è stato aggiunto alla sezione Eroi e verrà rimoss
 window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
-if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite: tocca le croci rosse sulle schede.']);return}
+if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite e i trattamenti pendenti sulle schede.']);return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
@@ -200,7 +200,7 @@ function hi(u){return u.hi=u.hi||{arm:0,leg:0,hon:0}}
 function nm(u){return u.name||u.model||'Unità'}
 function kindOf(u){return S.h.indexOf(u)>=0?'h':'t'}
 function wnd(u,k){var m=+(k==='h'?hero(u).tot[6]:troop(u).p[6])||0;var c=u.bt&&u.bt[3]!=null?Math.min(u.bt[3],m):m;return{c:c,m:m}}
-window.advPendingInj=function(){return S.h.concat(S.t).some(function(u){return u.inj})};
+window.advPendingInj=function(){return S.h.concat(S.t).some(function(u){return u.inj||treatmentPending(u)})};
 var shieldNo=function(n){return !/Shield/.test(n)};
 
 /* ---- ferita al braccio: lo scudo non dà il +1 a Difesa ---- */
@@ -233,6 +233,7 @@ var ij=hinjHTML(u);if(ij){var p=s.lastIndexOf('</div>');s=s.slice(0,p)+ij+s.slic
 return addCross(s,k,i,u)}catch(e){return s}};
 function wrapCard(name,k){var f=window[name];window[name]=function(u,i){var s=f.apply(this,arguments);try{
 if(k==='h')s=s.replace('Riga evidenziata: totali</div>','Riga evidenziata: totali</div>'+shieldNote(u));
+var care=treatmentHTML(k,i,u);if(care){var p=s.lastIndexOf('</div>');s=s.slice(0,p)+care+s.slice(p)}
 return addCross(s,k,i,u)}catch(e){return s}}}
 wrapCard('heroCard','h');wrapCard('troopCard','t');
 
@@ -250,6 +251,83 @@ closeM();cb(v)});
 if(window.BCDice)window.BCDice.attach(document.getElementById('injMdl'),[{selector:'#injIn',count:max===12?2:1}]);
 if(!window.__tutOpen)setTimeout(function(){var i=document.getElementById('injIn');if(i)i.focus()},50)}
 
+/* ---- trattamento delle ferite (manuale p. 24) ---- */
+function treatmentBalance(){return Math.max(0,Math.floor(Number(S.infl)||0))}
+function treatmentActive(){return !!(S.adv||(S.tm&&S.tm.run)||tmNow()>0)}
+function treatmentKeys(u){return ['arm','leg','hon'].filter(x=>u.hi&&u.hi[x]>0)}
+function treatmentPending(u){return !!(u.injTreatment&&treatmentKeys(u).includes(u.injTreatment.key)&&Number.isInteger(u.injTreatment.roll)&&u.injTreatment.roll>=1&&u.injTreatment.roll<=6)}
+function treatmentAvailable(k,u){
+return !u.inj&&(k==='h'?(treatmentKeys(u).length>0||treatmentPending(u)):!!(u.injSkip&&u.miss))
+}
+function cureOne(u,key){
+if(!treatmentKeys(u).includes(key))return false;
+u.hi[key]--;
+if(key==='leg'){u.mod=u.mod||[];u.mod[0]=(+u.mod[0]||0)+1}
+return true
+}
+function treatmentHTML(k,i,u){
+if(window.__tutOpen||!treatmentAvailable(k,u))return '';
+return '<section class="bc-treatment-row"><button type="button" class="btn bc-treatment-button" data-injcare="'+k+'.'+i+'">'+(treatmentPending(u)?'Completa trattamento':k==='t'?'Cura ferita · 1 influenza':'Cura ferite')+'</button></section>'
+}
+function treatmentDone(lines){
+save();render();notice(lines)
+}
+function openTreatment(k,i){
+var army=S,u=(k==='h'?S.h:S.t)[i];
+if(!u||!treatmentAvailable(k,u))return;
+function valid(){return S===army&&S[k].includes(u)&&!treatmentActive()&&treatmentAvailable(k,u)}
+function canPay(cost){return valid()&&treatmentBalance()>=cost}
+function reject(){closeM();notice(['Trattamento non disponibile: verifica la compagnia, le ferite, la battaglia e i punti influenza.'])}
+function cancelButton(){return '<div class="advrow"><button type="button" class="btn" data-a="no">Annulla</button></div>'}
+function balance(){return '<p>Influenza disponibile: <b>'+treatmentBalance()+'</b></p>'}
+function option(action,label,description){return '<button type="button" class="btn advo" data-a="'+esc(action)+'"><b>'+esc(label)+'</b><small>'+esc(description)+'</small></button>'}
+function settleRoll(){
+if(!valid()||!treatmentPending(u))return reject();
+var p=u.injTreatment,need=Math.max(0,5-p.roll);
+if(!need){
+cureOne(u,p.key);delete u.injTreatment;
+return treatmentDone([nm(u)+': tiro '+p.roll+' — cura riuscita.','Guarita: '+NAME[p.key]+'.','Costo: 1 influenza.'])
+}
+modal('<h3>Esito trattamento</h3><p>'+esc(nm(u))+' · '+esc(NAME[p.key])+'</p><p>D6: <b>'+p.roll+'</b> · successo con 5+</p><p>1 influenza già spesa.</p>'+balance()+
+(treatmentBalance()>=need?option('boost','Spendi '+need+' influenza','Risultato finale 5: cura riuscita.'):'<p>Influenza insufficiente per raggiungere 5.</p>')+
+option('fail','Accetta il risultato','La ferita rimane; il costo del tentativo non viene restituito.'),function(a){
+if(!valid()||!treatmentPending(u)||u.injTreatment!==p)return reject();
+if(a==='boost'){if(!canPay(need))return reject();S.infl=treatmentBalance()-need;cureOne(u,p.key);delete u.injTreatment;return treatmentDone([nm(u)+': cura riuscita.','Guarita: '+NAME[p.key]+'.','Costo totale: '+(1+need)+' influenza.'])}
+if(a==='fail'){delete u.injTreatment;return treatmentDone([nm(u)+': cura fallita.','La ferita rimane. Costo: 1 influenza.'])}
+})
+}
+if(treatmentActive())return notice(['Le cure si effettuano tra una battaglia e la successiva.']);
+if(treatmentPending(u))return settleRoll();
+if(!treatmentBalance())return notice(['Influenza insufficiente: serve almeno 1 punto.']);
+if(k==='t'){
+return modal('<h3>Cura truppa</h3><p>'+esc(nm(u))+' deve saltare la prossima battaglia per una ferita.</p>'+balance()+option('heal','Cura · 1 influenza','Rimuove la condizione Ferito: può partecipare alla prossima battaglia.')+cancelButton(),function(a){
+if(a==='no')return closeM();
+if(a!=='heal'||!canPay(1)||!u.injSkip||!u.miss)return reject();
+S.infl=treatmentBalance()-1;u.injSkip=false;u.miss=false;
+treatmentDone([nm(u)+': guarigione completata.','Può partecipare alla prossima battaglia.','Costo: 1 influenza.'])
+})
+}
+modal('<h3>Cura eroe</h3><p>'+esc(nm(u))+' · scegli la ferita da trattare.</p>'+balance()+treatmentKeys(u).map(key=>option('select:'+key,NAME[key],'Attuale: '+u.hi[key]+'/'+CAP[key])).join('')+cancelButton(),function(a){
+if(a==='no')return closeM();
+var key=a.slice(7);
+if(!a.startsWith('select:')||!valid()||!treatmentKeys(u).includes(key))return reject();
+modal('<h3>Trattamento ferita</h3><p>'+esc(nm(u))+' · '+esc(NAME[key])+'</p>'+balance()+
+option('roll','Tentativo di cura · 1 influenza','D6: successo con 5+. Puoi spendere ulteriore influenza per aumentare il tiro.')+
+option('healer','Invia dai guaritori · 1 influenza','Rimuove una ferita, ma l’eroe salta la prossima battaglia.')+cancelButton(),function(a){
+if(a==='no')return closeM();
+if(!canPay(1)||!treatmentKeys(u).includes(key)||treatmentPending(u))return reject();
+if(a==='healer'){
+S.infl=treatmentBalance()-1;cureOne(u,key);skipNext(u);
+return treatmentDone([nm(u)+': inviato dai guaritori.','Guarita: '+NAME[key]+'.','Salta la prossima battaglia. Costo: 1 influenza.'])
+}
+if(a==='roll')askNum('Tentativo di cura','Inserisci il D6 (1–6). Il costo di 1 influenza sarà addebitato alla conferma del tiro.',1,6,function(v){
+if(!canPay(1)||!treatmentKeys(u).includes(key)||treatmentPending(u))return reject();
+S.infl=treatmentBalance()-1;u.injTreatment={key:key,roll:v};save();render();settleRoll()
+})
+})
+})
+}
+
 /* ---- effetti ---- */
 function skipNext(u){u.miss=true;u.injSkip=true}
 function finish(u,lines){u.inj=0;try{save()}catch(e){}render();notice(lines)}
@@ -262,7 +340,7 @@ var h=hi(u),av=['arm','leg','hon'].filter(function(x){return h[x]>0});
 if(!av.length){finish(u,lines.concat(['Recupero completo: può giocare la prossima partita come al solito.']));return}
 modal('<h3>Recupero completo</h3><p>'+esc(nm(u))+' può guarire una ferita già ottenuta. Vuoi guarirne una?</p>'+av.map(function(x){return '<button class="btn advo" data-a="h:'+x+'"><b>'+NAME[x]+'</b><small>Attuale: '+h[x]+'/'+CAP[x]+'</small></button>'}).join('')+'<button class="btn advo" data-a="no"><b>Nessuna</b></button>',function(a){
 closeM();var l=lines.concat(['Recupero completo: può giocare la prossima partita come al solito.']);
-if(a!=='no'){var x=a.slice(2);h[x]--;if(x==='leg'){u.mod=u.mod||[];u.mod[0]=(+u.mod[0]||0)+1}l.push('Guarita: '+NAME[x]+' ('+h[x]+'/'+CAP[x]+').')}
+if(a!=='no'){var x=a.slice(2);cureOne(u,x);l.push('Guarita: '+NAME[x]+' ('+h[x]+'/'+CAP[x]+').')}
 finish(u,l)})}
 function heroRes(u,r,rr){
 var h=hi(u);
@@ -293,8 +371,9 @@ function openInj(k,i){
 var u=(k==='h'?S.h:S.t)[i];if(!u)return;
 askNum('Ferite · '+nm(u),'Inserisci il risultato del tiro sulla tabella delle ferite '+(k==='h'?'degli eroi':'dei guerrieri')+' (2–12).',2,12,function(r){k==='h'?heroRes(u,r,false):warRes(u,r)})}
 window.addEventListener('click',function(e){
-var b=e.target&&e.target.closest?e.target.closest('[data-injx]'):null;if(!b)return;
+var b=e.target&&e.target.closest?e.target.closest('[data-injx],[data-injcare]'):null;if(!b)return;
 e.stopImmediatePropagation();e.preventDefault();
+if(b.dataset.injcare){var c=b.dataset.injcare.split('.');openTreatment(c[0],+c[1]);return}
 var q=b.dataset.injx.split('.');openInj(q[0],+q[1])},true);
 
 /* ---- fine battaglia: segna chi è a 0 ferite, libera i "salta partita" automatici ---- */
