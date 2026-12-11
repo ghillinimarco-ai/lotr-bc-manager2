@@ -1325,7 +1325,10 @@
         if(window.__tutOpen)return '';
         const c=commandCounts(armyData),pending=armyData.commandSuccession;
         if(!armyData.bc&&!pending)return '';
-        return (tile?'<section class="tile te bc-summary-tile"><small>Gerarchia della compagnia</small><div class="n bc-rank-n">'+c.leader+'/1 <span>·</span> '+c.sergeant+'/2</div><em>Leader · Sergenti</em>':'<section class="card bc-command-card"><h3>Gerarchia della compagnia</h3><p>Leader: '+c.leader+'/1 · Sergenti: '+c.sergeant+'/2</p>')+
+        const hs=commandHeroes(armyData),leader=hs.find(u=>u.rank==='Leader'),sergeants=hs.filter(u=>['Sargente','Sergeant'].includes(u.rank));
+        const name=u=>esc(u?(u.name||u.model):'Da nominare');
+        const ranks='<div class="bc-rank-names">'+[['Leader',leader],['Sergente',sergeants[0]],['Sergente',sergeants[1]]].map(([label,u])=>'<div><span>'+label+':</span> <b>'+name(u)+'</b></div>').join('')+'</div>';
+        return (tile?'<section class="tile te bc-summary-tile"><small>Gerarchia della compagnia</small>'+ranks+'':'<section class="card bc-command-card"><h3>Gerarchia della compagnia</h3><p>Leader: '+c.leader+'/1 · Sergenti: '+c.sergeant+'/2</p>')+
             (c.leader>1||c.sergeant>2?'<p class="bc-command-warning">Gradi in eccesso: correggi le schede degli eroi.</p>':'')+
             (pending?'<p class="bc-command-warning">Successione da completare.</p><button class="btn pri" data-command-open="succession">Gestisci successione</button>':
             canFoundCommand(armyData)?'<button class="btn pri" data-command-open="found">Scegli Leader e Sergenti iniziali</button>':'')+'</section>';

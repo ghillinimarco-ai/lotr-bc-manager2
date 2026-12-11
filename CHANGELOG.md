@@ -19,6 +19,9 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 16: schede riassuntive dei 18 scenari, criteri PV selezionabili per entrambe le compagnie, somma automatica e trasferimento esplicito al punteggio partita; promemoria ricompense specifiche.
+- Panoramica: nomi del Leader e dei due Sergenti al posto dei contatori.
+
 - Step 16 (prima fase): selezione manuale o con due D6 dei 18 scenari, riepilogo durante la battaglia e registrazione manuale degli avanzamenti bonus separati dagli XP. Punteggi e ricompense specifiche restano manuali.
 
 - Avanzamenti di truppe ed eroi ogni 5 XP, con avanzamenti pendenti persistenti.
