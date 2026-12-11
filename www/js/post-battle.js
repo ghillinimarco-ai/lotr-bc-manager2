@@ -182,7 +182,13 @@ return r};
 ;/* ----- [38/38] INJURIES v91 (gestione ferite a fine battaglia) ----- */
 try{
 (function(){
-var FATE_CAP=3; /* per ora 3 per tutti i path: da rendere dipendente dal path in futuro */
+function fateCap(u){
+var data=window.BCAdvancementData, p=data&&data.paths&&data.paths[u.path];
+var global=data&&data.globalLimits&&data.globalLimits.Fate;
+var cap=global&&Number.isFinite(global.absolute)?global.absolute:3;
+var limit=p&&p.limits&&p.limits.Fate;
+return limit&&Number.isFinite(limit.absolute)?Math.min(cap,limit.absolute):cap
+}
 var CAP={arm:2,leg:2,hon:3};
 var NAME={arm:'Ferita al braccio',leg:'Ferita alla gamba',hon:'Onore infranto'};
 var css=document.createElement('style');
@@ -270,7 +276,7 @@ return modal('<h3>È solo un graffio</h3><p>Risultato 6: '+esc(nm(u))+' deve sal
 if(a==='keep'){closeM();skipNext(u);finish(u,['È solo un graffio: salta la prossima partita.'])}
 else{closeM();askNum('Secondo tiro','Inserisci il risultato del nuovo tiro sulla tabella delle ferite eroi (2–12). Verrà applicato in ogni caso.',2,12,function(r2){heroRes(u,r2,true)})}})}
 if(r<=10)return recovery(u,[]);
-if(r===11){var l=[];if((u.mfw[2]|0)<FATE_CAP){u.mfw[2]=(u.mfw[2]|0)+1;l.push('Protezione dei Valar: +1 punto Fato (massimo '+FATE_CAP+').')}else l.push('Protezione dei Valar: punti Fato già al massimo ('+FATE_CAP+').');return recovery(u,l)}
+if(r===11){var l=[],FATE_CAP=fateCap(u);if((u.mfw[2]|0)<FATE_CAP){u.mfw[2]=(u.mfw[2]|0)+1;l.push('Protezione dei Valar: +1 punto Fato (massimo '+FATE_CAP+').')}else l.push('Protezione dei Valar: punti Fato già al massimo ('+FATE_CAP+').');return recovery(u,l)}
 return askNum('Ferite di un Eroe','Risultato 12: inserisci il risultato del D6 per i Punti Influenza extra (1–6).',1,6,function(d){S.infl=(+S.infl||0)+d;recovery(u,['L\'armata ottiene '+d+' punti influenza extra.'])})}
 function warRes(u,r){
 if(r<=3)return retire('t',u,'Morto.');
