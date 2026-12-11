@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Guided tutorial: default-deny interaction guard, retain spotlight after Prova, permit only task targets and explicitly configured dialog controls, and block unrelated pointer, keyboard and form input. Six regression checks.
+
 - Foundation dialog: dynamically remove already assigned characters from the other rank selectors and restore them when released; keep final duplicate validation. Applies to normal play and tutorial. Five regression checks.
 
 - Step 19.2 fix: suspend tutorial spotlight during real dialogs, restore focus after dismissal, and integrate foundation success into the lesson instead of showing a duplicate popup.

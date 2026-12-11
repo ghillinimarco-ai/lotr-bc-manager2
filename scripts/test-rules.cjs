@@ -156,5 +156,16 @@ test('Founder dropdown refresh preserves choices and restores released options',
  eq(selects[2].options.map(o=>o.value),['','0','2']);
  eq(selects.map(s=>s.value),['3','1','']);
 });
+load('www/js/tutorial-guard.js');
+const guard=ctx.BCTutorialGuard;
+const target=(...selectors)=>({closest:s=>selectors.includes(s)?{}:null});
+const nameSel='[data-p="t.0.name"]',taskStep={mode:'spot',advance:'action',task:'rename',sel:nameSel};
+const state={open:true,step:taskStep,armed:true,legacy:false};
+test('Tutorial guard allows only armed task target',()=>{assert.equal(guard.allowed(state,target(nameSel)),true);assert.equal(guard.allowed(state,target('#other')),false);assert.equal(guard.allowed({...state,armed:false},target(nameSel)),false)});
+test('Tutorial explanation blocks application edits',()=>assert.equal(guard.allowed({...state,step:{mode:'spot',advance:'next',sel:nameSel}},target(nameSel)),false));
+test('Tutorial guard permits its own controls',()=>assert.equal(guard.allowed(state,target('.tut-scene,.tut-ov,.tut-pop-scene')),true));
+test('Tutorial dialog permits only configured controls',()=>{const inside=target('select'),outside=target('select'),s={...state,step:{...taskStep,dialogAllow:'select'},dialog:{contains:t=>t===inside}};assert.equal(guard.allowed(s,inside),true);assert.equal(guard.allowed(s,outside),false);assert.equal(guard.allowed(s,target('#other')),false)});
+test('Tutorial guard restores normal interaction outside tutorial',()=>assert.equal(guard.allowed({open:false},target('#other')),true));
+test('Tutorial legacy action is restricted to its target',()=>{let s={open:true,step:{mode:'spot',advance:'action',sel:'#button'},legacy:true};assert.equal(guard.allowed(s,target('#button')),true);assert.equal(guard.allowed(s,target('#other')),false)});
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;

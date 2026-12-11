@@ -11,7 +11,8 @@
  ].map(([id,title,description],i)=>Object.freeze({id,title,description,number:i+1,version:1,ready:i<2}));
  const modal=(title,body)=>({mode:'modal',title,body});
  const spot=(title,body,sel,tab)=>({mode:'spot',advance:'next',title,body,sel,autoTab:tab,scroll:'center',gap:12});
- const task=(title,body,sel,check,tab)=>({...spot(title,body,sel,tab),advance:'action',task:check});
+ const dialogControls={faction:'.bcui-dialog button,.mdl [data-q]',command:'#bcCommandModal select,#bcCommandModal [data-command-action]'};
+ const task=(title,body,sel,check,tab)=>({...spot(title,body,sel,tab),advance:'action',task:check,dialogAllow:dialogControls[check]||null});
  const lessons={
  company:[
  modal('Crea la tua compagnia','Questa è una nuova armata dimostrativa. Puoi scegliere liberamente una fazione: i tuoi dati reali non cambieranno.'),
