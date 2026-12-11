@@ -67,3 +67,9 @@ body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] 
 .bc-troop-option{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0;padding:10px 0;border-top:1px solid var(--bd,#c7d1dc);min-width:0}
 .bc-troop-option button{width:100%;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box}
 .bc-troop-option>p{display:block!important;white-space:normal;overflow-wrap:anywhere;margin:0}
+
+/* Company management: injury treatments */
+.bc-treatment-row{display:block!important;clear:both;width:100%;margin:12px 0 4px;box-sizing:border-box}
+.bc-treatment-row .bc-treatment-button{display:block;width:100%;white-space:normal;padding:11px 9px;border:1px solid #bc5555;font-weight:700;box-sizing:border-box}
+#injMdl .advo{box-sizing:border-box;overflow-wrap:anywhere;line-height:1.35}
+#injMdl .advo small{white-space:normal;overflow-wrap:anywhere}
