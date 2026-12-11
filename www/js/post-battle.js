@@ -86,6 +86,7 @@ var m=S.tm||{};if(m.run||tmNow()>0)return;
 if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite e i trattamenti pendenti sulle schede.']);return}
 if(!window.__tutOpen&&BCAdvancement.commandPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.openSuccession();return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
+if(!window.__tutOpen&&window.BCRecruitment&&BCRecruitment.pending(S)){e.stopImmediatePropagation();e.preventDefault();BCRecruitment.open();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
 if(S.adv&&S.adv.phase==='tk'){tab='h';render();return}
@@ -386,6 +387,7 @@ var r=_eb.apply(this,arguments);
 try{
 S.h.concat(S.t).forEach(function(u){if(u.injSkip){u.miss=false;u.injSkip=false}});
 zero.forEach(function(u){u.inj=1});
+S.recruitLocked=false;
 try{save()}catch(e){}
 render();
 if(zero.length)toast(zero.length+(zero.length===1?' unità a 0 ferite':' unità a 0 ferite')+': tocca la croce rossa sulla scheda')
