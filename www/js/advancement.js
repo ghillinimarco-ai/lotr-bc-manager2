@@ -1407,13 +1407,25 @@ function outcome(a,phase,n){
 function costFor(a,p,n){return p.phase==='main'&&n===1&&a.bc!=='Helms_Deep'?0:p.base+n-p.roll}
 function resultTable(a,phase,p=null,selected=null,paid=false){
  const max=p&&!paid?Math.min(3,6-p.roll,Math.max(0,balance(a)-p.base)):0;
- return '<div class="bc-rec-table-wrap"><table class="bc-rec-table"><caption>'+ (phase==='special'?'Special Chart · D6':'Reinforcement Chart · D6')+'</caption><thead><tr><th scope="col">D6</th><th scope="col">Esito</th>'+(p&&!paid?'<th scope="col">Infl.</th>':'')+'</tr></thead><tbody>'+Array.from({length:6},(_,i)=>{
- const n=i+1,reachable=p&&!paid&&n>=p.roll&&n<=p.roll+max,current=selected===n;
- const cls=current?' is-current':p&&!paid?(reachable?' is-reachable':' is-unreachable'):'';
- return '<tr class="'+cls.trim()+'" data-recruit-row="'+n+'"><th scope="row">'+n+'</th><td>'+esc(outcome(a,phase,n))+(current?'<small class="bc-rec-marker">Risultato selezionato</small>':'')+'</td>'+(p&&!paid?'<td>'+(reachable?costFor(a,p,n):'—')+'</td>':'')+'</tr>';
+ return '<div class="bc-rec-table-wrap"><table class="bc-rec-table"><caption>'+(phase==='special'?'Special Chart · D6':'Reinforcement Chart · D6')+'</caption><thead><tr><th scope="col">D6</th><th scope="col">Esito</th>'+(p&&!paid?'<th scope="col">Extra</th>':'')+'</tr></thead><tbody>'+Array.from({length:6},(_,i)=>{
+ const n=i+1,reachable=p&&!paid&&n>=p.roll&&n<=p.roll+max,current=selected===n,original=p&&!paid&&n===p.roll;
+ const cls=(current?'is-current':p&&!paid?(reachable?'is-reachable':'is-unreachable'):'')+(original?' is-original':'');
+ const label=esc(outcome(a,phase,n));
+ const detail=(original?'<small class="bc-rec-original">Tiro originale</small>':'')+(current?'<small class="bc-rec-marker">Selezionato</small>':'');
+ const action=reachable?'<button type="button" class="bc-rec-row-button" data-a="result-'+n+'" aria-pressed="'+(current?'true':'false')+'">'+label+detail+'</button>':label+detail;
+ return '<tr class="'+cls.trim()+'" data-recruit-row="'+n+'"><th scope="row">'+n+'</th><td>'+action+'</td>'+(p&&!paid?'<td class="bc-rec-extra">'+(reachable?'+'+(n-p.roll):'—')+'</td>':'')+'</tr>';
  }).join('')+'</tbody></table></div>';
 }
-function resultSummary(a,p,n){return '<div class="bc-rec-result"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong><div>Spesa totale: <b>'+costFor(a,p,n)+'</b> influenza · Residuo: <b>'+(balance(a)-costFor(a,p,n))+'</b></div></div>'}
+function resultOptions(a,phase,n){
+ if(phase==='main'&&n===1)return '<p class="bc-rec-note">Nessun modello verrà reclutato.</p>';
+ const expr=chart(a,phase,n);
+ if(expr==='!')return '<p class="bc-rec-note">Conferma per tirare sulla tabella speciale.</p>'+resultTable(a,'special');
+ if(!expr)return '<p class="bc-rec-note">Nessuna opzione registrata.</p>';
+ if(a.bc==='Durins_Folk'&&phase==='special'&&expr==='Vault Warden Team')return '<ul class="bc-rec-option-list"><li>Iron Shield Bearer</li><li>Foe Spear Wielder</li></ul><p class="bc-rec-note">Squadra di due modelli. Le eventuali sostituzioni vengono proposte alla scelta finale.</p>';
+ const result=resolve(a,expr);
+ return (result.n>1?'<p class="bc-rec-note">Reclute da scegliere: '+result.n+'</p>':'')+'<ul class="bc-rec-option-list">'+result.choices.map(v=>'<li'+(!v.known?' class="bc-rec-option-unknown"':'')+'>'+esc(v.label||v.model)+(!v.known?' <small>Profilo non disponibile</small>':'')+'</li>').join('')+'</ul>'+(result.choices.length?'':'<p class="bc-rec-note">Nessuna opzione disponibile.</p>')+'<p class="bc-rec-note">I limiti della compagnia vengono verificati alla conferma.</p>';
+}
+function resultSummary(a,p,n){const extra=n-p.roll;return '<section class="bc-rec-result"><div class="bc-rec-detail-head"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong></div><div class="bc-rec-spend'+(extra?' has-extra':'')+'"><b>+'+extra+' influenza</b><small>'+ (extra?'Punti aggiuntivi per modificare il tiro':'Nessun incremento del tiro')+'</small></div><div class="bc-rec-cost"><span>Spesa totale <b>'+costFor(a,p,n)+'</b></span><span>Residuo <b>'+(balance(a)-costFor(a,p,n))+'</b></span></div><h4>Opzioni di reclutamento</h4>'+resultOptions(a,p.phase,n)+'</section>'}
 function rollDialog(a,phase){
  let cost=phase==='main'?config(a)[0]:0;
  let o=modal(header(a,phase==='main'?'Recluta rinforzi':'Special Chart')+'<p>Costo base: '+cost+' influenza. Inserisci il risultato D6.</p>'+resultTable(a,phase)+'<input id="bcRecruitRoll" type="number" min="1" max="6" step="1" inputmode="numeric"><section class="bc-advance-footer">'+btn('close','Annulla')+btn('ok','Conferma tiro',true)+'</section>',(action,o)=>{
@@ -1428,16 +1440,26 @@ function rollDialog(a,phase){
 function showResult(a){
  let p=state(a);if(!p)return open();if(p.phase==='special-wait')return rollDialog(a,'special');
  let max=Math.min(3,6-p.roll,Math.max(0,balance(a)-p.base));
- let html=header(a,p.phase==='special'?'Risultato Special Chart':'Risultato reclutamento')+'<p>Tiro originale: <b>'+p.roll+'</b> · Costo base: '+p.base+' influenza.</p><div id="bcRecruitPreview">'+resultTable(a,p.phase,p,p.roll)+resultSummary(a,p,p.roll)+'</div><label for="bcRecruitBoost">Modifica il risultato con influenza</label><select id="bcRecruitBoost">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'">+'+i+' · '+i+' influenza → '+(p.roll+i)+'</option>').join('')+'</select><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Conferma risultato',true)+'</section>';
- const dialog=modal(html,(action,o)=>{
- if(action!=='ok'||S!==a||state(a)!==p||!available(a))return;
- let boost=Number(o.querySelector('#bcRecruitBoost').value);if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<p.base+boost)return;
- let final=p.roll+boost;
+ let selected=p.roll;
+ const preview=()=>resultTable(a,p.phase,p,selected)+resultSummary(a,p,selected);
+ let html=header(a,p.phase==='special'?'Risultato Special Chart':'Risultato reclutamento')+'<p>Tiro originale: <b>'+p.roll+'</b> · Costo base: '+p.base+' influenza.</p><div id="bcRecruitPreview">'+preview()+'</div><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Conferma risultato',true)+'</section>';
+ modal(html,(action,o)=>{
+ if(S!==a||state(a)!==p||!available(a))return;
+ if(action.startsWith('result-')){
+  const n=Number(action.slice(7));
+  if(!Number.isInteger(n)||n<p.roll||n>p.roll+max||balance(a)<costFor(a,p,n))return;
+  selected=n;
+  o.querySelector('#bcRecruitPreview').innerHTML=preview();
+  o.querySelector('[data-a="result-'+n+'"]')?.focus({preventScroll:true});
+  return;
+ }
+ if(action!=='ok')return;
+ let boost=selected-p.roll;if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<costFor(a,p,selected))return;
+ let final=selected;
  if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';if(a.bc==='Helms_Deep')a.infl=balance(a)-p.base;return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo. Costo: '+p.base+' influenza.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
  if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.recruitment={bc:a.bc,phase:chart(a,p.phase,final)==='!'?'special-wait':'choose',source:p.phase,final};return true}))return;
  render();resume(a)
  });
- dialog.querySelector('#bcRecruitBoost').addEventListener('change',e=>{const n=p.roll+Number(e.target.value);dialog.querySelector('#bcRecruitPreview').innerHTML=resultTable(a,p.phase,p,n)+resultSummary(a,p,n)});
 }
 function resume(a){let p=state(a);if(!p)return open();if(p.phase==='choose')return choose(a);return showResult(a)}
 function recruitUnit(v){const u=newT();u.model=v.model;u.g.bw=[...new Set([...(D.bwbase[v.model]||[]),...(v.extra||[])])];while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u}
@@ -1517,5 +1539,5 @@ function direct(){
 }
 function html(a){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
 document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.dataset.bcRecruit==='direct')direct();else open()},true);
-window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count,outcome,resultTable,costFor});
+window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count,outcome,resultTable,costFor,resultOptions,resultSummary});
 })();
