@@ -1,0 +1,64 @@
+'use strict';
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const noop=()=>{};
+const errors=[];
+const ctx=vm.createContext({console:{...console,error:(...args)=>{errors.push(args);console.error(...args)}},document:{addEventListener:noop,createElement:()=>({}),head:{appendChild:noop}},addEventListener:noop,render:noop,extras:()=>({h:[],t:[]}),scoreSec:()=>'',endBattle:noop,hero:noop});
+ctx.window=ctx;
+function load(file){vm.runInContext(fs.readFileSync(file,'utf8'),ctx,{filename:file});}
+load('www/js/database.js');
+load('www/js/advancement-data.js');
+// Load the real declarative recruitment tables; avoid unrelated browser initialization.
+const company=fs.readFileSync('www/js/company-init.js','utf8');
+const start=company.indexOf('window.BCRecruitmentData = {');
+if(start<0)throw Error('Recruitment data not found');
+let end=start,depth=0,quote=false,escaped=false,opened=false;
+for(;end<company.length;end++){
+ const c=company[end];
+ if(quote){if(escaped)escaped=false;else if(c==='\\')escaped=true;else if(c==='"')quote=false;continue}
+ if(c==='"'){quote=true;continue}
+ if(c==='{'){depth++;opened=true}
+ if(c==='}'&&--depth===0&&opened){end++;break}
+ // Only closing braces decrease depth.
+ if(c==='}'&&depth<0)throw Error('Invalid recruitment data');
+}
+vm.runInContext(company.slice(start,end)+';',ctx);
+load('www/js/advancement.js');
+load('www/js/post-battle.js');
+assert.equal(errors.length,0,'Browser module initialization errors');
+const A=ctx.BCAdvancement,R=ctx.BCRecruitment,C=ctx.BCScenarios;
+assert.ok(A&&R&&C,'Production APIs missing');
+let passed=0,failed=0;
+function test(name,fn){try{fn();passed++;console.log('[OK] '+name)}catch(e){failed++;console.error('[FAIL] '+name+' — '+e.message)}}
+const unit=(xp=0,model='Warrior of Minas Tirith')=>({xp,model,g:{bw:[],aw:[]}});
+const army=(bc='Minas_Tirith',t=[])=>({bc,h:[],t,infl:10});
+const eq=(a,b)=>assert.deepEqual(JSON.parse(JSON.stringify(a)),b);
+test('XP below threshold',()=>{let u=unit(2);assert.equal(A.addXP(u,2),0);assert.equal(A.pending(u),0);assert.equal(u.xp,4)});
+test('XP threshold 5',()=>{let u=unit(4);assert.equal(A.addXP(u,1),1);assert.equal(A.pending(u),1)});
+test('Multiple XP thresholds',()=>{let u=unit(4);assert.equal(A.addXP(u,12),3);assert.equal(A.pending(u),3)});
+test('Bonus without XP',()=>{let u=unit(3);assert.equal(A.addBonus(u,1),1);assert.equal(u.xp,3);assert.equal(A.pending(u),1)});
+test('Bonus plus ordinary advancement',()=>{let u=unit(3);A.addBonus(u,1);A.addXP(u,2);assert.equal(A.pending(u),2);assert.equal(u.xp,5)});
+test('XP reduction preserves bonus',()=>{let u=unit(5);A.setPending(u,1);A.addBonus(u,1);A.updateXP(u,0);assert.equal(A.pending(u),1)});
+test('Complete pending advancements once',()=>{let u=unit();A.addBonus(u,2);assert.equal(A.completeOne(u),true);assert.equal(A.completeOne(u),true);assert.equal(A.completeOne(u),false);assert.equal(u.lvUp,false)});
+test('Legacy pending flag',()=>{let u=unit();u.lvUp=true;assert.equal(A.pending(u),1)});
+test('Own Path excludes XP and bonus',()=>{let u=unit(0,'Cave Troll');assert.equal(A.addXP(u,5),0);assert.equal(A.addBonus(u,1),0);assert.equal(A.pending(u),0)});
+test('Invalid XP value',()=>{let u=unit();A.addXP(u,-1);assert.equal(u.xp,0)});
+const expected=[['Chance Encounter','Show of Strength','The Wolves Attack','Fog of War','Tame the Beast','Rescue'],['Relic of Ages Past','Seize Ground','Sites of Power','Plunder the Supplies','Hoard of Treasures','Scavenge the Battlefield'],['Secure the Area','Stand Your Ground','Hold the Line','Defend the Gate','Seize the Outpost','Baggage Train']];
+for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)test('Scenario D6 '+a+','+b,()=>assert.equal(C.fromDice(a,b),expected[Math.floor((a-1)/2)][b-1]));
+for(const [a,b] of [[0,1],[7,1],[1,0],[1,7],[1.5,2],[1,NaN]])test('Invalid scenario dice '+a+','+b,()=>assert.equal(C.fromDice(a,b),''));
+test('Chance Encounter points',()=>eq(C.totals('Chance Encounter',{0:[5,1],1:[5,0],2:[2,0],3:[2,1],4:[3,0],5:[3,1]}),[20,3]));
+test('Invalid point values ignored',()=>eq(C.totals('Chance Encounter',{0:[4,99],1:[-1,2],100:[10,10]}),[0,0]));
+test('Custom scenario has no scoring table',()=>eq(C.totals('Scenario personalizzato',{0:[5,5]}),[0,0]));
+for(const name of expected.flat())test('Empty scenario score '+name,()=>eq(C.totals(name,{}),[0,0]));
+test('Recruitment natural 1',()=>assert.equal(R.chart(army(),'main',1),''));
+test('Recruitment natural 6',()=>assert.equal(R.chart(army(),'main',6),'!'));
+test('Recruitment special chart index',()=>assert.equal(R.chart(army(),'special',1),'@Citadel Guard'));
+test('Recruitment base plus boost',()=>assert.equal(R.costFor(army(),{phase:'main',base:3,roll:4},6),5));
+test('Recruitment failure is free',()=>assert.equal(R.costFor(army(),{phase:'main',base:3,roll:1},1),0));
+test('Helms Deep failure costs base',()=>assert.equal(R.costFor(army('Helms_Deep'),{phase:'main',base:3,roll:1},1),3));
+test('Special boost cost',()=>assert.equal(R.costFor(army(),{phase:'special',base:0,roll:2},5),3));
+test('Warg Marauder occupies three slots',()=>assert.equal(R.count(army('Moria',[unit(0,'Warg Marauder')])),3));
+test('Company maximum rejects excess',()=>assert.ok(R.legal(army('Minas_Tirith',Array.from({length:15},()=>unit())),['Warrior of Minas Tirith'])));
+test('Vault Warden Rare 2',()=>assert.ok(R.legal(army('Durins_Folk',[unit(0,'Iron Shield Bearer'),unit(0,'Iron Shield Bearer')]),['Iron Shield Bearer'])));
+test('Dale dwarf ratio',()=>assert.ok(R.legal(army('Defenders_of_the_North'),['Iron Hills Dwarf'])));
+console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
+if(failed)process.exitCode=1;

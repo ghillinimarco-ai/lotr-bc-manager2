@@ -1174,3 +1174,7 @@ nuove funzionalità o nuovi rischi.
 ---
 
 [Indice del progetto](../README.md)
+
+## Step 18.2 — Automated game-rule regression
+
+Run `node scripts/test-rules.cjs` from the repository root. Tests execute the production advancement, recruitment and scenario APIs in an isolated Node VM with minimal browser stubs. Both APK and PWA workflows require this suite. It covers XP, bonus advancements, scenario dice and totals, reinforcement costs and selected company limits; it does not simulate browser UI, full persistence or native Android behavior.
