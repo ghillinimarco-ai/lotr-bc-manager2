@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 19.1D: separate tutorial completion storage, per-chapter version status and progress indicator; seven regression checks. Fix cross-realm fixture catalogue assertion.
+
 - Step 19.1C: seven deterministic, isolated tutorial fixtures using production unit constructors, with injuries, pending advancements, recruitment funds and sample campaign history; nine regression checks.
 
 - Step 19.1B: responsive tutorial chapter picker and modular chapter catalogue; full legacy tutorial accessible, individual chapters marked in preparation until their fixtures and lessons are migrated.

@@ -116,7 +116,7 @@ test('Unmigrated chapters cannot be started',()=>assert.ok(chapters.every(c=>c.r
 load('www/js/tutorial-fixtures.js');
 const fixtureUnit=()=>({model:'',name:'',g:{bw:Array(6).fill(''),aw:[]},xp:0});
 const fixtures=ctx.BCTutorialFixturesFactory({fresh:()=>({bc:'',h:[],t:[],infl:0}),newH:fixtureUnit,newT:fixtureUnit,gear:()=>['Shield'],pending:(u,n)=>{u.advPending=n},theme:noop});
-test('Fixture catalogue matches chapters',()=>eq(fixtures.ids,chapters.map(c=>c.id)));
+test('Fixture catalogue matches chapters',()=>eq(fixtures.ids,Array.from(chapters,c=>c.id)));
 test('Creation fixture starts empty',()=>assert.equal(fixtures.create('company').bc,''));
 test('Character fixture has leader and two sergeants',()=>{let a=fixtures.create('characters');assert.equal(a.h.length,3);assert.equal(a.t.length,3);eq(a.h.map(u=>u.rank),['Leader','Sargente','Sargente'])});
 test('Aftermath fixture has injured hero and troop',()=>{let a=fixtures.create('aftermath');assert.equal(a.h[1].inj,1);assert.equal(a.t[0].inj,1);assert.equal(a.scenarioRewards.equipment,1)});
@@ -125,5 +125,18 @@ test('Recruitment fixture is unlocked and funded',()=>{let a=fixtures.create('re
 test('Campaign fixture passes backup validation',()=>assert.equal(V(fixtures.create('campaign')),true));
 test('Fixture repeated creation is independent',()=>{let a=fixtures.create('characters');a.h[0].g.bw[0]='changed';assert.equal(fixtures.create('characters').h[0].g.bw[0],'Shield')});
 test('Unknown fixture rejected',()=>assert.throws(()=>fixtures.create('constructor')));
+load('www/js/tutorial-progress.js');
+const makeProgress=ctx.BCTutorialProgressFactory;
+function progressHarness(){
+ const data=new Map(),storage={getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v)},catalogue=[{id:'one',version:1,ready:true},{id:'two',version:1,ready:true},{id:'locked',version:1,ready:false}];
+ return {data,storage,catalogue,p:makeProgress(storage,catalogue)};
+}
+test('Tutorial progress starts empty',()=>{let h=progressHarness();eq(h.p.summary(),{completed:0,updated:0,total:3});assert.equal(h.p.status('one'),'new')});
+test('Tutorial completion persists separately',()=>{let h=progressHarness();assert.equal(h.p.complete('one'),true);assert.equal(makeProgress(h.storage,h.catalogue).status('one'),'completed');assert.equal(h.data.size,1)});
+test('Chapter version update affects only changed chapter',()=>{let h=progressHarness();h.p.complete('one');h.p.complete('two');let p=makeProgress(h.storage,h.catalogue.map(c=>c.id==='one'?{...c,version:2}:c));assert.equal(p.status('one'),'updated');assert.equal(p.status('two'),'completed');eq(p.summary(),{completed:1,updated:1,total:3})});
+test('Updated chapter can be completed again',()=>{let h=progressHarness();h.p.complete('one');let p=makeProgress(h.storage,h.catalogue.map(c=>c.id==='one'?{...c,version:2}:c));assert.equal(p.complete('one'),true);assert.equal(p.status('one'),'completed')});
+test('Locked and unknown chapters cannot be completed',()=>{let h=progressHarness();assert.equal(h.p.complete('locked'),false);assert.equal(h.p.complete('constructor'),false);assert.equal(h.data.size,0)});
+test('Corrupt tutorial progress is safely ignored',()=>{let h=progressHarness();h.data.set('bc.tutorial.progress.v1','{invalid');assert.equal(h.p.status('one'),'new');assert.equal(h.p.complete('one'),true)});
+test('Unavailable storage does not crash tutorial progress',()=>{let p=makeProgress({getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}},[{id:'one',version:1,ready:true}]);assert.equal(p.status('one'),'new');assert.equal(p.complete('one'),false)});
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;

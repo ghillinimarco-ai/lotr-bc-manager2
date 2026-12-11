@@ -76,6 +76,7 @@ const SHELL=[
     'js/tutorial-sandbox.js',
     'js/tutorial-fixtures.js',
     'js/tutorial-chapters.js',
+    'js/tutorial-progress.js',
     'js/tutorial-menu.js',
     'js/tutorial.js',
     'js/interface-guards.js',
