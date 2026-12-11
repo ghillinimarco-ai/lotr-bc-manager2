@@ -24,4 +24,6 @@ function troopCard(t,i){const r=troop(t),b=bc();
  <label>Profilo base (${t.model?r.c.pr+' pt':'—'})</label>${sel(`t.${i}.model`,b.models,t.model)}
  <div class="st" style="margin-top:6px">${LBL.map(l=>`<b>${l}</b>`).join('')}${r.p.slice(0,9).map((x,j)=>`<span class="t">${j===4?r.d:x}</span>`).join('')}</div>
  ${slots(`t.${i}`,t.g,TS,opt,[])}
+ ${D.bcMonsterRules&&D.bcMonsterRules[t.model]?`<details><summary>Regole speciali del profilo</summary><p>${esc(D.bcMonsterRules[t.model])}</p></details>`:''}
+ ${t.vaultTeam?`<small>Vault Warden Team</small>`:''}
  ${xpBar('t.'+i,t.xp)}${delb('t.'+i,t)}</div>`}
