@@ -166,3 +166,56 @@
     #bcRecruitModal .mb { padding:14px; }
     #bcRecruitModal .bc-rec-table th, #bcRecruitModal .bc-rec-table td { padding:7px 5px; }
 }
+
+/* Recruitment result selector — explicitly override generic modal flex rules. */
+#bcRecruitModal .mb { width:min(100%,760px); max-width:760px; }
+#bcRecruitModal #bcRecruitPreview {
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+    gap:14px; align-items:start; width:100%; margin:14px 0;
+}
+#bcRecruitModal #bcRecruitPreview > .bc-rec-table-wrap { margin:0; min-width:0; }
+#bcRecruitModal #bcRecruitPreview > .bc-rec-result {
+    display:block; min-width:0; margin:0; padding:14px;
+    border:1px solid var(--bd); border-radius:12px;
+}
+#bcRecruitModal .bc-rec-detail-head,
+#bcRecruitModal .bc-rec-spend { display:block; }
+#bcRecruitModal .bc-rec-table { font-size:14px; table-layout:fixed; }
+#bcRecruitModal .bc-rec-table th:first-child { width:42px; }
+#bcRecruitModal #bcRecruitPreview > .bc-rec-table-wrap th:last-child { width:46px; }
+#bcRecruitModal .bc-rec-table caption { font-size:14px; font-weight:800; }
+#bcRecruitModal .bc-rec-table td { padding:0 6px; }
+#bcRecruitModal .bc-rec-table .is-unreachable td { padding:11px 6px; }
+#bcRecruitModal .bc-rec-table .is-current { background:color-mix(in srgb,var(--ac) 20%,transparent); }
+#bcRecruitModal .bc-rec-table .is-reachable { background:color-mix(in srgb,var(--ac) 6%,transparent); }
+#bcRecruitModal .bc-rec-table .is-reachable:hover { background:color-mix(in srgb,var(--ac) 13%,transparent); }
+#bcRecruitModal .bc-rec-row-button {
+    display:block; width:100%; min-height:48px; margin:0; padding:10px 0;
+    background:transparent; color:inherit; border:0; font:inherit;
+    text-align:left; white-space:normal; overflow-wrap:anywhere; cursor:pointer;
+}
+#bcRecruitModal .bc-rec-row-button:focus-visible { outline:2px solid var(--ac); outline-offset:-2px; }
+#bcRecruitModal .bc-rec-original { display:block; font-size:10px; color:var(--mu); }
+#bcRecruitModal .bc-rec-extra { text-align:center; font-weight:800; }
+#bcRecruitModal .bc-rec-spend {
+    margin:12px 0; padding:12px; border-radius:10px; text-align:center;
+    border:1px solid var(--bd);
+}
+#bcRecruitModal .bc-rec-spend.has-extra { background:#fff0cd; color:#754700; border-color:#d6a33e; }
+#bcRecruitModal .bc-rec-spend b { display:block; font-size:25px; line-height:1.2; }
+#bcRecruitModal .bc-rec-spend.has-extra small { color:#754700; }
+#bcRecruitModal .bc-rec-cost { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+#bcRecruitModal .bc-rec-cost span { display:block; border:1px solid var(--bd); border-radius:8px; padding:8px; }
+#bcRecruitModal .bc-rec-cost b { display:block; font-size:19px; }
+#bcRecruitModal .bc-rec-result h4 { margin:16px 0 8px; font-size:14px; }
+#bcRecruitModal .bc-rec-option-list { list-style:none; padding:0; margin:0; }
+#bcRecruitModal .bc-rec-option-list li { padding:9px 0; border-bottom:1px solid var(--bd); font-size:13px; overflow-wrap:anywhere; }
+#bcRecruitModal .bc-rec-option-unknown { opacity:.65; }
+#bcRecruitModal .bc-rec-result .bc-rec-table { font-size:12px; }
+#bcRecruitModal .bc-rec-result .bc-rec-table td,
+#bcRecruitModal > .mb > .bc-rec-table-wrap td { padding:8px 6px; }
+@media(max-width:520px) {
+    #bcRecruitModal #bcRecruitPreview { grid-template-columns:minmax(0,1fr); gap:12px; }
+    #bcRecruitModal .bc-rec-table th:first-child { width:36px; }
+    #bcRecruitModal .bc-rec-result { padding:12px; }
+}
