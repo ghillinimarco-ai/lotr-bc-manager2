@@ -1028,3 +1028,38 @@ window.BCRecruitmentData = {
  }
  window.BCLegality=Object.freeze({family,loadouts,heroOptions,options,warnings,beast,elf});
 })();
+
+/* Step 15B — company composition. Fractions use exact thirds, rounded up
+   for bow/throwing limits; cavalry and faction quotas use strict maximum. */
+(function(){
+ const L=window.BCLegality, R=window.BCRecruitmentData;
+ for(const id of ['Lothorien','Rivendell','Halls_of_Thranduil','Iron_Hills','Muster_of_Isengard','Easterlings'])R.limits[id]=12;
+ const gear=u=>[...(u.g?.bw||[]),...(u.g?.aw||[])].filter(Boolean);
+ const isBow=u=>gear(u).some(v=>/bow|blowpipe/i.test(v));
+ const isThrow=u=>gear(u).some(v=>/throwing/i.test(v));
+ const isCavalry=u=>gear(u).some(v=>/^(Horse|Armoured Horse|Warg|Fell Warg|Goat|Galadhrim Steed|Pony|War Camel)(?:$| \()/i.test(v))||/^(Warg Marauder|.*Warg Rider|Rider of Rohan|Son of Eorl|Mirkwood Cavalry|Galadhrim Knight|Rivendell Knight|Haradrim Raider|Serpent Rider|Easterling Kataphrakt|Khandish Horseman|Iron Hills Goat Rider|Knight of Minas Tirith|Knight of Dale|Knight of Arnor|Black Númenórean Knight)(?:$| with )/i.test(u.model);
+ const size=u=>u.model==='Warg Marauder'?3:1;
+ function report(a){
+  const all=[...(a.h||[]),...(a.t||[])].filter(u=>u.model),n=all.reduce((t,u)=>t+size(u),0);
+  const exempt=u=>a.bc==='Rohan'&&/^Rider of Rohan(?:$| with )/i.test(u.model);
+  const bowN=all.length, bowMax=Math.ceil(bowN*(['Harad','Osgiliath_Ithilien'].includes(a.bc)?1/2:1/3));
+  const rows=[
+   {key:'size',label:'Modelli',n,max:R.limits[a.bc]||15},
+   {key:'bow',label:'Bow',n:all.filter(u=>!exempt(u)&&isBow(u)).length,max:bowMax},
+   {key:'throw',label:'Throwing Weapons',n:all.filter(isThrow).length,max:Math.ceil(n/3)},
+   {key:'cavalry',label:'Cavalry',n:all.filter(u=>!exempt(u)&&isCavalry(u)).length,max:Math.floor(n*(a.bc==='Wolves_of_Isengard'?2/3:1/3))}
+  ];
+  if(a.bc==='Helms_Deep')rows.push({key:'elf',label:'Elf',n:all.filter(u=>L.elf(u.model)).length,max:Math.floor(n/3)});
+  if(a.bc==='Defenders_of_the_North')rows.push({key:'dwarf',label:'Nani / Dale',n:all.filter(u=>/^Iron Hills Dwarf/i.test(u.model)).length,max:all.filter(u=>/^(Warrior of Dale|Knight of Dale)/i.test(u.model)).length});
+  for(const [m,max] of Object.entries(R.rare[a.bc]||{})){
+   const count=m==='Vault Warden Team'?Math.max(...['Iron Shield Bearer','Foe Spear Wielder'].map(v=>all.filter(u=>u.model===v).length)):all.filter(u=>u.model===m||u.model.startsWith(m+' ')||(m==='Hobbit'&&/^(Tookish Hunter|Battlin’ Brandybuck)$/.test(u.model))).length;
+   rows.push({key:'rare:'+m,label:'Rare · '+m,n:count,max});
+  }
+  return rows;
+ }
+ function worsened(a,next){const old=new Map(report(a).map(v=>[v.key,Math.max(0,v.n-v.max)]));return report(next).filter(v=>v.n-v.max>(old.get(v.key)||0));}
+ function addition(a,units){return worsened(a,{...a,t:a.t.concat(units)});}
+ function replacement(a,old,u){return worsened(a,{...a,t:a.t.map(v=>v===old?u:v),h:a.h.map(v=>v===old?u:v)});}
+ function html(a){if(!a.bc||window.__tutOpen)return '';const rows=report(a),bad=rows.filter(v=>v.n>v.max);return '<section class="card"><h3>Legalità della compagnia</h3>'+rows.map(v=>'<div class="ro"><span style="flex:1">'+esc(v.label)+'</span><b style="color:'+(v.n>v.max?'#d85a50':'var(--tx)')+'">'+v.n+'/'+v.max+'</b></div>').join('')+'<p role="status">'+(bad.length?'⚠ Limiti superati: '+bad.map(v=>esc(v.label)).join(', '):'✓ Limiti di composizione rispettati')+'</p></section>'}
+ window.BCLegality=Object.freeze({...L,report,worsened,addition,replacement,isBow,isThrow,isCavalry,html});
+})();
