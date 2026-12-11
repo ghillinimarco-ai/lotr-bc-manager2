@@ -1421,9 +1421,11 @@ function resultOptions(a,phase,n,picks=[]){
  const expr=chart(a,phase,n);
  if(expr==='!')return '<p class="bc-rec-note">Conferma per tirare sulla tabella speciale.</p>';
  if(!expr)return '<p class="bc-rec-note">Nessuna opzione registrata.</p>';
- if(a.bc==='Durins_Folk'&&phase==='special'&&expr==='Vault Warden Team')return '<ul class="bc-rec-option-list"><li>Iron Shield Bearer</li><li>Foe Spear Wielder</li></ul><p class="bc-rec-note">Squadra di due modelli. Le eventuali sostituzioni vengono proposte alla scelta finale.</p>';
+ if(a.bc==='Durins_Folk'&&phase==='special'){
+  const options=vaultOptions(a,expr);
+  return options.length?'<ul class="bc-rec-option-list">'+options.map((ms,i)=>'<li><button type="button" class="bc-rec-choice'+((options.length===1||picks[0]===i)?' is-picked':'')+'" data-a="vault-'+i+'" aria-pressed="'+(options.length===1||picks[0]===i)+'">'+esc(ms.join(' + '))+'</button></li>').join('')+'</ul>':'<p class="bc-rec-note">Nessun rinforzo consentito. Conferma per la gestione manuale.</p>';
+ }
  const result=resolve(a,expr);
- if(a.bc==='Durins_Folk'&&phase==='special')return '<p class="bc-rec-note">Conferma per scegliere la squadra o il rinforzo speciale.</p>';
  return (result.n>1?'<p class="bc-rec-note">Reclute da scegliere: '+result.n+'</p>':'')+Array.from({length:result.n},(_,i)=>'<div class="bc-rec-inline-pick">'+(result.n>1?'<b>Rinforzo '+(i+1)+'</b>':'')+'<ul class="bc-rec-option-list">'+result.choices.map((v,j)=>'<li><button type="button" class="bc-rec-choice'+(picks[i]===j?' is-picked':'')+'" data-a="pick-'+i+'-'+j+'" aria-pressed="'+(picks[i]===j)+'"'+(!v.known?' disabled':'')+'>'+esc(v.label||v.model)+(!v.known?' · Profilo non disponibile':'')+'</button></li>').join('')+'</ul>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path <select id="bcInlinePath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select></label>':'')+'</div>').join('')+(result.choices.length?'':'<p class="bc-rec-note">Nessuna opzione disponibile.</p>')+'<p class="bc-rec-note">I limiti della compagnia vengono verificati alla conferma.</p>';
 }
 function resultSummary(a,p,n,picks=[]){const extra=n-p.roll;return '<section class="bc-rec-result"><div class="bc-rec-detail-head"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong></div><div class="bc-rec-spend'+(extra?' has-extra':'')+'"><b>+'+extra+' influenza</b><small>'+ (extra?'Punti aggiuntivi per modificare il tiro':'Nessun incremento del tiro')+'</small></div><div class="bc-rec-cost"><span>Spesa totale <b>'+costFor(a,p,n)+'</b></span><span>Residuo <b>'+(balance(a)-costFor(a,p,n))+'</b></span></div><h4>Opzioni di reclutamento</h4>'+resultOptions(a,p.phase,n,picks)+'</section>'}
@@ -1434,6 +1436,10 @@ function rollDialog(a,phase){
  let r=Number(o.querySelector('#bcRecruitRoll').value);if(!Number.isInteger(r)||r<1||r>6){toast('Inserisci un risultato da 1 a 6.');return}
  if(phase==='main'&&(state(a)||a.recruitLocked||balance(a)<cost))return;
  if(phase==='special'&&state(a)?.phase!=='special-wait')return;
+ if(phase==='main'&&r===6&&chart(a,phase,r)==='!'){
+  if(!persist(a,()=>{a.infl=balance(a)-cost;a.recruitment={bc:a.bc,phase:'special-wait',source:phase,final:r};return true}))return;
+  render();rollDialog(a,'special');return;
+ }
  if(!persist(a,()=>{a.recruitment={bc:a.bc,phase,roll:r,base:cost,boost:0};return true}))return;
  showResult(a)
  });if(window.BCDice)BCDice.attach(o,[{selector:'#bcRecruitRoll',count:1}])
@@ -1456,6 +1462,11 @@ function showResult(a){
   o.querySelector('[data-a="result-'+n+'"]')?.focus({preventScroll:true});
   return;
  }
+ if(action.startsWith('vault-')){
+  if(a.bc!=='Durins_Folk'||p.phase!=='special')return;
+  const i=Number(action.slice(6)),options=vaultOptions(a,chart(a,p.phase,selected));
+  if(!options[i])return;picks[0]=i;repaint(o);return;
+ }
  if(action.startsWith('pick-')){
   const [,i,j]=action.split('-').map(Number),expr=chart(a,p.phase,selected);
   if(!expr||expr==='!')return;
@@ -1467,6 +1478,14 @@ function showResult(a){
  let final=selected;
  if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';if(a.bc==='Helms_Deep')a.infl=balance(a)-p.base;return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo. Costo: '+p.base+' influenza.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
  const expr=chart(a,p.phase,final);
+ if(expr&&a.bc==='Durins_Folk'&&p.phase==='special'){
+  const options=vaultOptions(a,expr);
+  if(options.length){
+   const ms=options.length===1?options[0]:options[picks[0]];
+   if(!ms)return toast('Seleziona il rinforzo.');
+   vaultComplete(a,ms,p.base+boost);return;
+  }
+ }
  if(expr&&expr!=='!'&&!(a.bc==='Durins_Folk'&&p.phase==='special')){
   const r=resolve(a,expr),models=Array.from({length:r.n},(_,i)=>r.choices[picks[i]]);
   const possible=r.choices.some(v=>v.known&&!legal(a,[v.model])&&!compositionError(a,[recruitUnit(v)]));
@@ -1517,24 +1536,39 @@ function choose(a){
  close();render();infoBox(['Rinforzi reclutati!',...models.map(v=>v.model)])
  })
 }
-function vaultChoice(a,p,expr){
+function vaultOptions(a,expr){
  const counts=vaultCounts(a),pair=expr==='Vault Warden Team',b=D.bcs.find(x=>x.id===a.bc);
  let options=pair?[vaultModels]:resolve(a,expr).choices.filter(v=>v.known).map(v=>[v.model]);
  if(pair&&count(a)+2>maxSlots(a))options=[['Khazâd Guard'],['Iron Guard']];
  if(pair&&legal(a,vaultModels)&&count(a)+2<=maxSlots(a))options=[['Iron Guard'],['Khazâd Guard']];
  if(counts[0]!==counts[1])options.push([vaultModels[counts[0]<counts[1]?0:1]]);
  options=options.filter(ms=>ms.every(m=>D.profiles[m]&&b.models.includes(m))&&!legal(a,ms)&&!compositionError(a,ms.map(model=>recruitUnit({model}))));
- let h=header(a,'Special Chart · Durin’s Folk')+'<div class="bc-rec-result"><small>Risultato confermato · D6 '+p.final+'</small><strong>'+esc(expr)+'</strong></div>'+resultTable(a,'special',null,p.final,true)+'<p class="bc-rec-note">Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
- modal(h,(action)=>{if(S!==a||state(a)!==p||!available(a))return;
- if(action==='manual'){close();confirmBox('Chiudere il risultato già pagato?',()=>{if(S===a&&state(a)===p&&persist(a,()=>{a.recruitment=null;return true}))render()});return}
- const ms=options[Number(action.slice(4))];if(!action.startsWith('pick')||!ms||legal(a,ms))return;
+ return options;
+}
+function vaultUnits(a,ms){
  const existing=a.h.concat(a.t),missing=ms.length===1&&vaultModels.includes(ms[0]);
  const partner=missing?existing.find(u=>u.model===vaultModels.find(m=>m!==ms[0])&&u.vaultTeam&&!existing.some(v=>v.model===ms[0]&&v.vaultTeam===u.vaultTeam)):null;
  const id=ms.length===2?('vault-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)):partner?.vaultTeam;
  const units=ms.map(model=>{const u=newT();u.model=model;u.g.bw=(D.bwbase[model]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;if(id)u.vaultTeam=id;return u});
- if(persist(a,()=>{a.t=a.t.concat(units);a.tDirty=true;a.recruitment=null;return true})){close();render();infoBox(['Rinforzi reclutati!',...ms])}
+ return units;
+}
+function vaultComplete(a,ms,cost=0){
+ if(!ms||balance(a)<cost||legal(a,ms))return false;
+ const units=vaultUnits(a,ms);if(compositionError(a,units))return false;
+ if(!persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(units);a.tDirty=true;a.recruitment=null;return true}))return false;
+ close();render();infoBox(['Rinforzi reclutati!',...ms]);return true;
+}
+function vaultChoice(a,p,expr){
+ const counts=vaultCounts(a),options=vaultOptions(a,expr);
+ if(options.length===1){vaultComplete(a,options[0]);return}
+ let h=header(a,'Special Chart · Durin’s Folk')+'<div class="bc-rec-result"><small>Risultato confermato · D6 '+p.final+'</small><strong>'+esc(expr)+'</strong></div>'+resultTable(a,'special',null,p.final,true)+'<p class="bc-rec-note">Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
+ modal(h,(action)=>{if(S!==a||state(a)!==p||!available(a))return;
+ if(action==='manual'){close();confirmBox('Chiudere il risultato già pagato?',()=>{if(S===a&&state(a)===p&&persist(a,()=>{a.recruitment=null;return true}))render()});return}
+ const ms=options[Number(action.slice(4))];if(!action.startsWith('pick')||!ms||legal(a,ms))return;
+ vaultComplete(a,ms);
  })
 }
+
 function open(){
  let a=S,t=config(a);if(!t)return infoBox(['Reclutamento','Tabella non disponibile per questa compagnia.']);
  if(!available(a))return infoBox(['Reclutamento','Completa battaglia, ferite, avanzamenti e successione prima di reclutare.']);

@@ -1064,7 +1064,7 @@ window.BCRecruitmentData = {
  function worsened(a,next){const old=new Map(report(a).map(v=>[v.key,Math.max(0,v.n-v.max)]));return report(next).filter(v=>v.n-v.max>(old.get(v.key)||0));}
  function addition(a,units){return worsened(a,{...a,t:a.t.concat(units)});}
  function replacement(a,old,u){return worsened(a,{...a,t:a.t.map(v=>v===old?u:v),h:a.h.map(v=>v===old?u:v)});}
- function html(a){if(!a.bc||window.__tutOpen)return '';const rows=report(a),bad=rows.filter(v=>v.n>v.max);return '<section class="card"><h3>Legalità della compagnia</h3>'+rows.map(v=>'<div class="ro"><span style="flex:1">'+esc(v.label)+'</span><b style="color:'+(v.n>v.max?'#d85a50':'var(--tx)')+'">'+v.n+'/'+v.max+'</b></div>').join('')+'<p role="status">'+(bad.length?'⚠ Limiti superati: '+bad.map(v=>esc(v.label)).join(', '):'✓ Limiti di composizione rispettati')+'</p></section>'}
+ function html(a){if(!a.bc||window.__tutOpen)return '';const rows=report(a),bad=rows.filter(v=>v.n>v.max);return '<section class="card"><h3>Limiti della compagnia</h3>'+rows.map(v=>'<div class="ro"><span style="flex:1">'+esc(v.label)+'</span><b style="color:'+(v.n>v.max?'#d85a50':'var(--tx)')+'">'+v.n+'/'+v.max+'</b></div>').join('')+'<p role="status">'+(bad.length?'⚠ Limiti superati: '+bad.map(v=>esc(v.label)).join(', '):'✓ Limiti di composizione rispettati')+'</p></section>'}
  function editPreview(a,kind,index,field,value,slot,position){
   const u=a[kind]?.[index];if(!u)return [];
   const copy={...u,g:{...u.g,bw:[...(u.g?.bw||[])],aw:[...(u.g?.aw||[])]}};

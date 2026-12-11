@@ -29,6 +29,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Changed / Fixed
 
+- Special Chart: passaggio diretto dopo un 6 naturale, scelta dei rinforzi speciali nella schermata del risultato e rimozione della riconferma Vault Warden; titolo Limiti della compagnia.
+
 - Reclutamento: scelta diretta della configurazione nel risultato, conferma unica e Special Chart separata; gerarchia e reclutamento integrati nelle tessere della panoramica.
 
 - Rating degli avanzamenti e upgrade di compagnia allineato alle soglie implementate.
