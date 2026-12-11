@@ -955,3 +955,76 @@ window.BCRecruitmentData = {
   if(b&&!b.models.includes(name))b.models.push(name);
  }
 })();
+
+/* Step 15A — profile-based Wargear options (Community Edition pp.24,26).
+   Only database-supported loadouts; never erase legacy equipment. */
+(function(){
+ 'use strict';
+ const uniq=a=>[...new Set(a.filter(Boolean))];
+ const armour=/^(?:Light Armour|Armour|Heavy Armour|Dwarf Armour|Heavy Dwarf Armour)$/i;
+ const elf=m=>/^(?:Rivendell|High Elf|Noldorin|Galadhrim|Lothlorien|Lorien|Mirkwood Elf|Mirkwood Ranger|Mirkwood Cavalry|Palace Guard|Wood Elf Sentinel|Guard of the Galadhrim Court)/i.test(m);
+ const hobbit=m=>/^(?:Hobbit|Tookish Hunter|Battlin’ Brandybuck)/i.test(m);
+ // Known Beast profiles; keyword data is not yet complete in the source database.
+ const beast=m=>/^(?:Wild Warg|Fell Warg|Isengard Warg|Bat Swarm|Crebain|War Bat|Giant Mirkwood Spider|Mirkwood (?:Giant|Hunting) Spider|Rhûnish War Drake)$/i.test(m);
+ const exclusive=/^(?:Foe Spear|Iron Shield|Twin Blades|Berserker Blade|Troll Chain|Troll Hand-and-a-half weapon|Troll Spear)$/i;
+ function family(m){
+  if(/^Cave Troll/i.test(m))return m.toLowerCase();
+  if(/^Galadhrim Warrior Elven Spear/i.test(m))return 'galadhrim warrior';
+  return m.replace(/\s+with\s+.+$/i,'').toLowerCase();
+ }
+ function company(a){return D.bcs.find(b=>b.id===a.bc)}
+ function loadouts(a,u){
+  if(!u||!u.model)return [];
+  const b=company(a),m=u.model;
+  if(!b)return [];
+  const candidates=uniq([m,...b.models.filter(v=>family(v)===family(m))]);
+  const out=candidates.filter(v=>Array.isArray(D.bwbase[v])).map(v=>uniq(D.bwbase[v]));
+  if((a.bc==='Rohan'||a.bc==='Paths_of_the_Druadan')&&m==='Rohan Outrider'&&out.length)out.push(uniq([...out[0],'Horse']));
+  if(a.bc==='Rohan'&&m==='Rohan Royal Guard'&&out.length)out.push(uniq([...out[0],'Horse']));
+  if(beast(m)){
+   const current=out.length?out:[[]];
+   return current.flatMap(g=>[g,...['Armour','Heavy Armour'].map(x=>uniq([...g.filter(v=>!armour.test(v)),x]))]);
+  }
+  return out;
+ }
+ function gearAllowed(u,g){
+  if(/Elf Only/i.test(g)&&!elf(u.model))return false;
+  if(/Hobbits only/i.test(g)&&!hobbit(u.model))return false;
+  return true;
+ }
+ function heroOptions(a,u){
+  const b=company(a);if(!b||!u||!u.model)return [];
+  if(beast(u.model))return uniq(loadouts(a,u).flat()).filter(g=>armour.test(g));
+  const own=uniq(loadouts(a,u).flat());
+  const pool=uniq([...b.models.flatMap(m=>D.bwbase[m]||[]),...own,
+   ...(a.bc==='Rohan'||a.bc==='Paths_of_the_Druadan'?['Horse']:[])]);
+  return pool.filter(g=>gearAllowed(u,g)&&(!exclusive.test(g)||own.includes(g))&&(!(b.awex||[]).includes(g)||own.includes(g))).sort();
+ }
+ function options(a,u,isHero,key,index){
+  if(!u||!u.model)return [];
+  const layouts=loadouts(a,u),own=uniq(layouts.flat());
+  if(key==='eq')return beast(u.model)?['Trophy Pelt']:Object.keys(isHero?D.eq.heroHi:D.eq.troop);
+  if(key!=='bw'&&key!=='aw')return [];
+  const g=u.g||{},rest=['bw','aw'].flatMap(k=>(g[k]||[]).filter((v,i)=>v&&!(k===key&&i===index)));
+  if(isHero){
+   const pool=key==='bw'?own:heroOptions(a,u);
+   return pool.filter(v=>gearAllowed(u,v)&&!rest.includes(v));
+  }
+  return own.filter(v=>gearAllowed(u,v)&&!rest.includes(v)&&layouts.some(l=>[...rest,v].every(x=>l.includes(x)))).sort();
+ }
+ function warnings(a,u,isHero){
+  if(!u||!u.model)return [];
+  const g=u.g||{},items=[...(g.bw||[]),...(g.aw||[])].filter(Boolean),out=[];
+  const layouts=loadouts(a,u);
+  if(!isHero&&layouts.length&&!layouts.some(l=>l.length===items.length&&l.every(v=>items.includes(v))))out.push('Combinazione Wargear non corrispondente a un loadout registrato.');
+  if(!isHero&&!layouts.length&&items.length)out.push('Opzioni del profilo non documentate nel database.');
+  if(isHero){
+   const allowed=uniq([...loadouts(a,u).flat(),...heroOptions(a,u)]);
+   const bad=items.filter(v=>!allowed.includes(v));if(bad.length)out.push('Wargear da verificare: '+uniq(bad).join(', ')+'.');
+  }
+  if(items.length!==uniq(items).length)out.push('Wargear duplicata.');
+  if(beast(u.model)&&(g.eq||[]).some(v=>v&&v!=='Trophy Pelt'))out.push('Equipaggiamento Beast da verificare.');
+  return out;
+ }
+ window.BCLegality=Object.freeze({family,loadouts,heroOptions,options,warnings,beast,elf});
+})();
