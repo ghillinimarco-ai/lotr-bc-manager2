@@ -478,9 +478,6 @@
     }
 
     function applyTroopPromotion(unit, option) {
-        const preview=Object.assign({},unit,{model:option.model,g:{...unit.g,bw:option.base,aw:[]}});
-        if(window.BCLegality){const violations=window.BCLegality.replacement(S,unit,preview);if(violations.length){infoBox(['Promozione non consentita',...violations.map(v=>v.label+' '+v.n+'/'+v.max)]);return false}}
-        return finishTroop(unit, function () {
             const base = option.base.slice();
 
             // Retain gear only when the destination profile or one of its
@@ -513,6 +510,9 @@
                 additional.push('');
             }
 
+            const preview=Object.assign({},unit,{model:option.model,g:{...unit.g,bw:base,aw:additional}});
+            if(window.BCLegality){const violations=window.BCLegality.replacement(S,unit,preview);if(violations.length){infoBox(['Promozione non consentita',...violations.map(v=>v.label+' '+v.n+'/'+v.max)]);return false}}
+            return finishTroop(unit, function () {
             unit.model = option.model;
 
             unit.g = Object.assign({}, unit.g, {
