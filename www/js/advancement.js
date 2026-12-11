@@ -224,7 +224,7 @@
 
     function promoteToHero(unit, path, consumeAdvance, rank) {
         const index = S.t.indexOf(unit);
-        if (index < 0) return false;
+        if (index < 0 || (rank && !rankAllowed(S,unit,rank))) return false;
         const hero = buildPromotedHero(unit, path, consumeAdvance, rank);
         if (!hero) return false;
         const oldHeroes = S.h.slice();
@@ -1210,6 +1210,9 @@
     function commandReady(armyData) {
         return !armyData.h.concat(armyData.t).some(u=>u.inj);
     }
+    function commandActive(armyData){
+        return !!(armyData.adv||(armyData.tm&&armyData.tm.run)||tmNow()>0);
+    }
     function troopRating(u){return troop(u).c.rating}
     function commandPending(armyData){
         if(!armyData.commandSuccession)return false;
@@ -1234,18 +1237,19 @@
     }
     function openSuccession(){
         const armyData=S;
+        if(commandActive(armyData)){infoBox(['Successione','Completa prima la battaglia in corso.']);return}
         if(!commandReady(armyData)){infoBox(['Successione','Risolvi prima tutte le ferite dei caduti.']);return}
         const plan=successionPlan(armyData,troopRating);
         if(!plan)return;
         if(plan.complete){delete armyData.commandSuccession;save();render();infoBox(['Gerarchia completata','La compagnia ha ripristinato i gradi vacanti.']);return}
         const rank=plan.rank;
         if(plan.kind==='none'){infoBox(['Successione','Nessun sostituto idoneo al momento. La vacanza rimane registrata.']);return}
-        const choices=plan.candidates.map((u,i)=>'<option value="'+i+'">'+esc(u.name||u.model)+' · '+xpValue(u.xp)+' XP'+(plan.kind==='t'?' · '+troopRating(u)+' pt':'')+'</option>').join('');
+        const choices=plan.candidates.map((u,i)=>'<option value="'+i+'">'+esc((plan.kind==='t'?'Truppa ':'Eroe ')+(armyData[plan.kind].indexOf(u)+1)+' · '+(u.name||u.model))+' · '+xpValue(u.xp)+' XP'+(plan.kind==='t'?' · '+troopRating(u)+' pt':'')+'</option>').join('');
         commandModal('<h3>Successione · '+rank+'</h3><p>'+(plan.kind==='t'?'Nessun eroe disponibile: promozione della truppa con più XP e, a parità, rating più alto.':'Scegli il nuovo '+rank+' tra gli eroi idonei.')+'</p>'+
             '<label>Personaggio</label><select id="bcCommandCandidate"><option value="">Scegli personaggio</option>'+choices+'</select>'+
             (plan.kind==='t'?'<label>Heroic Path</label><select id="bcCommandPath">'+commandPathOptions()+'</select>':'')+
             '<section class="bc-advance-footer">'+commandButton('close','Più tardi')+commandButton('confirm','Conferma successione',true)+'</section>',(action,o)=>{
-            if(action!=='confirm'||S!==armyData||!commandReady(armyData))return;
+            if(action!=='confirm'||S!==armyData||commandActive(armyData)||!commandReady(armyData))return;
             const v=o.querySelector('#bcCommandCandidate').value;
             if(v===''){toast('Scegli il personaggio.');return}
             const unit=plan.candidates[Number(v)],next=successionPlan(armyData,troopRating);
@@ -1270,8 +1274,8 @@
         return armyData.t.filter(u=>commandEligible(u)&&!u.inj);
     }
     function canFoundCommand(armyData){
-        return !armyData.commandSuccession&&!commandHeroes(armyData).length&&
-            initialCandidates(armyData).length>=3;
+        return !!armyData.bc&&!armyData.commandSuccession&&!armyData.h.some(u=>!emp(u))&&
+            commandReady(armyData)&&initialCandidates(armyData).length>=3;
     }
     function foundCommand(armyData,units,paths){
         if(!canFoundCommand(armyData)||units.length!==3||paths.length!==3||
@@ -1288,12 +1292,13 @@
     function openFoundCommand(){
         const armyData=S;
         if(!canFoundCommand(armyData))return;
+        if(commandActive(armyData)){infoBox(['Fondazione','Completa prima la battaglia in corso.']);return}
         const candidates=initialCandidates(armyData);
-        const options='<option value="">Scegli personaggio</option>'+candidates.map((u,i)=>'<option value="'+i+'">'+esc(u.name||u.model)+'</option>').join('');
+        const options='<option value="">Scegli personaggio</option>'+candidates.map((u,i)=>'<option value="'+i+'">'+esc('Truppa '+(armyData.t.indexOf(u)+1)+' · '+(u.name||u.model))+'</option>').join('');
         commandModal('<h3>Fondazione della compagnia</h3><p>Scegli tre membri diversi della compagnia: un Leader e due Sergenti. Ognuno riceve 1 Might, 1 Will, 1 Fate e il proprio Path.</p>'+
             ['Leader','Sargente 1','Sargente 2'].map((rank,i)=>'<section class="bc-command-slot"><b>'+rank+'</b><select id="bcFounder'+i+'">'+options+'</select><select id="bcFounderPath'+i+'">'+commandPathOptions()+'</select></section>').join('')+
             '<section class="bc-advance-footer">'+commandButton('close','Annulla')+commandButton('confirm','Conferma fondazione',true)+'</section>',(action,o)=>{
-            if(action!=='confirm'||S!==armyData||!canFoundCommand(armyData))return;
+            if(action!=='confirm'||S!==armyData||commandActive(armyData)||!canFoundCommand(armyData))return;
             const indexes=[0,1,2].map(i=>o.querySelector('#bcFounder'+i).value);
             const paths=[0,1,2].map(i=>o.querySelector('#bcFounderPath'+i).value);
             if(indexes.some(v=>v==='')||paths.some(v=>!v)||new Set(indexes).size!==3){toast('Scegli tre personaggi diversi e tutti i Path.');return}
