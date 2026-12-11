@@ -380,8 +380,10 @@ if(window.BCNewImages){
   }catch(e){fail()}
   return
  }if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
- const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=v;
- if(p==='h.'+k[1]+'.path'&&k[2]==='path'){S.h[k[1]].g.sp=Array(5).fill('');S.h[k[1]].g.spl=Array(6).fill('')}
+ const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];const oldValue=o[k[k.length-1]];
+ if(/^h\.\d+\.rank$/.test(p)&&!window.__tutOpen&&!BCAdvancement.rankAllowed(S,o,v)){el.value=oldValue||'';infoBox(['Gerarchia non valida','La compagnia può avere un solo Leader e al massimo due Sergenti.']);return}
+ o[k[k.length-1]]=v;
+ if(p==='h.'+k[1]+'.path'&&k[2]==='path'&&v!==oldValue){const h=S.h[k[1]];h.g.sp=Array(5).fill('');h.g.spl=Array(6).fill('');if(!window.__tutOpen&&!oldValue&&v)BCAdvancement.applyInitialPath(h,v)}
  if(p==='bc')raceTheme(S);
 
 if(updateRosterStats(el,p))return;
