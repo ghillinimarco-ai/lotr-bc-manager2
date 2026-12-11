@@ -169,5 +169,13 @@ test('Tutorial guard restores normal interaction outside tutorial',()=>assert.eq
 test('Tutorial legacy action is restricted to its target',()=>{let s={open:true,step:{mode:'spot',advance:'action',sel:'#button'},legacy:true};assert.equal(guard.allowed(s,target('#button')),true);assert.equal(guard.allowed(s,target('#other')),false)});
 test('Tutorial allows internal faction picker change after dialog closes',()=>{const s={open:true,step:{mode:'spot',advance:'action',task:'faction',sel:'.bcui-btn'},armed:true,eventType:'change',factionPick:true};assert.equal(guard.allowed(s,target('select[data-p="bc"]')),true);assert.equal(guard.allowed({...s,factionPick:false},target('select[data-p="bc"]')),false);assert.equal(guard.allowed({...s,armed:false},target('select[data-p="bc"]')),false);assert.equal(guard.allowed({...s,eventType:'click'},target('select[data-p="bc"]')),false);assert.equal(guard.allowed({...s,step:taskStep},target('select[data-p="bc"]')),false)});
 test('Legacy tutorial allows internal faction picker change',()=>assert.equal(guard.allowed({open:true,step:{mode:'spot',advance:'action',sel:'.bcui-btn'},legacy:true,eventType:'change',factionPick:true},target('select[data-p="bc"]')),true));
+const companyLockSource=storage.slice(storage.indexOf('function companyFingerprint(a){'),storage.indexOf('function companyBlockedNotice(){'));
+vm.runInContext(companyLockSource,ctx);
+const lockArmy=()=>{const a={bc:'Minas_Tirith',h:[],t:[{name:'',model:'Warrior'}],infl:0};a.companyBaseline=ctx.companyFingerprint(a);return a};
+test('Unselected company is unlocked',()=>assert.equal(ctx.companyIsLocked({bc:''}),false));
+test('Pristine company can be changed',()=>assert.equal(ctx.companyIsLocked(lockArmy()),false));
+test('Renamed character locks company',()=>{let a=lockArmy();a.t[0].name='Bereg';assert.equal(ctx.protectCompany(a),true);assert.equal(a.companyLocked,true);assert.equal(ctx.companyIsLocked(JSON.parse(JSON.stringify(a))),true)});
+test('Existing company without baseline is protected',()=>assert.equal(ctx.companyIsLocked({bc:'Rohan'}),true));
+test('Company lock remains after reverting edit',()=>{let a=lockArmy();a.infl=1;ctx.protectCompany(a);a.infl=0;assert.equal(ctx.companyIsLocked(a),true)});
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;
