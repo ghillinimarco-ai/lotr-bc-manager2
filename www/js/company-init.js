@@ -386,3 +386,533 @@ inject();
 })();
 }catch(e){console.error('[BCUI-PATCH v25]',e)}
 ;
+
+/* Step 14: reinforcement charts, Community Edition pp. 35–72. @ = profile options; ! = special chart. */
+window.BCRecruitmentData = {
+  "tables": {
+    "Minas_Tirith": [
+      3,
+      "Warrior of Minas Tirith with Shield",
+      "Warrior of Minas Tirith with Bow",
+      "Warrior of Minas Tirith with Spear & Shield",
+      "@Warrior of Minas Tirith",
+      "!",
+      "@Citadel Guard",
+      "@Citadel Guard",
+      "Knight of Minas Tirith",
+      "Knight of Minas Tirith",
+      "Guard of the Fountain Court",
+      "Guard of the Fountain Court"
+    ],
+    "Osgiliath_Ithilien": [
+      3,
+      "@Warrior of Minas Tirith",
+      "@Warrior of Minas Tirith",
+      "Ranger of Gondor",
+      "Ranger of Gondor with Spear",
+      "!",
+      "@Osgiliath Veteran",
+      "@Osgiliath Veteran",
+      "@Osgiliath Veteran",
+      "Knight of Minas Tirith",
+      "Knight of Minas Tirith",
+      "Knight of Minas Tirith"
+    ],
+    "Fiefdoms": [
+      3,
+      "Clansman of Lamedon",
+      "Blackroot Vale Archer",
+      "Axeman of Lossarnach",
+      "Man-at-arms of Dol Amroth",
+      "Knight of Dol Amroth"
+    ],
+    "Fornost": [
+      3,
+      "Warrior of Minas Tirith with Shield",
+      "Warrior of Minas Tirith with Bow",
+      "Warrior of Minas Tirith with Spear & Shield",
+      "Ranger of Arnor",
+      "!",
+      "Knight of Minas Tirith",
+      "Knight of Minas Tirith",
+      "Knight of Minas Tirith",
+      "@Rivendell Warrior",
+      "@Rivendell Warrior",
+      "@Rivendell Warrior"
+    ],
+    "Arnor": [
+      3,
+      "Warrior of Arnor",
+      "Warrior of Arnor",
+      "Ranger of Arnor",
+      "Ranger of Arnor with Spear",
+      "Knight of Arnor"
+    ],
+    "The_Last_Alliance": [
+      4,
+      "@Warrior of Númenór",
+      "@Warrior of Númenór",
+      "@Rivendell Warrior",
+      "@Rivendell Warrior",
+      "@Warrior of Númenór|@Rivendell Warrior"
+    ],
+    "Rohan": [
+      3,
+      "Warrior of Rohan with Shield",
+      "Warrior of Rohan with Shield and Throwing Spear",
+      "Warrior of Rohan with Bow",
+      "@Warrior of Rohan",
+      "!",
+      "Rohan Outrider",
+      "Rohan Royal Guard",
+      "@Rider of Rohan",
+      "Rohan Royal Guard on horse",
+      "Son of Eorl",
+      "Rohan Outrider|Rohan Royal Guard|@Rider of Rohan|Rohan Royal Guard on horse|Son of Eorl"
+    ],
+    "Helms_Deep": [
+      3,
+      "@Warrior of Rohan",
+      "@Warrior of Rohan",
+      "@Helminga",
+      "@Helminga",
+      "@Galadhrim Warrior"
+    ],
+    "Paths_of_the_Druadan": [
+      3,
+      "Warrior of Rohan with Shield",
+      "Warrior of Rohan with Shield and Throwing Spear",
+      "Rohan Outrider",
+      "Woses Warrior",
+      "Warrior of Rohan with Shield|Warrior of Rohan with Shield and Throwing Spear|Rohan Outrider|Woses Warrior"
+    ],
+    "Erebor_Dale": [
+      3,
+      "@Warrior of Dale",
+      "@Warrior of Dale",
+      "@Warrior of Erebor",
+      "@Warrior of Erebor",
+      "Grimhammer"
+    ],
+    "Defenders_of_the_North": [
+      3,
+      "@Warrior of Dale",
+      "@Warrior of Dale",
+      "Knight of Dale",
+      "@Iron Hills Dwarf",
+      "@Iron Hills Dwarf"
+    ],
+    "Lothorien": [
+      4,
+      "@Lothlorien Warrior",
+      "@Lothlorien Warrior",
+      "@Galadhrim Warrior",
+      "@Galadhrim Warrior",
+      "!",
+      "@Galadhrim Knight",
+      "@Galadhrim Knight",
+      "Guard of the Galadhrim Court",
+      "Guard of the Galadhrim Court",
+      "Wood Elf Sentinel",
+      "Wood Elf Sentinel"
+    ],
+    "Rivendell": [
+      4,
+      "Rivendell Warrior",
+      "Rivendell Warrior with Spear and Shield",
+      "Rivendell Warrior with Elf bow",
+      "@Rivendell Warrior",
+      "!",
+      "@Noldorin Exile",
+      "@Noldorin Exile",
+      "@Noldorin Exile",
+      "Rivendell Knight",
+      "Rivendell Knight",
+      "Rivendell Knight"
+    ],
+    "Halls_of_Thranduil": [
+      4,
+      "Mirkwood Elf with Shield",
+      "Mirkwood Elf with Elven-made glaive",
+      "Mirkwood Elf with Elf bow",
+      "@Mirkwood Elf",
+      "!",
+      "@Palace Guard",
+      "@Palace Guard",
+      "Mirkwood Ranger",
+      "Mirkwood Ranger",
+      "Mirkwood Cavalry",
+      "Mirkwood Cavalry"
+    ],
+    "Durins_Folk": [
+      3,
+      "@Dwarf Warrior",
+      "@Dwarf Warrior",
+      "@Dwarf Ranger",
+      "@Dwarf Ranger",
+      "!",
+      "Khazâd Guard",
+      "Khazâd Guard",
+      "Iron Guard",
+      "Iron Guard",
+      "Vault Warden Team",
+      "Vault Warden Team"
+    ],
+    "Iron_Hills": [
+      4,
+      "Iron Hills Dwarf with mattock",
+      "Iron Hills Dwarf with Crossbow",
+      "Iron Hills Dwarf with shield & spear",
+      "@Iron Hills Dwarf",
+      "Iron Hills Goat Rider"
+    ],
+    "Lake_Town": [
+      2,
+      "Lake-town Militia with Light Shield",
+      "Lake-town Militia with Spear",
+      "Lake-town Militia with Bow",
+      "@Lake-town Guard",
+      "2*@Lake-town Guard"
+    ],
+    "Wanderers_in_the_Wild": [
+      3,
+      "@Hobbit|Tookish Hunter|Battlin’ Brandybuck",
+      "@Dwarf Ranger",
+      "@Warrior of Númenór",
+      "@Lothlorien Warrior",
+      "@Hobbit|Tookish Hunter|Battlin’ Brandybuck|@Dwarf Ranger|@Warrior of Númenór|@Lothlorien Warrior"
+    ],
+    "Shire": [
+      2,
+      "Hobbit Militia",
+      "Hobbit Archer",
+      "Hobbit Shiriff",
+      "2*Hobbit Militia",
+      "2*Hobbit Militia|Hobbit Archer|Hobbit Shiriff"
+    ],
+    "Mordor": [
+      3,
+      "Mordor Orc with Spear",
+      "Mordor Orc with Orc bow",
+      "Mordor Orc with Two-handed weapon",
+      "Mordor Orc with Shield",
+      "!",
+      "@Morannon Orc",
+      "@Morannon Orc",
+      "Mordor Uruk-hai",
+      "Warg Rider",
+      "Black Guard of Barad-dûr",
+      "Black Númenórean"
+    ],
+    "Cirith_Ungol": [
+      3,
+      "@Mordor Orc",
+      "@Mordor Orc",
+      "@Mordor Uruk-hai",
+      "@Mordor Uruk-hai",
+      "Giant Mirkwood Spider"
+    ],
+    "Minas_Morgul": [
+      3,
+      "Mordor Orc with Spear",
+      "Mordor Orc with Orc bow",
+      "Mordor Orc with Two-handed weapon",
+      "Mordor Orc with Shield",
+      "!",
+      "Morgul Stalker",
+      "Morgul Stalker",
+      "Black Númenórean",
+      "Black Númenórean",
+      "Spectre",
+      "Spectre"
+    ],
+    "Angmar_Carn_Dum": [
+      3,
+      "Wild Warg",
+      "@Angmar Orc Warrior",
+      "@Angmar Orc Warrior",
+      "@Angmar Orc Warrior",
+      "!",
+      "Warriors of Carn Dum",
+      "Warriors of Carn Dum",
+      "Angmar Warg Rider",
+      "Angmar Warg Rider",
+      "Spectre",
+      "Werewolf"
+    ],
+    "Burning_of_the_Westfold": [
+      3,
+      "@Wildman of Dunland",
+      "@Wildman of Dunland",
+      "@Isengard Orc Warrior",
+      "@Isengard Orc Warrior",
+      "!",
+      "@Uruk-hai Scout",
+      "@Uruk-hai Scout",
+      "@Uruk-hai Scout",
+      "Feral Uruk-hai",
+      "Feral Uruk-hai",
+      "Crebain"
+    ],
+    "Muster_of_Isengard": [
+      3,
+      "@Uruk-hai Scout",
+      "@Uruk-hai Scout",
+      "@Uruk-hai Warrior",
+      "@Uruk-hai Warrior",
+      "!",
+      "Feral Uruk-hai",
+      "Feral Uruk-hai",
+      "Feral Uruk-hai",
+      "Uruk-hai Berserker",
+      "Uruk-hai Berserker",
+      "Uruk-hai Berserker"
+    ],
+    "Wolves_of_Isengard": [
+      4,
+      "Isengard Warg",
+      "Isengard Warg",
+      "2*Isengard Warg",
+      "@Isengard Warg Rider",
+      "@Isengard Warg Rider"
+    ],
+    "Hill_Tribes_of_Dunland": [
+      3,
+      "@Hill Tribesman",
+      "@Hill Tribesman",
+      "@Dunlending Warrior",
+      "@Dunlending Warrior",
+      "!",
+      "Dunlending Huscarl",
+      "Dunlending Huscarl",
+      "Dunlending Huscarl",
+      "Dunlending Horseman",
+      "Dunlending Horseman",
+      "Crebain"
+    ],
+    "Sharkeys_Rogues": [
+      2,
+      "@Ruffian",
+      "@Ruffian",
+      "@Hill Tribesman",
+      "2*@Ruffian",
+      "2*@Hill Tribesman"
+    ],
+    "Moria": [
+      3,
+      "Moria Goblin Warrior with Spear",
+      "Moria Goblin Warrior with Orc bow",
+      "Moria Goblin Warrior with Shield",
+      "2*@Moria Goblin Warrior",
+      "!",
+      "Moria Goblin Prowler",
+      "Moria Goblin Prowler",
+      "Moria Goblin Prowler",
+      "Moria Blackshield",
+      "Moria Blackshield",
+      "Moria Blackshield"
+    ],
+    "Mirkwood": [
+      3,
+      "@Mordor Orc",
+      "@Mordor Orc",
+      "@Moria Goblin Warrior",
+      "Wild Warg",
+      "!",
+      "Moria Goblin Prowler",
+      "@Mordor Warg Rider",
+      "Mirkwood Hunting Spider",
+      "Mirkwood Giant Spider",
+      "Bat Swarm",
+      "Warg Marauder"
+    ],
+    "Harad": [
+      3,
+      "Haradrim Warrior with Spear",
+      "Haradrim Warrior with Spear",
+      "Haradrim Warrior with Bow",
+      "Haradrim Warrior with Bow",
+      "!",
+      "Haradrim Raider with Warspear",
+      "Haradrim Raider with Bow",
+      "Serpent Guard",
+      "Serpent Rider",
+      "@Watcher of Kârna",
+      "Abrakhân Guard"
+    ],
+    "City_of_Umbar": [
+      3,
+      "@Haradrim Warrior",
+      "@Haradrim Warrior",
+      "@Corsair of Umbar",
+      "@Corsair of Umbar",
+      "!",
+      "Corsair Crossbowman",
+      "Corsair Crossbowman",
+      "Corsair Reaver",
+      "Corsair Reaver",
+      "Black Númenórean",
+      "Black Númenórean"
+    ],
+    "Easterlings": [
+      3,
+      "Easterling Warrior with Shield",
+      "Easterling Warrior with Easterling Halberd and shield",
+      "Easterling Warrior with Bow",
+      "@Easterling Warrior",
+      "!",
+      "Easterling Kataphrakt",
+      "Easterling Kataphrakt",
+      "Easterling Kataphrakt",
+      "Dragon Cult Acolyte",
+      "Dragon Cult Acolyte",
+      "Rhûnish War Drake"
+    ],
+    "Grand_Army_of_the_South": [
+      3,
+      "@Haradrim Warrior",
+      "@Mahûd Warrior",
+      "@Khandish Warrior",
+      "@Corsair of Umbar",
+      "!",
+      "@Easterling Warrior",
+      "@Easterling Warrior",
+      "@Easterling Warrior",
+      "Khandish Horseman",
+      "Khandish Horseman",
+      "Half Troll"
+    ],
+    "Dol_Goldur": [
+      4,
+      "Fell Warg",
+      "Hunter Orc",
+      "Hunter Orc with Orc Bow",
+      "Hunter Orc with Two-handed weapon",
+      "!",
+      "@Hunter Orc Warg Rider",
+      "@Hunter Orc Warg Rider",
+      "@Hunter Orc Warg Rider",
+      "@Hunter Orc Warg Rider",
+      "Mirkwood Hunting Spider",
+      "Mirkwood Giant Spider"
+    ],
+    "Goblin_town": [
+      2,
+      "Goblin Warrior",
+      "Goblin Warrior",
+      "Goblin Warrior with Two-handed weapon",
+      "Goblin Warrior with Two-handed weapon",
+      "!",
+      "2*Goblin Warrior",
+      "2*Goblin Warrior",
+      "2*Goblin Warrior",
+      "2*Goblin Warrior",
+      "2*Goblin Mercenary",
+      "2*Goblin Mercenary"
+    ],
+    "Gundabad": [
+      3,
+      "Goblin Mercenary",
+      "Gundabad Orc with Shield",
+      "Gundabad Orc with Spear",
+      "@Gundabad Orc",
+      "!",
+      "Gundabad Berserker",
+      "Gundabad Berserker",
+      "Gundabad Berserker",
+      "Gundabad Berserker",
+      "War Bat",
+      "War Bat"
+    ]
+  },
+  "rare": {
+    "Osgiliath_Ithilien": {
+      "Knight of Minas Tirith": 2
+    },
+    "Fornost": {
+      "Rivendell Warrior": 5
+    },
+    "Durins_Folk": {
+      "Vault Warden Team": 2
+    },
+    "Wanderers_in_the_Wild": {
+      "Hobbit": 4,
+      "Dwarf Ranger": 1,
+      "Warrior of Númenór": 2,
+      "Lothlorien Warrior": 1
+    },
+    "Shire": {
+      "Hobbit Shiriff": 12,
+      "Ranger of the North": 1
+    },
+    "Mordor": {
+      "Black Númenórean": 3
+    },
+    "Cirith_Ungol": {
+      "Giant Mirkwood Spider": 1
+    },
+    "Minas_Morgul": {
+      "Spectre": 3
+    },
+    "Angmar_Carn_Dum": {
+      "Spectre": 3,
+      "Werewolf": 2
+    },
+    "Burning_of_the_Westfold": {
+      "Crebain": 1
+    },
+    "Hill_Tribes_of_Dunland": {
+      "Crebain": 2
+    },
+    "Mirkwood": {
+      "Mirkwood Hunting Spider": 2,
+      "Mirkwood Giant Spider": 2,
+      "Bat Swarm": 1,
+      "Warg Marauder": 1
+    },
+    "Easterlings": {
+      "Rhûnish War Drake": 2
+    },
+    "Grand_Army_of_the_South": {
+      "Half Troll": 3
+    },
+    "Dol_Goldur": {
+      "Mirkwood Hunting Spider": 2,
+      "Mirkwood Giant Spider": 2
+    },
+    "Moria": {
+      "Cave Troll": 1
+    },
+    "Goblin_town": {
+      "Goblin Hulk": 1
+    },
+    "Gundabad": {
+      "Gundabad Ogre": 1,
+      "War Bat": 2
+    }
+  },
+  "limits": {
+    "The_Last_Alliance": 12,
+    "Defenders_of_the_North": 12,
+    "Durins_Folk": 12,
+    "Wolves_of_Isengard": 12,
+    "Shire": 25,
+    "Sharkeys_Rogues": 20,
+    "Moria": 20,
+    "Goblin_town": 25
+  },
+  "special": {
+    "Moria": [
+      "Cave Troll",
+      15
+    ],
+    "Goblin_town": [
+      "Goblin Hulk",
+      15
+    ],
+    "Gundabad": [
+      "Gundabad Ogre",
+      15
+    ]
+  }
+};
