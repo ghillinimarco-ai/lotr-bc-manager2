@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Tutorial faction selection: allow the picker’s internal change event only during the faction task, and scope the preset selection cache to the current army so repeated sessions load troops correctly. Two regression checks.
+
 - Guided tutorial: default-deny interaction guard, retain spotlight after Prova, permit only task targets and explicitly configured dialog controls, and block unrelated pointer, keyboard and form input. Six regression checks.
 
 - Foundation dialog: dynamically remove already assigned characters from the other rank selectors and restore them when released; keep final duplicate validation. Applies to normal play and tutorial. Five regression checks.

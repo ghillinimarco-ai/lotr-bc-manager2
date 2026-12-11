@@ -8,6 +8,8 @@
   if(target.closest('.tut-scene,.tut-ov,.tut-pop-scene'))return true;
   const st=state.step;
   if(!st)return false;
+  // The faction picker closes its modal before dispatching a change on the hidden select.
+  if(state.eventType==='change'&&state.factionPick&&target.closest('select[data-p="bc"]')&&((st.task==='faction'&&state.armed)||(state.legacy&&st.sel==='.bcui-btn'&&st.advance==='action')))return true;
   if(state.dialog){
    if(!state.dialog.contains(target))return false;
    if(st.task)return !!(st.dialogAllow&&target.closest(st.dialogAllow));

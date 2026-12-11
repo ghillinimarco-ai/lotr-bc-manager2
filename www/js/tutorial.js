@@ -1676,7 +1676,7 @@ document.addEventListener('visibilitychange',function(){
       var dialogs=Array.from(document.querySelectorAll('.mdl')).filter(el=>visible(el)&&!el.closest('.tut-out'));
       var dialog=dialogs.at(-1)||null;
       // Preserve the legacy read-only dialog explanation steps; their Next button stays usable.
-      return BCTutorialGuard.allowed({open:true,step:st,armed:taskArmed,dialog:dialog,legacy:!activeChapter,legacyAllowed:allowedTarget},e.target);
+      return BCTutorialGuard.allowed({open:true,step:st,armed:taskArmed,dialog:dialog,legacy:!activeChapter,legacyAllowed:allowedTarget,eventType:e.type,factionPick:e.bcTutorialFactionPick===true},e.target);
     }
     ['pointerdown','mousedown','touchstart','click','dblclick','beforeinput','input','change','keydown','paste','drop','submit','contextmenu','focusin'].forEach(function(type){
       window.addEventListener(type,function(e){
