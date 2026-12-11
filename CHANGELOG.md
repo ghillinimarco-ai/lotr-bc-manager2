@@ -17,7 +17,42 @@ il numero di esecuzione del workflow Build APK.
 
 ## [Unreleased]
 
-Nessuna modifica successiva alla Stable Release.
+### Added
+
+- Avanzamenti di truppe ed eroi ogni 5 XP, con avanzamenti pendenti persistenti.
+- Tabelle di promozione e Heroic Paths della 2nd Community Edition (Beta 1.0).
+- Promozione a eroe con scelta del Path, limiti delle caratteristiche, regole speciali e incantesimi.
+- Dadi virtuali animati per avanzamenti, ferite e tiri aggiuntivi, in popup dedicati.
+- Conferma automatica del tiro con Usa risultati; inserimento manuale sempre disponibile.
+- Avvisi centrali per ferite e avanzamenti pendenti e celebrazioni dorate.
+- Restrizioni On Their Own Path sulle schede e nel motore degli XP.
+
+### Changed / Fixed
+
+- Rating degli avanzamenti e upgrade di compagnia allineato alle soglie implementate.
+- Conservazione degli equipaggiamenti compatibili durante le promozioni.
+- Audit degli incantesimi migliorati e aggiornamento del tutorial.
+- Opzioni di avanzamento leggibili per esteso; pulsanti dadi virtuali accanto alla gestione manuale nelle schede di avanzamento.
+- Conferma unica dei due tiri degli eroi; rimosso il rilancio volontario nel popup dei dadi.
+- Compilazione automatica PWA sul branch di sviluppo, senza deploy di produzione.
+
+### Validation
+
+- Build APK #101 e Deploy PWA #80: superati sulla candidata precedente alle ultime rifiniture.
+- Collaudi funzionali di truppe, eroi, eccezioni e Android confermati dall'utente.
+- Ultime modifiche ai dadi virtuali collaudate nella PWA dall'utente.
+- Nuova compilazione Android e collaudo finale richiesti prima della pubblicazione stabile.
+
+### Known limitations / Next development cycle
+
+- Step 12: cure tramite influenza e limite Fate dipendente dal Path.
+- Step 13: successione Leader/Sergenti e Path degli eroi iniziali.
+- Step 14: reclutamento guidato, Special Chart, modificatori e unità Rare.
+- Step 15: verifica completa dei limiti delle compagnie, equipaggiamenti e profili mancanti.
+- Step 16: scenari e avanzamenti bonus indipendenti dagli XP.
+- Step 17: storico della campagna.
+
+Le eccezioni delle singole compagnie e la legalità degli equipaggiamenti non sono ancora verificate esaustivamente.
 
 ---
 
