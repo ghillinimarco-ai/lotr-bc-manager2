@@ -74,6 +74,7 @@ const SHELL=[
     'js/mfw-ui.js',
     'js/faction-icons.js',
     'js/tutorial-sandbox.js',
+    'js/tutorial-fixtures.js',
     'js/tutorial-chapters.js',
     'js/tutorial-menu.js',
     'js/tutorial.js',
