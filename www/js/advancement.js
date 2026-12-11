@@ -1365,9 +1365,12 @@ function available(a){return !active(a)&&!a.h.concat(a.t).some(u=>u.inj||u.injTr
 function match(model,key){return model===key||model.startsWith(key+' with ')||model.startsWith(key+' ')}
 function rareMatch(model,key){return match(model,key)||(key==='Hobbit'&&/^(Tookish Hunter|Battlin’ Brandybuck)$/.test(model))}
 function maxSlots(a){return window.BCRecruitmentData.limits[a.bc]||15}
+const vaultModels=['Iron Shield Bearer','Foe Spear Wielder'];
+function vaultCounts(a){const all=a.h.concat(a.t);return vaultModels.map(m=>all.filter(u=>u.model===m).length)}
 function legal(a,models){
  if(count(a)+models.reduce((n,m)=>n+(m==='Warg Marauder'?3:1),0)>maxSlots(a))return 'Limite della compagnia raggiunto.';
  const all=a.h.concat(a.t).map(u=>u.model).filter(Boolean).concat(models);
+ if(a.bc==='Durins_Folk'&&vaultModels.some(m=>all.filter(v=>v===m).length>2))return 'Vault Warden Team: Rare 2.';
  const rare=window.BCRecruitmentData.rare[a.bc]||{};
  for(const k of Object.keys(rare))if(all.filter(m=>rareMatch(m,k)).length>rare[k])return 'Limite Rare '+rare[k]+' · '+k;
  if(a.bc==='Defenders_of_the_North'&&all.filter(m=>/^Iron Hills Dwarf/.test(m)).length>all.filter(m=>/^(Warrior of Dale|Knight of Dale)/.test(m)).length)return 'I Nani non possono superare i modelli di Dale.';
@@ -1420,6 +1423,7 @@ function resume(a){let p=state(a);if(!p)return open();if(p.phase==='choose')retu
 function choose(a){
  let p=state(a);if(!p||p.phase!=='choose')return;
  let expr=p.source==='direct'?window.BCRecruitmentData.special[a.bc][0]:chart(a,p.source,p.final);if(!expr)return;
+ if(a.bc==='Durins_Folk'&&p.source==='special')return vaultChoice(a,p,expr);
  let result=resolve(a,expr);
  let slots=result.n;
  const direct=p.source==='direct';
@@ -1443,6 +1447,24 @@ function choose(a){
  }
  if(!persist(a,()=>{a.t=heroes.length?a.t:a.t.concat(units);a.h=a.h.concat(heroes);a.tDirty=true;a.recruitment=null;return true}))return;
  close();render();infoBox(['Rinforzi reclutati!',...models.map(v=>v.model)])
+ })
+}
+function vaultChoice(a,p,expr){
+ const counts=vaultCounts(a),pair=expr==='Vault Warden Team',b=D.bcs.find(x=>x.id===a.bc);
+ let options=pair?[vaultModels]:resolve(a,expr).choices.filter(v=>v.known).map(v=>[v.model]);
+ if(pair&&count(a)+2>maxSlots(a))options=[['Khazâd Guard'],['Iron Guard']];
+ if(pair&&legal(a,vaultModels)&&count(a)+2<=maxSlots(a))options=[['Iron Guard'],['Khazâd Guard']];
+ if(counts[0]!==counts[1])options.push([vaultModels[counts[0]<counts[1]?0:1]]);
+ options=options.filter(ms=>ms.every(m=>D.profiles[m]&&b.models.includes(m))&&!legal(a,ms));
+ let h=header(a,'Special Chart · Durin’s Folk')+'<p>Risultato '+p.final+' · '+esc(expr)+'</p><p>Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
+ modal(h,(action)=>{if(S!==a||state(a)!==p||!available(a))return;
+ if(action==='manual'){close();confirmBox('Chiudere il risultato già pagato?',()=>{if(S===a&&state(a)===p&&persist(a,()=>{a.recruitment=null;return true}))render()});return}
+ const ms=options[Number(action.slice(4))];if(!action.startsWith('pick')||!ms||legal(a,ms))return;
+ const existing=a.h.concat(a.t),missing=ms.length===1&&vaultModels.includes(ms[0]);
+ const partner=missing?existing.find(u=>u.model===vaultModels.find(m=>m!==ms[0])&&u.vaultTeam&&!existing.some(v=>v.model===ms[0]&&v.vaultTeam===u.vaultTeam)):null;
+ const id=ms.length===2?('vault-'+Date.now()+'-'+Math.random().toString(36).slice(2,9)):partner?.vaultTeam;
+ const units=ms.map(model=>{const u=newT();u.model=model;u.g.bw=(D.bwbase[model]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;if(id)u.vaultTeam=id;return u});
+ if(persist(a,()=>{a.t=a.t.concat(units);a.tDirty=true;a.recruitment=null;return true})){close();render();infoBox(['Rinforzi reclutati!',...ms])}
  })
 }
 function open(){
