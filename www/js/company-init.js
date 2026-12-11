@@ -966,6 +966,7 @@ window.BCRecruitmentData = {
  const hobbit=m=>/^(?:Hobbit|Tookish Hunter|Battlin’ Brandybuck)/i.test(m);
  // Known Beast profiles; keyword data is not yet complete in the source database.
  const beast=m=>/^(?:Wild Warg|Fell Warg|Isengard Warg|Bat Swarm|Crebain|War Bat|Giant Mirkwood Spider|Mirkwood (?:Giant|Hunting) Spider|Rhûnish War Drake)$/i.test(m);
+ const riderlessWarg=m=>/^(?:Wild Warg|Fell Warg|Isengard Warg|Warg)$/i.test(m);
  const exclusive=/^(?:Foe Spear|Iron Shield|Twin Blades|Berserker Blade|Troll Chain|Troll Hand-and-a-half weapon|Troll Spear)$/i;
  function family(m){
   if(/^Cave Troll/i.test(m))return m.toLowerCase();
@@ -977,6 +978,7 @@ window.BCRecruitmentData = {
   if(!u||!u.model)return [];
   const b=company(a),m=u.model;
   if(!b)return [];
+  if(riderlessWarg(m))return [[]];
   const candidates=uniq([m,...b.models.filter(v=>family(v)===family(m))]);
   const out=candidates.filter(v=>Array.isArray(D.bwbase[v])).map(v=>uniq(D.bwbase[v]));
   if((a.bc==='Rohan'||a.bc==='Paths_of_the_Druadan')&&m==='Rohan Outrider'&&out.length)out.push(uniq([...out[0],'Horse']));
@@ -1026,7 +1028,7 @@ window.BCRecruitmentData = {
   if(beast(u.model)&&(g.eq||[]).some(v=>v&&v!=='Trophy Pelt'))out.push('Equipaggiamento Beast da verificare.');
   return out;
  }
- window.BCLegality=Object.freeze({family,loadouts,heroOptions,options,warnings,beast,elf});
+ window.BCLegality=Object.freeze({family,loadouts,heroOptions,options,warnings,beast,elf,riderlessWarg});
 })();
 
 /* Step 15B — company composition. Fractions use exact thirds, rounded up
@@ -1063,5 +1065,18 @@ window.BCRecruitmentData = {
  function addition(a,units){return worsened(a,{...a,t:a.t.concat(units)});}
  function replacement(a,old,u){return worsened(a,{...a,t:a.t.map(v=>v===old?u:v),h:a.h.map(v=>v===old?u:v)});}
  function html(a){if(!a.bc||window.__tutOpen)return '';const rows=report(a),bad=rows.filter(v=>v.n>v.max);return '<section class="card"><h3>Legalità della compagnia</h3>'+rows.map(v=>'<div class="ro"><span style="flex:1">'+esc(v.label)+'</span><b style="color:'+(v.n>v.max?'#d85a50':'var(--tx)')+'">'+v.n+'/'+v.max+'</b></div>').join('')+'<p role="status">'+(bad.length?'⚠ Limiti superati: '+bad.map(v=>esc(v.label)).join(', '):'✓ Limiti di composizione rispettati')+'</p></section>'}
- window.BCLegality=Object.freeze({...L,report,worsened,addition,replacement,isBow,isThrow,isCavalry,html});
+ function editPreview(a,kind,index,field,value,slot,position){
+  const u=a[kind]?.[index];if(!u)return [];
+  const copy={...u,g:{...u.g,bw:[...(u.g?.bw||[])],aw:[...(u.g?.aw||[])]}};
+  if(field==='model'){
+   copy.model=value;
+   if(kind==='t'&&(u.bwa||!copy.g.bw.some(Boolean))&&Array.isArray(D.bwbase[value]))copy.g.bw=D.bwbase[value].slice(0,6);
+  }else if(field==='g'&&(slot==='bw'||slot==='aw'))copy.g[slot][position]=value;
+  else return [];
+  return replacement(a,u,copy);
+ }
+ function removal(a,kind,index){return worsened(a,{...a,[kind]:a[kind].filter((_,i)=>i!==index)});}
+ function violations(a){return report(a).filter(v=>v.n>v.max);}
+ function explain(rows){return rows.map(v=>v.label+': '+v.n+' / '+v.max+' consentiti');}
+ window.BCLegality=Object.freeze({...L,report,worsened,addition,replacement,isBow,isThrow,isCavalry,html,editPreview,removal,violations,explain});
 })();
