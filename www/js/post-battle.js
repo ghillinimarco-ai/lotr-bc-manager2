@@ -84,6 +84,7 @@ window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
 if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite e i trattamenti pendenti sulle schede.']);return}
+if(!window.__tutOpen&&BCAdvancement.commandPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.openSuccession();return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(t.id==='tgo'&&S.adv)return;
 e.stopImmediatePropagation();e.preventDefault();
@@ -333,8 +334,8 @@ function skipNext(u){u.miss=true;u.injSkip=true}
 function finish(u,lines){u.inj=0;try{save()}catch(e){}render();notice(lines)}
 function retire(k,u,why){
 var i=S[k==='h'?'h':'t'].indexOf(u),n=nm(u);
-if(i>=0){var a=k==='h'?'h':'t';S[a].splice(i,1);Object.keys(OP).forEach(function(x){if(x.indexOf(a+'.')===0)delete OP[x]})}
-try{save()}catch(e){}render();notice([n+': '+why,'L\'unità e tutti i suoi equipaggiamenti sono stati rimossi dal roster.'])}
+if(i>=0){var a=k==='h'?'h':'t';if(k==='h'&&!window.__tutOpen)BCAdvancement.noteCommandLoss(S,u);S[a].splice(i,1);Object.keys(OP).forEach(function(x){if(x.indexOf(a+'.')===0)delete OP[x]})}
+try{save()}catch(e){}render();notice([n+': '+why,'L\'unità e tutti i suoi equipaggiamenti sono stati rimossi dal roster.'].concat(S.commandSuccession?['Completa la successione nella Panoramica dopo aver risolto tutte le ferite.']:[]))}
 function recovery(u,lines){
 var h=hi(u),av=['arm','leg','hon'].filter(function(x){return h[x]>0});
 if(!av.length){finish(u,lines.concat(['Recupero completo: può giocare la prossima partita come al solito.']));return}
