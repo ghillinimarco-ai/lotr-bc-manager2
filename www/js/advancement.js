@@ -1308,11 +1308,11 @@
             o.remove();tab='h';render();scrollTo(0,0);infoBox(['Compagnia fondata!','Leader e due Sergenti pronti per la battaglia.']);
         });
     }
-    function commandHTML(armyData){
+    function commandHTML(armyData,tile=false){
         if(window.__tutOpen)return '';
         const c=commandCounts(armyData),pending=armyData.commandSuccession;
         if(!armyData.bc&&!pending)return '';
-        return '<section class="card bc-command-card"><h3>Gerarchia della compagnia</h3><p>Leader: '+c.leader+'/1 · Sergenti: '+c.sergeant+'/2</p>'+
+        return (tile?'<section class="tile te bc-summary-tile"><small>Gerarchia della compagnia</small><div class="n bc-rank-n">'+c.leader+'/1 <span>·</span> '+c.sergeant+'/2</div><em>Leader · Sergenti</em>':'<section class="card bc-command-card"><h3>Gerarchia della compagnia</h3><p>Leader: '+c.leader+'/1 · Sergenti: '+c.sergeant+'/2</p>')+
             (c.leader>1||c.sergeant>2?'<p class="bc-command-warning">Gradi in eccesso: correggi le schede degli eroi.</p>':'')+
             (pending?'<p class="bc-command-warning">Successione da completare.</p><button class="btn pri" data-command-open="succession">Gestisci successione</button>':
             canFoundCommand(armyData)?'<button class="btn pri" data-command-open="found">Scegli Leader e Sergenti iniziali</button>':'')+'</section>';
@@ -1416,16 +1416,17 @@ function resultTable(a,phase,p=null,selected=null,paid=false){
  return '<tr class="'+cls.trim()+'" data-recruit-row="'+n+'"><th scope="row">'+n+'</th><td>'+action+'</td>'+(p&&!paid?'<td class="bc-rec-extra">'+(reachable?'+'+(n-p.roll):'—')+'</td>':'')+'</tr>';
  }).join('')+'</tbody></table></div>';
 }
-function resultOptions(a,phase,n){
+function resultOptions(a,phase,n,picks=[]){
  if(phase==='main'&&n===1)return '<p class="bc-rec-note">Nessun modello verrà reclutato.</p>';
  const expr=chart(a,phase,n);
- if(expr==='!')return '<p class="bc-rec-note">Conferma per tirare sulla tabella speciale.</p>'+resultTable(a,'special');
+ if(expr==='!')return '<p class="bc-rec-note">Conferma per tirare sulla tabella speciale.</p>';
  if(!expr)return '<p class="bc-rec-note">Nessuna opzione registrata.</p>';
  if(a.bc==='Durins_Folk'&&phase==='special'&&expr==='Vault Warden Team')return '<ul class="bc-rec-option-list"><li>Iron Shield Bearer</li><li>Foe Spear Wielder</li></ul><p class="bc-rec-note">Squadra di due modelli. Le eventuali sostituzioni vengono proposte alla scelta finale.</p>';
  const result=resolve(a,expr);
- return (result.n>1?'<p class="bc-rec-note">Reclute da scegliere: '+result.n+'</p>':'')+'<ul class="bc-rec-option-list">'+result.choices.map(v=>'<li'+(!v.known?' class="bc-rec-option-unknown"':'')+'>'+esc(v.label||v.model)+(!v.known?' <small>Profilo non disponibile</small>':'')+'</li>').join('')+'</ul>'+(result.choices.length?'':'<p class="bc-rec-note">Nessuna opzione disponibile.</p>')+'<p class="bc-rec-note">I limiti della compagnia vengono verificati alla conferma.</p>';
+ if(a.bc==='Durins_Folk'&&phase==='special')return '<p class="bc-rec-note">Conferma per scegliere la squadra o il rinforzo speciale.</p>';
+ return (result.n>1?'<p class="bc-rec-note">Reclute da scegliere: '+result.n+'</p>':'')+Array.from({length:result.n},(_,i)=>'<div class="bc-rec-inline-pick">'+(result.n>1?'<b>Rinforzo '+(i+1)+'</b>':'')+'<ul class="bc-rec-option-list">'+result.choices.map((v,j)=>'<li><button type="button" class="bc-rec-choice'+(picks[i]===j?' is-picked':'')+'" data-a="pick-'+i+'-'+j+'" aria-pressed="'+(picks[i]===j)+'"'+(!v.known?' disabled':'')+'>'+esc(v.label||v.model)+(!v.known?' · Profilo non disponibile':'')+'</button></li>').join('')+'</ul>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path <select id="bcInlinePath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select></label>':'')+'</div>').join('')+(result.choices.length?'':'<p class="bc-rec-note">Nessuna opzione disponibile.</p>')+'<p class="bc-rec-note">I limiti della compagnia vengono verificati alla conferma.</p>';
 }
-function resultSummary(a,p,n){const extra=n-p.roll;return '<section class="bc-rec-result"><div class="bc-rec-detail-head"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong></div><div class="bc-rec-spend'+(extra?' has-extra':'')+'"><b>+'+extra+' influenza</b><small>'+ (extra?'Punti aggiuntivi per modificare il tiro':'Nessun incremento del tiro')+'</small></div><div class="bc-rec-cost"><span>Spesa totale <b>'+costFor(a,p,n)+'</b></span><span>Residuo <b>'+(balance(a)-costFor(a,p,n))+'</b></span></div><h4>Opzioni di reclutamento</h4>'+resultOptions(a,p.phase,n)+'</section>'}
+function resultSummary(a,p,n,picks=[]){const extra=n-p.roll;return '<section class="bc-rec-result"><div class="bc-rec-detail-head"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong></div><div class="bc-rec-spend'+(extra?' has-extra':'')+'"><b>+'+extra+' influenza</b><small>'+ (extra?'Punti aggiuntivi per modificare il tiro':'Nessun incremento del tiro')+'</small></div><div class="bc-rec-cost"><span>Spesa totale <b>'+costFor(a,p,n)+'</b></span><span>Residuo <b>'+(balance(a)-costFor(a,p,n))+'</b></span></div><h4>Opzioni di reclutamento</h4>'+resultOptions(a,p.phase,n,picks)+'</section>'}
 function rollDialog(a,phase){
  let cost=phase==='main'?config(a)[0]:0;
  let o=modal(header(a,phase==='main'?'Recluta rinforzi':'Special Chart')+'<p>Costo base: '+cost+' influenza. Inserisci il risultato D6.</p>'+resultTable(a,phase)+'<input id="bcRecruitRoll" type="number" min="1" max="6" step="1" inputmode="numeric"><section class="bc-advance-footer">'+btn('close','Annulla')+btn('ok','Conferma tiro',true)+'</section>',(action,o)=>{
@@ -1440,23 +1441,46 @@ function rollDialog(a,phase){
 function showResult(a){
  let p=state(a);if(!p)return open();if(p.phase==='special-wait')return rollDialog(a,'special');
  let max=Math.min(3,6-p.roll,Math.max(0,balance(a)-p.base));
- let selected=p.roll;
- const preview=()=>resultTable(a,p.phase,p,selected)+resultSummary(a,p,selected);
+ let selected=p.roll,picks=[];
+ const preview=()=>resultTable(a,p.phase,p,selected)+resultSummary(a,p,selected,picks);
+ const repaint=o=>{const paths=Array.from(o.querySelectorAll('[id^="bcInlinePath"]'),e=>e.value);o.querySelector('#bcRecruitPreview').innerHTML=preview();paths.forEach((v,i)=>{const el=o.querySelector('#bcInlinePath'+i);if(el)el.value=v})};
  let html=header(a,p.phase==='special'?'Risultato Special Chart':'Risultato reclutamento')+'<p>Tiro originale: <b>'+p.roll+'</b> · Costo base: '+p.base+' influenza.</p><div id="bcRecruitPreview">'+preview()+'</div><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Conferma risultato',true)+'</section>';
  modal(html,(action,o)=>{
  if(S!==a||state(a)!==p||!available(a))return;
  if(action.startsWith('result-')){
   const n=Number(action.slice(7));
   if(!Number.isInteger(n)||n<p.roll||n>p.roll+max||balance(a)<costFor(a,p,n))return;
+  if(selected!==n)picks=[];
   selected=n;
-  o.querySelector('#bcRecruitPreview').innerHTML=preview();
+  repaint(o);
   o.querySelector('[data-a="result-'+n+'"]')?.focus({preventScroll:true});
   return;
+ }
+ if(action.startsWith('pick-')){
+  const [,i,j]=action.split('-').map(Number),expr=chart(a,p.phase,selected);
+  if(!expr||expr==='!')return;
+  const r=resolve(a,expr);if(i<0||i>=r.n||!r.choices[j]?.known)return;
+  picks[i]=j;repaint(o);o.querySelector('[data-a="'+action+'"]')?.focus({preventScroll:true});return;
  }
  if(action!=='ok')return;
  let boost=selected-p.roll;if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<costFor(a,p,selected))return;
  let final=selected;
  if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';if(a.bc==='Helms_Deep')a.infl=balance(a)-p.base;return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo. Costo: '+p.base+' influenza.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
+ const expr=chart(a,p.phase,final);
+ if(expr&&expr!=='!'&&!(a.bc==='Durins_Folk'&&p.phase==='special')){
+  const r=resolve(a,expr),models=Array.from({length:r.n},(_,i)=>r.choices[picks[i]]);
+  const possible=r.choices.some(v=>v.known&&!legal(a,[v.model])&&!compositionError(a,[recruitUnit(v)]));
+  if(!possible){/* Preserve paid-result recovery and manual fallback. */}
+  else{
+   if(models.some(v=>!v||!v.known))return toast('Seleziona tutti i rinforzi.');
+   const error=legal(a,models.map(v=>v.model));if(error)return toast(error);
+   const units=models.map(recruitUnit),violation=compositionError(a,units);if(violation)return toast('Limite superato: '+violation);
+   let heroes=[];
+   if(a.bc==='Wanderers_in_the_Wild')for(let i=0;i<units.length;i++){const path=o.querySelector('#bcInlinePath'+i)?.value;if(!D.paths[path])return toast('Scegli tutti i Path.');let h=Object.assign(newH(),units[i]);h.g=Object.assign(mk(HS),units[i].g);h.mfw=[1,1,1];BCAdvancement.applyInitialPath(h,path);heroes.push(h)}
+   if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.t=heroes.length?a.t:a.t.concat(units);a.h=a.h.concat(heroes);a.tDirty=true;a.recruitment=null;return true}))return;
+   close();render();infoBox(['Rinforzi reclutati!',...models.map(v=>v.model)]);return;
+  }
+ }
  if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.recruitment={bc:a.bc,phase:chart(a,p.phase,final)==='!'?'special-wait':'choose',source:p.phase,final};return true}))return;
  render();resume(a)
  });
@@ -1537,7 +1561,7 @@ function direct(){
  if(persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(u);a.tDirty=true;return true})){close();render();infoBox(['Unità speciale reclutata',picked])}
  })
 }
-function html(a){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
+function html(a,tile=false){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return (tile?'<section class="tile ts bc-summary-tile"><small>Reclutamento</small><div class="n">'+count(a)+'/'+maxSlots(a)+'</div><em>'+config(a)[0]+' influenza · Posti occupati</em>':'<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p>')+'<button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
 document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.dataset.bcRecruit==='direct')direct();else open()},true);
 window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count,outcome,resultTable,costFor,resultOptions,resultSummary});
 })();

@@ -29,6 +29,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Changed / Fixed
 
+- Reclutamento: scelta diretta della configurazione nel risultato, conferma unica e Special Chart separata; gerarchia e reclutamento integrati nelle tessere della panoramica.
+
 - Rating degli avanzamenti e upgrade di compagnia allineato alle soglie implementate.
 - Conservazione degli equipaggiamenti compatibili durante le promozioni.
 - Audit degli incantesimi migliorati e aggiornamento del tutorial.

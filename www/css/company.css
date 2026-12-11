@@ -219,3 +219,16 @@
     #bcRecruitModal .bc-rec-table th:first-child { width:36px; }
     #bcRecruitModal .bc-rec-result { padding:12px; }
 }
+
+/* Inline recruitment selection and summary tiles */
+#bcRecruitModal .bc-rec-option-list li {padding:2px 0;border:0}
+#bcRecruitModal .bc-rec-choice {display:block;width:100%;text-align:left;white-space:normal;overflow-wrap:anywhere;min-height:44px;padding:9px;border:1px solid var(--bd);border-radius:8px;background:transparent;color:var(--tx);font:inherit;cursor:pointer}
+#bcRecruitModal .bc-rec-choice.is-picked {background:color-mix(in srgb,var(--ac) 20%,transparent);border-color:var(--ac);box-shadow:inset 3px 0 var(--ac);font-weight:700}
+#bcRecruitModal .bc-rec-choice:disabled {opacity:.55;cursor:not-allowed}
+#bcRecruitModal .bc-rec-choice:focus-visible {outline:2px solid var(--ac)}
+.bc-rec-inline-pick + .bc-rec-inline-pick {margin-top:12px}
+.tiles .bc-summary-tile {min-width:0;overflow-wrap:anywhere}
+.tiles .bc-summary-tile .btn {width:100%;white-space:normal;margin-top:8px;min-height:36px;font-size:12px}
+.tiles .bc-summary-tile .bc-rank-n {font-size:clamp(18px,3vw,34px)}
+.tiles .bc-summary-tile .bc-rank-n span {font-size:.65em}
+.tiles .bc-summary-tile small {white-space:normal}
