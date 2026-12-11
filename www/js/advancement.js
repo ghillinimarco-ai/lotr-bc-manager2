@@ -1310,13 +1310,26 @@
         Object.keys(OP).forEach(k=>{if(k.startsWith('h.')||k.startsWith('t.'))delete OP[k]});
         return true;
     }
+    // Each slot retains its own choice; candidates assigned elsewhere are omitted.
+    function founderChoices(values,count,slot){
+        const reserved=new Set(values.filter((v,i)=>i!==slot&&v!==''));
+        return Array.from({length:count},(_,i)=>String(i)).filter(v=>!reserved.has(v)||v===values[slot]);
+    }
+    function syncFounderChoices(selects,catalogue){
+        const values=selects.map(el=>el.value);
+        selects.forEach((el,slot)=>{
+            const allowed=new Set(founderChoices(values,catalogue.length-1,slot));
+            el.replaceChildren(...catalogue.filter(o=>o.value===''||allowed.has(o.value)).map(o=>o.cloneNode(true)));
+            el.value=values[slot];
+        });
+    }
     function openFoundCommand(){
         const armyData=S;
         if(!canFoundCommand(armyData))return;
         if(commandActive(armyData)){infoBox(['Fondazione','Completa prima la battaglia in corso.']);return}
         const candidates=initialCandidates(armyData);
         const options='<option value="">Scegli personaggio</option>'+candidates.map((u,i)=>'<option value="'+i+'">'+esc('Truppa '+(armyData.t.indexOf(u)+1)+' · '+(u.name||u.model))+'</option>').join('');
-        commandModal('<h3>Fondazione della compagnia</h3><p>Scegli tre membri diversi della compagnia: un Leader e due Sergenti. Ognuno riceve 1 Might, 1 Will, 1 Fate e il proprio Path.</p>'+
+        const modal=commandModal('<h3>Fondazione della compagnia</h3><p>Scegli tre membri diversi della compagnia: un Leader e due Sergenti. Ognuno riceve 1 Might, 1 Will, 1 Fate e il proprio Path.</p>'+
             ['Leader','Sargente 1','Sargente 2'].map((rank,i)=>'<section class="bc-command-slot"><b>'+rank+'</b><select id="bcFounder'+i+'">'+options+'</select><select id="bcFounderPath'+i+'">'+commandPathOptions()+'</select></section>').join('')+
             '<section class="bc-advance-footer">'+commandButton('close','Annulla')+commandButton('confirm','Conferma fondazione',true)+'</section>',(action,o)=>{
             if(action!=='confirm'||S!==armyData||commandActive(armyData)||!canFoundCommand(armyData))return;
@@ -1326,6 +1339,10 @@
             if(!foundCommand(armyData,indexes.map(v=>candidates[Number(v)]),paths)){toast('Fondazione non salvata.');return}
             o.remove();tab='h';render();scrollTo(0,0);if(window.__tutChapter!=='company')infoBox(['Compagnia fondata!','Leader e due Sergenti pronti per la battaglia.']);
         });
+        const selects=[0,1,2].map(i=>modal.querySelector('#bcFounder'+i));
+        const catalogue=Array.from(selects[0].options).map(o=>o.cloneNode(true));
+        selects.forEach(el=>el.addEventListener('change',()=>syncFounderChoices(selects,catalogue)));
+        syncFounderChoices(selects,catalogue);
     }
     function commandHTML(armyData,tile=false){
         if(window.__tutOpen&&!window.__tutChapter)return '';
@@ -1348,6 +1365,8 @@
     window.BCAdvancement = Object.freeze({
         XP_STEP,
         rankAllowed,
+        founderChoices,
+        syncFounderChoices,
         noteCommandLoss,
         commandPending,
         openSuccession,

@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Foundation dialog: dynamically remove already assigned characters from the other rank selectors and restore them when released; keep final duplicate validation. Applies to normal play and tutorial. Five regression checks.
+
 - Step 19.2 fix: suspend tutorial spotlight during real dialogs, restore focus after dismissal, and integrate foundation success into the lesson instead of showing a duplicate popup.
 
 - Step 19.2: activate standalone company and character lessons with real foundation, rename exercises, sandbox fixtures and completion tracking. Legacy full tutorial remains available during migration.

@@ -141,5 +141,20 @@ test('Unavailable storage does not crash tutorial progress',()=>{let p=makeProgr
 test('Ready tutorial chapters have lessons',()=>{for(const c of chapters.filter(c=>c.ready)){const l=ctx.BCTutorialLessons[c.id];assert.ok(l.length>=5);assert.equal(l[0].mode,'modal');assert.equal(l.at(-1).mode,'modal');assert.ok(l.some(s=>s.task));}});
 test('Company lesson includes real foundation task',()=>assert.ok(ctx.BCTutorialLessons.company.some(s=>s.task==='command'&&s.sel==='[data-command-open="found"]')));
 test('Characters lesson includes interactive rename',()=>assert.ok(ctx.BCTutorialLessons.characters.some(s=>s.task==='rename')));
+test('Founder options exclude other assigned candidates',()=>eq(A.founderChoices(['0','','2'],5,1),['1','3','4']));
+test('Founder keeps its own selected candidate',()=>eq(A.founderChoices(['0','1','2'],4,0),['0','3']));
+test('Founder released candidate becomes available again',()=>eq(A.founderChoices(['','1','2'],4,1),['0','1','3']));
+test('Founder options initially include all candidates',()=>eq(A.founderChoices(['','',''],3,2),['0','1','2']));
+test('Founder dropdown refresh preserves choices and restores released options',()=>{
+ const option=v=>({value:v,cloneNode(){return option(v)}});
+ const catalogue=['','0','1','2','3'].map(option);
+ const selects=['0','1',''].map(value=>({value,options:[],replaceChildren(...opts){this.options=opts;this.value=''}}));
+ A.syncFounderChoices(selects,catalogue);
+ eq(selects.map(s=>s.value),['0','1','']);
+ eq(selects[2].options.map(o=>o.value),['','2','3']);
+ selects[0].value='3';A.syncFounderChoices(selects,catalogue);
+ eq(selects[2].options.map(o=>o.value),['','0','2']);
+ eq(selects.map(s=>s.value),['3','1','']);
+});
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;
