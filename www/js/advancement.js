@@ -478,6 +478,8 @@
     }
 
     function applyTroopPromotion(unit, option) {
+        const preview=Object.assign({},unit,{model:option.model,g:{...unit.g,bw:option.base,aw:[]}});
+        if(window.BCLegality){const violations=window.BCLegality.replacement(S,unit,preview);if(violations.length){infoBox(['Promozione non consentita',...violations.map(v=>v.label+' '+v.n+'/'+v.max)]);return false}}
         return finishTroop(unit, function () {
             const base = option.base.slice();
 
@@ -1420,6 +1422,8 @@ function showResult(a){
  })
 }
 function resume(a){let p=state(a);if(!p)return open();if(p.phase==='choose')return choose(a);return showResult(a)}
+function recruitUnit(v){const u=newT();u.model=v.model;u.g.bw=[...new Set([...(D.bwbase[v.model]||[]),...(v.extra||[])])];while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u}
+function compositionError(a,units){return window.BCLegality?window.BCLegality.addition(a,units).map(v=>v.label+' '+v.n+'/'+v.max).join(', '):''}
 function choose(a){
  let p=state(a);if(!p||p.phase!=='choose')return;
  let expr=p.source==='direct'?window.BCRecruitmentData.special[a.bc][0]:chart(a,p.source,p.final);if(!expr)return;
@@ -1428,19 +1432,19 @@ function choose(a){
  let slots=result.n;
  const direct=p.source==='direct';
  let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc((v.label||v.model)+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
- let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti Rare e numerici vengono verificati alla conferma. Verifica manualmente i limiti di equipaggiamento.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
+ let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti della compagnia vengono verificati alla conferma.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
  if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore (solo se non consentito)');
  html+=btn('manual','Gestione manuale del risultato');
  modal(html,(action,o)=>{
  if(S!==a||state(a)!==p||!available(a))return;
- if(action==='lower'&&!direct){if(result.n===1&&result.choices.some(v=>v.known&&!legal(a,[v.model]))){toast('Il risultato contiene un rinforzo disponibile.');return}let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
+ if(action==='lower'&&!direct){if(result.n===1&&result.choices.some(v=>v.known&&!legal(a,[v.model])&&!compositionError(a,[recruitUnit(v)]))){toast('Il risultato contiene un rinforzo disponibile.');return}let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
  if(action==='manual'){close();confirmBox('Chiudere il reclutamento già pagato e gestire manualmente i rinforzi?',()=>{if(S!==a||state(a)!==p)return;if(persist(a,()=>{a.recruitment=null;return true})){close();render()}});return}
  if(action!=='ok')return;
  let picks=Array.from({length:slots},(_,i)=>o.querySelector('#bcRecruitPick'+i).value);
  if(picks.some(v=>v==='')){toast('Seleziona tutti i rinforzi.');return}
  let models=picks.map(v=>result.choices[+v]);if(models.some(v=>!v||!v.known))return;
  let error=legal(a,models.map(v=>v.model));if(error){toast(error);return}
- let units=models.map(v=>{let u=newT();u.model=v.model;u.g.bw=[...new Set([...(D.bwbase[v.model]||[]),...(v.extra||[])])];while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u});
+ let units=models.map(recruitUnit);const violation=compositionError(a,units);if(violation){toast('Limite superato: '+violation);return}
  let heroes=[];
  if(a.bc==='Wanderers_in_the_Wild'){
  for(let i=0;i<units.length;i++){let path=o.querySelector('#bcRecruitPath'+i).value;if(!D.paths[path]){toast('Scegli tutti i Path.');return}let h=Object.assign(newH(),units[i]);h.g=Object.assign(mk(HS),units[i].g);h.mfw=[1,1,1];BCAdvancement.applyInitialPath(h,path);heroes.push(h)}
@@ -1455,7 +1459,7 @@ function vaultChoice(a,p,expr){
  if(pair&&count(a)+2>maxSlots(a))options=[['Khazâd Guard'],['Iron Guard']];
  if(pair&&legal(a,vaultModels)&&count(a)+2<=maxSlots(a))options=[['Iron Guard'],['Khazâd Guard']];
  if(counts[0]!==counts[1])options.push([vaultModels[counts[0]<counts[1]?0:1]]);
- options=options.filter(ms=>ms.every(m=>D.profiles[m]&&b.models.includes(m))&&!legal(a,ms));
+ options=options.filter(ms=>ms.every(m=>D.profiles[m]&&b.models.includes(m))&&!legal(a,ms)&&!compositionError(a,ms.map(model=>recruitUnit({model}))));
  let h=header(a,'Special Chart · Durin’s Folk')+'<p>Risultato '+p.final+' · '+esc(expr)+'</p><p>Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
  modal(h,(action)=>{if(S!==a||state(a)!==p||!available(a))return;
  if(action==='manual'){close();confirmBox('Chiudere il risultato già pagato?',()=>{if(S===a&&state(a)===p&&persist(a,()=>{a.recruitment=null;return true}))render()});return}
@@ -1489,6 +1493,7 @@ function direct(){
  let picked=o.querySelector('#bcDirectProfile').value;
  if(!options.includes(picked)||legal(a,[picked]))return toast('Profilo non disponibile o limite raggiunto.');
  let u=newT();u.model=picked;u.g.bw=(D.bwbase[picked]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;
+ const violation=compositionError(a,[u]);if(violation)return toast('Limite superato: '+violation);
  if(persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(u);a.tDirty=true;return true})){close();render();infoBox(['Unità speciale reclutata',picked])}
  })
 }
