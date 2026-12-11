@@ -175,18 +175,12 @@
         return true;
     }
 
-    function promoteToHero(unit, path, consumeAdvance) {
-        const index = S.t.indexOf(unit);
-
-        if (index < 0 || !unit.model || ownPath(unit)) return false;
-
-        if (consumeAdvance && pending(unit) === 0) {
-            return false;
-        }
-
+    function buildPromotedHero(unit, path, consumeAdvance, rank) {
+        if (!unit || !unit.model || ownPath(unit) ||
+            (consumeAdvance && pending(unit) === 0)) return null;
         const hero = Object.assign(newH(), unit);
 
-        hero.rank = '';
+        hero.rank = rank || '';
         hero.pre = 0;
         
         hero.mod = Array.from({length: 9}, function (_, i) {
@@ -213,7 +207,7 @@
         });
 
         if (!applyInitialPath(hero, path)) {
-            return false;
+            return null;
         }
 
         setPending(
@@ -225,6 +219,14 @@
         hero.bx = [];
         hero.kl = 0;
         delete hero.advTroopRoll;
+        return hero;
+    }
+
+    function promoteToHero(unit, path, consumeAdvance, rank) {
+        const index = S.t.indexOf(unit);
+        if (index < 0) return false;
+        const hero = buildPromotedHero(unit, path, consumeAdvance, rank);
+        if (!hero) return false;
         const oldHeroes = S.h.slice();
         const oldTroops = S.t.slice();
         const oldDirty = S.tDirty;
@@ -1157,8 +1159,170 @@
         if(window.BCDice)window.BCDice.attach(overlay,state.values.map((_,i)=>({selector:'#bcHeroRoll'+i,count:2})));
     }
 
+    /* Step 13: leadership and succession (Community Edition pp. 5, 7). */
+    function commandHeroes(armyData) {
+        return armyData.h.filter(u=>u.model);
+    }
+    function commandCounts(armyData) {
+        const hs=commandHeroes(armyData);
+        return {leader:hs.filter(u=>u.rank==='Leader').length,
+            sergeant:hs.filter(u=>u.rank==='Sargente'||u.rank==='Sergeant').length};
+    }
+    function commandEligible(unit) {
+        return !!(unit&&unit.model&&!ownPath(unit));
+    }
+    function rankAllowed(armyData,unit,rank) {
+        if(!rank)return true;
+        if(!commandEligible(unit))return false;
+        if(rank!=='Leader'&&rank!=='Sargente')return false;
+        const others=commandHeroes(armyData).filter(h=>h!==unit);
+        return rank==='Leader'?!others.some(h=>h.rank==='Leader'):
+            others.filter(h=>h.rank==='Sargente'||h.rank==='Sergeant').length<2;
+    }
+    function noteCommandLoss(armyData,unit) {
+        if(!unit||!unit.model||!['Leader','Sargente','Sergeant'].includes(unit.rank))return false;
+        const c=commandCounts(armyData),old=armyData.commandSuccession||{};
+        armyData.commandSuccession={leader:Math.max(c.leader?1:0,old.leader||0),
+            sergeant:Math.min(2,Math.max(c.sergeant,old.sergeant||0))};
+        return true;
+    }
+    function successorTroops(armyData,ratingFn) {
+        const eligible=armyData.t.filter(u=>commandEligible(u)&&!u.inj);
+        if(!eligible.length)return [];
+        const xp=Math.max(...eligible.map(u=>xpValue(u.xp)));
+        const same=eligible.filter(u=>xpValue(u.xp)===xp);
+        const best=Math.max(...same.map(u=>Number(ratingFn(u))||0));
+        return same.filter(u=>(Number(ratingFn(u))||0)===best);
+    }
+    function successionPlan(armyData,ratingFn) {
+        const target=armyData.commandSuccession;
+        if(!target)return null;
+        const c=commandCounts(armyData),hs=commandHeroes(armyData).filter(commandEligible);
+        const free=hs.filter(u=>!u.rank&&!u.inj);
+        let rank=c.leader<target.leader?'Leader':c.sergeant<target.sergeant?'Sargente':'';
+        if(!rank)return {complete:true};
+        let candidates=rank==='Leader'?hs.filter(u=>['Sargente','Sergeant'].includes(u.rank)&&!u.inj):free;
+        if(rank==='Leader'&&!candidates.length)candidates=free;
+        if(candidates.length)return {rank,kind:'h',candidates};
+        const troops=successorTroops(armyData,ratingFn);
+        return troops.length?{rank,kind:'t',candidates:troops}:{rank,kind:'none',candidates:[]};
+    }
+    function commandReady(armyData) {
+        return !armyData.h.concat(armyData.t).some(u=>u.inj);
+    }
+    function troopRating(u){return troop(u).c.rating}
+    function commandPending(armyData){
+        if(!armyData.commandSuccession)return false;
+        const p=successionPlan(armyData,troopRating);
+        return !!(p&&!p.complete&&p.kind!=='none');
+    }
+    function commandPathOptions(){
+        return '<option value="">Scegli Path</option>'+Object.keys(D.paths).map(p=>'<option value="'+esc(p)+'">Path of '+esc(p)+'</option>').join('');
+    }
+    function commandModal(html,handler){
+        const old=document.getElementById('bcCommandModal');if(old)old.remove();
+        const o=document.createElement('div');o.id='bcCommandModal';o.className='mdl';
+        o.innerHTML='<div class="mb bc-command-dialog" role="dialog" aria-modal="true">'+html+'</div>';
+        o.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-command-action]');if(!b)return;
+            if(b.dataset.commandAction==='close'){o.remove();return}
+            handler(b.dataset.commandAction,o);
+        });
+        document.body.appendChild(o);return o;
+    }
+    function commandButton(action,label,primary=false){
+        return '<button type="button" class="btn'+(primary?' pri':'')+'" data-command-action="'+action+'">'+esc(label)+'</button>';
+    }
+    function openSuccession(){
+        const armyData=S;
+        if(!commandReady(armyData)){infoBox(['Successione','Risolvi prima tutte le ferite dei caduti.']);return}
+        const plan=successionPlan(armyData,troopRating);
+        if(!plan)return;
+        if(plan.complete){delete armyData.commandSuccession;save();render();infoBox(['Gerarchia completata','La compagnia ha ripristinato i gradi vacanti.']);return}
+        const rank=plan.rank;
+        if(plan.kind==='none'){infoBox(['Successione','Nessun sostituto idoneo al momento. La vacanza rimane registrata.']);return}
+        const choices=plan.candidates.map((u,i)=>'<option value="'+i+'">'+esc(u.name||u.model)+' · '+xpValue(u.xp)+' XP'+(plan.kind==='t'?' · '+troopRating(u)+' pt':'')+'</option>').join('');
+        commandModal('<h3>Successione · '+rank+'</h3><p>'+(plan.kind==='t'?'Nessun eroe disponibile: promozione della truppa con più XP e, a parità, rating più alto.':'Scegli il nuovo '+rank+' tra gli eroi idonei.')+'</p>'+
+            '<label>Personaggio</label><select id="bcCommandCandidate"><option value="">Scegli personaggio</option>'+choices+'</select>'+
+            (plan.kind==='t'?'<label>Heroic Path</label><select id="bcCommandPath">'+commandPathOptions()+'</select>':'')+
+            '<section class="bc-advance-footer">'+commandButton('close','Più tardi')+commandButton('confirm','Conferma successione',true)+'</section>',(action,o)=>{
+            if(action!=='confirm'||S!==armyData||!commandReady(armyData))return;
+            const v=o.querySelector('#bcCommandCandidate').value;
+            if(v===''){toast('Scegli il personaggio.');return}
+            const unit=plan.candidates[Number(v)],next=successionPlan(armyData,troopRating);
+            if(!next||next.rank!==rank||next.kind!==plan.kind||!next.candidates.includes(unit)){o.remove();openSuccession();return}
+            if(plan.kind==='t'){
+                const path=o.querySelector('#bcCommandPath').value;
+                if(!path){toast('Scegli il Path.');return}
+                if(!promoteToHero(unit,path,false,rank))return;
+            }else{
+                if(!rankAllowed(armyData,unit,rank))return;
+                const prev=unit.rank;unit.rank=rank;
+                if(!save()){unit.rank=prev;toast('Successione non salvata.');return}
+            }
+            o.remove();render();
+            // The promotion celebration remains visible before the next succession.
+            const p=successionPlan(armyData,troopRating);
+            if(p&&p.complete){delete armyData.commandSuccession;save();render();toast('Gerarchia completata!')}
+            else toast('Successione registrata. Completa eventuali altri gradi dalla Panoramica.');
+        });
+    }
+    function initialCandidates(armyData){
+        return armyData.t.filter(u=>commandEligible(u)&&!u.inj);
+    }
+    function canFoundCommand(armyData){
+        return !armyData.commandSuccession&&!commandHeroes(armyData).length&&
+            initialCandidates(armyData).length>=3;
+    }
+    function foundCommand(armyData,units,paths){
+        if(!canFoundCommand(armyData)||units.length!==3||paths.length!==3||
+            new Set(units).size!==3||!units.every(u=>initialCandidates(armyData).includes(u)))return false;
+        const promoted=units.map((u,i)=>buildPromotedHero(u,paths[i],false,i===0?'Leader':'Sargente'));
+        if(promoted.some(u=>!u))return false;
+        const oldH=armyData.h,oldT=armyData.t,oldDirty=armyData.tDirty;
+        armyData.h=oldH.filter(u=>!emp(u)).concat(promoted);
+        armyData.t=oldT.filter(u=>!units.includes(u));armyData.tDirty=true;
+        if(!save()){armyData.h=oldH;armyData.t=oldT;armyData.tDirty=oldDirty;return false}
+        Object.keys(OP).forEach(k=>{if(k.startsWith('h.')||k.startsWith('t.'))delete OP[k]});
+        return true;
+    }
+    function openFoundCommand(){
+        const armyData=S;
+        if(!canFoundCommand(armyData))return;
+        const candidates=initialCandidates(armyData);
+        const options='<option value="">Scegli personaggio</option>'+candidates.map((u,i)=>'<option value="'+i+'">'+esc(u.name||u.model)+'</option>').join('');
+        commandModal('<h3>Fondazione della compagnia</h3><p>Scegli tre membri diversi della compagnia: un Leader e due Sergenti. Ognuno riceve 1 Might, 1 Will, 1 Fate e il proprio Path.</p>'+
+            ['Leader','Sargente 1','Sargente 2'].map((rank,i)=>'<section class="bc-command-slot"><b>'+rank+'</b><select id="bcFounder'+i+'">'+options+'</select><select id="bcFounderPath'+i+'">'+commandPathOptions()+'</select></section>').join('')+
+            '<section class="bc-advance-footer">'+commandButton('close','Annulla')+commandButton('confirm','Conferma fondazione',true)+'</section>',(action,o)=>{
+            if(action!=='confirm'||S!==armyData||!canFoundCommand(armyData))return;
+            const indexes=[0,1,2].map(i=>o.querySelector('#bcFounder'+i).value);
+            const paths=[0,1,2].map(i=>o.querySelector('#bcFounderPath'+i).value);
+            if(indexes.some(v=>v==='')||paths.some(v=>!v)||new Set(indexes).size!==3){toast('Scegli tre personaggi diversi e tutti i Path.');return}
+            if(!foundCommand(armyData,indexes.map(v=>candidates[Number(v)]),paths)){toast('Fondazione non salvata.');return}
+            o.remove();tab='h';render();scrollTo(0,0);infoBox(['Compagnia fondata!','Leader e due Sergenti pronti per la battaglia.']);
+        });
+    }
+    function commandHTML(armyData){
+        if(window.__tutOpen)return '';
+        const c=commandCounts(armyData),pending=armyData.commandSuccession;
+        if(!armyData.bc&&!pending)return '';
+        return '<section class="card bc-command-card"><h3>Gerarchia della compagnia</h3><p>Leader: '+c.leader+'/1 · Sergenti: '+c.sergeant+'/2</p>'+
+            (c.leader>1||c.sergeant>2?'<p class="bc-command-warning">Gradi in eccesso: correggi le schede degli eroi.</p>':'')+
+            (pending?'<p class="bc-command-warning">Successione da completare.</p><button class="btn pri" data-command-open="succession">Gestisci successione</button>':
+            canFoundCommand(armyData)?'<button class="btn pri" data-command-open="found">Scegli Leader e Sergenti iniziali</button>':'')+'</section>';
+    }
+    document.addEventListener('click',e=>{
+        const b=e.target.closest&&e.target.closest('[data-command-open]');
+        if(!b)return;e.stopImmediatePropagation();e.preventDefault();
+        if(b.dataset.commandOpen==='found')openFoundCommand();else openSuccession();
+    },true);
+
     window.BCAdvancement = Object.freeze({
         XP_STEP,
+        rankAllowed,
+        noteCommandLoss,
+        commandPending,
+        openSuccession,
+        commandHTML,
         ownPath,
         pending,
         setPending,
