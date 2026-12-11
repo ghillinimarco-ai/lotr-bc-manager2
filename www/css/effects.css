@@ -73,3 +73,11 @@ body[data-th="mordor"] #crest,body[data-th="mordor"] .cr,body[data-th="mordor"] 
 .bc-treatment-row .bc-treatment-button{display:block;width:100%;white-space:normal;padding:11px 9px;border:1px solid #bc5555;font-weight:700;box-sizing:border-box}
 #injMdl .advo{box-sizing:border-box;overflow-wrap:anywhere;line-height:1.35}
 #injMdl .advo small{white-space:normal;overflow-wrap:anywhere}
+
+/* Company leadership and founding */
+.bc-command-card{margin:12px 0}.bc-command-card>p{white-space:normal;line-height:1.4}.bc-command-card .btn{width:100%;white-space:normal;box-sizing:border-box}.bc-command-warning{font-weight:700;color:var(--ac,#385c98)}
+#bcCommandModal .bc-command-dialog{display:block!important;max-height:88vh;overflow:auto;box-sizing:border-box}
+#bcCommandModal .bc-command-dialog>p{display:block!important;white-space:normal;line-height:1.4}
+#bcCommandModal select{display:block;width:100%;min-width:0;margin:6px 0 10px;box-sizing:border-box}
+#bcCommandModal .bc-command-slot{display:flex!important;flex-direction:column;align-items:stretch;min-width:0;padding:10px 0;border-top:1px solid var(--bd,#c7d1dc)}
+#bcCommandModal .bc-advance-footer{margin-top:12px}
