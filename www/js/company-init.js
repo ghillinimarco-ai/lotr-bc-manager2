@@ -916,3 +916,30 @@ window.BCRecruitmentData = {
     ]
   }
 };
+
+/* Step 14 profile reconciliation — user-supplied Ogre and Cave Troll profiles;
+   Goblin Hulk uses the Ogre profile (Community Edition p. 71). */
+(function(){
+ const addModel=(id,name)=>{const b=D.bcs.find(x=>x.id===id);if(b&&!b.models.includes(name))b.models.push(name)};
+ const gear=(id,items)=>{const b=D.bcs.find(x=>x.id===id);if(b)items.forEach(v=>{if(!b.wargear.includes(v))b.wargear.push(v)})};
+ addModel('Lothorien','Guard of the Galadhrim Court');
+ addModel('Lothorien','Wood Elf Sentinel');
+ addModel('Gundabad','War Bat');
+ gear('Lothorien',['Heavy Armour','Elven Pike (Elf Only)','Elven Cloak','Elven 1H Weapon (Elf Only)','Elf Bow']);
+ const monsters=[
+ ['Gundabad','Gundabad Ogre',[8,5,6,6,5,3,3,7,7,59],['1H Weapon']],
+ ['Goblin_town','Goblin Hulk',[8,5,6,6,5,3,3,7,7,59],['1H Weapon']],
+ ['Moria','Cave Troll with Hand-and-a-half weapon',[6,6,4,6,6,3,3,6,9,75],['Troll Chain','Troll Hand-and-a-half weapon']],
+ ['Moria','Cave Troll with Troll Spear',[6,6,4,6,6,3,3,6,9,75],['Troll Chain','Troll Spear']]
+ ];
+ Object.assign(D.wg.base,{'Troll Chain':0,'Troll Hand-and-a-half weapon':5,'Troll Spear':5});
+ for(const [id,name,profile,bw] of monsters){
+  D.profiles[name]=profile;D.bwbase[name]=bw;addModel(id,name);gear(id,bw);
+ }
+ D.bcMonsterRules={
+  'Gundabad Ogre':'Ancient Enemies (Dwarf), Ancient Enemies (Elf), Dominant (3), Terror; Relentless Advance (when commanded by Azog).',
+  'Goblin Hulk':'Gundabad Ogre profile, Goblin keyword; Ancient Enemies (Dwarf), Ancient Enemies (Elf), Dominant (3), Terror.',
+  'Cave Troll with Hand-and-a-half weapon':'Dominant (3), Terror, Throw Stones (12", Strength 8); Troll Chain (3", Strength 5).',
+  'Cave Troll with Troll Spear':'Dominant (3), Terror, Throw Stones (12", Strength 8); Troll Chain (3", Strength 5); Troll Spear: natural 6 To Wound when making Strikes, not Supporting, causes 2 Wounds if not prevented.'
+ };
+})();
