@@ -44,6 +44,7 @@
         if (!unit) return 0;
 
                unit.advPending = xpValue(value);
+        unit.advBonusPending = Math.min(xpValue(unit.advBonusPending),unit.advPending);
         unit.lvUp = unit.advPending > 0;
 
         if (!unit.lvUp) {
@@ -68,7 +69,8 @@
 
         const count = Math.max(
             0,
-            pending(unit) + difference
+            pending(unit) + difference,
+            Math.min(pending(unit),xpValue(unit.advBonusPending))
         );
 
         unit.xp = next;
@@ -87,11 +89,21 @@
         );
     }
 
+    function addBonus(unit, amount) {
+        if (!unit || ownPath(unit)) return 0;
+        const n=xpValue(amount), total=pending(unit);
+        if (!n || !Number.isSafeInteger(total+n)) return 0;
+        unit.advBonusPending=Math.min(total,xpValue(unit.advBonusPending))+n;
+        setPending(unit,total+n);
+        return n;
+    }
+
     function completeOne(unit) {
         const count = pending(unit);
 
         if (count === 0) return false;
 
+        unit.advBonusPending=Math.max(0,xpValue(unit.advBonusPending)-1);
         setPending(unit, count - 1);
 
         return true;
@@ -210,6 +222,7 @@
             return null;
         }
 
+        if(consumeAdvance)hero.advBonusPending=Math.max(0,xpValue(unit.advBonusPending)-1);
         setPending(
             hero,
             pending(unit) - (consumeAdvance ? 1 : 0)
@@ -1335,6 +1348,7 @@
         setPending,
         updateXP,
         addXP,
+        addBonus,
         completeOne,
         hasPending,
         totalPending,

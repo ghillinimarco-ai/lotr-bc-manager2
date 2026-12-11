@@ -7,9 +7,9 @@ function endBattle(){const all=[...S.h,...S.t],ups=[];let n=0,tot=0;
     if((u.model||u.name)&&!u.miss){
         const add=1+(u.bx||[]).filter(Boolean).length+Math.max(0,+u.kl||0);
 
-        if(BCAdvancement.addXP(u,add)>0){
-            ups.push(u);
-        }
+        const xpAdvance=BCAdvancement.addXP(u,add);
+        const scenarioAdvance=S.adv&&S.adv.scenario&&u.id&&S.adv.scenarioBonus?.[u.id]?BCAdvancement.addBonus(u,1):0;
+        if(xpAdvance||scenarioAdvance)ups.push(u);
 
         n++;
         tot+=add;
@@ -65,5 +65,6 @@ function battle(){const hs=S.h.filter(h=>(h.model||h.name)&&!h.miss),ts=S.t.filt
  return`<div class="brow"><button class="btn pri" id="endb">🏁 Concludi battaglia</button><button class="btn sm" id="bres">↺ Ripristina contatori</button></div>
  <div class="vtog"><button class="btn${S.bvc?'':' on'}" data-vw="0">▤ Vista completa</button><button class="btn${S.bvc?' on':''}" data-vw="1">▦ Vista compatta</button></div>
  ${tmCard()}
+ ${window.BCScenarios?BCScenarios.html():''}
  <h2 class="sec">⚔ Eroi · ${hs.length+xh.length}</h2>${hs.length+xh.length?`<div class="grid${S.bvc?' cmpg':''}">${hs.map(h=>unit('h',S.h.indexOf(h),h)).join('')}${xh.map(e=>unit('x',e.key,e)).join('')}</div>`:'<p class="mu">Nessun eroe in battaglia.</p>'}
  <h2 class="sec">🛡 Truppe · ${ts.length+xt.length}</h2>${ts.length+xt.length?`<div class="grid${S.bvc?' cmpg':''}">${ts.map(x=>unit('t',S.t.indexOf(x),x)).join('')}${xt.map(e=>unit('x',e.key,e)).join('')}</div>`:'<p class="mu">Nessuna truppa in battaglia.</p>'}`+scoreSec()}

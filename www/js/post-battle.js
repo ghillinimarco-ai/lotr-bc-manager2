@@ -31,8 +31,52 @@ document.body.appendChild(o);return o}
 function closeM(){var m=document.getElementById('advMdl');if(m)m.remove()}
 function notice(lines,cb){
 modal('<h3>Vantaggio da rating</h3>'+lines.map(function(l){return '<p>'+esc(l)+'</p>'}).join('')+'<div class="advrow"><button class="btn pri" data-a="ok">OK</button></div>',function(){closeM();if(cb)cb()})}
+var SCENARIOS=[
+ ['Chance Encounter','Show of Strength','The Wolves Attack','Fog of War','Tame the Beast','Rescue'],
+ ['Relic of Ages Past','Seize Ground','Sites of Power','Plunder the Supplies','Hoard of Treasures','Scavenge the Battlefield'],
+ ['Secure the Area','Stand Your Ground','Hold the Line','Defend the Gate','Seize the Outpost','Baggage Train']
+];
+function scenarioFromDice(a,b){
+ return Number.isInteger(a)&&Number.isInteger(b)&&a>=1&&a<=6&&b>=1&&b<=6?SCENARIOS[Math.floor((a-1)/2)][b-1]:'';
+}
+function scenarioDialog(){
+ var armyData=S,adv=S.adv;
+ var names=SCENARIOS.flat();
+ var o=modal('<h3>Scenario della battaglia</h3><p>Seleziona lo scenario oppure determina la tabella e il risultato con due D6.</p><label>Scenario manuale</label><select id="bcScenarioSelect"><option value="">Scegli scenario</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select><div class="two" style="margin-top:12px"><div><label>Tabella (D6)</label><input id="bcScenarioTable" type="number" inputmode="numeric" min="1" max="6" step="1"></div><div><label>Scenario (D6)</label><input id="bcScenarioRoll" type="number" inputmode="numeric" min="1" max="6" step="1"></div></div><div class="advrow"><button class="btn" data-a="dice">Usa i due risultati</button></div><div id="bcScenarioPreview" role="status" style="margin:10px 0;font-weight:700"></div><div class="advrow"><button class="btn" data-a="skip">Senza scenario</button><button class="btn pri" data-a="ok">Inizia battaglia</button></div>',function(action,el){
+ if(S!==armyData||S.adv!==adv)return;
+ var sel=el.querySelector('#bcScenarioSelect'),preview=el.querySelector('#bcScenarioPreview');
+ if(action==='dice'){
+  var name=scenarioFromDice(Number(el.querySelector('#bcScenarioTable').value),Number(el.querySelector('#bcScenarioRoll').value));
+  if(!name)return toast('Inserisci due risultati da 1 a 6.');
+  sel.value=name;preview.textContent=name;return;
+ }
+ if(action!=='ok'&&action!=='skip')return;
+ if(action==='ok'&&!names.includes(sel.value))return toast('Scegli uno scenario oppure prosegui senza scenario.');
+ adv.scenario=action==='skip'?'':sel.value;adv.scenarioChosen=true;adv.scenarioBonus={};
+ if(!save()){delete adv.scenario;delete adv.scenarioChosen;delete adv.scenarioBonus;return toast('Scenario non salvato.')}
+ closeM();startTimer();
+ });
+ if(window.BCDice)BCDice.attach(o,[{selector:'#bcScenarioTable',count:1},{selector:'#bcScenarioRoll',count:1}]);
+}
+function scenarioHTML(){
+ var a=S.adv;if(!a||!a.scenario||!a.scenarioChosen||window.__tutOpen)return '';
+ var rows=S.h.concat(S.t).filter(function(u){return u.model&&!u.miss&&!BCAdvancement.ownPath(u)});
+ var bonus=a.scenarioBonus||{};
+ return '<section class="card"><h3>Scenario · '+esc(a.scenario)+'</h3><p class="mu">Ricompense e punti vittoria: consulta il regolamento dello scenario.</p><details><summary>Avanzamenti bonus dello scenario</summary><p class="mu">Indica solo gli avanzamenti gratuiti effettivamente ottenuti secondo le regole dello scenario. Non vengono aggiunti XP.</p>'+rows.map(function(u){var k=S.h.includes(u)?'h':'t',i=S[k].indexOf(u);return '<label class="tgl" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-scenario-bonus="'+k+'.'+i+'"'+(u.id&&bonus[u.id]?' checked':'')+'> '+esc(u.name||u.model)+'</label>'}).join('')+'</details></section>';
+}
+window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML});
+window.addEventListener('change',function(e){
+ var el=e.target;if(!el||!el.dataset||el.dataset.scenarioBonus===undefined)return;
+ e.stopImmediatePropagation();var a=S.adv;if(!a||!a.scenario)return;
+ var q=el.dataset.scenarioBonus.split('.'),u=(q[0]==='h'?S.h:S.t)[+q[1]];
+ if(!u||!u.model||u.miss||BCAdvancement.ownPath(u))return;
+ if(!u.id)u.id=uid();a.scenarioBonus=a.scenarioBonus||{};
+ var old=a.scenarioBonus[u.id];if(el.checked)a.scenarioBonus[u.id]=1;else delete a.scenarioBonus[u.id];
+ if(!save()){if(old)a.scenarioBonus[u.id]=old;else delete a.scenarioBonus[u.id];el.checked=!!old;toast('Bonus non salvato.')}
+},true);
 function startTimer(){
 if(!window.__tutOpen&&window.BCLegality){var issues=window.BCLegality.violations(S);if(issues.length){infoBox(['⚠ Battaglia non consentita','Correggi la composizione della compagnia prima di iniziare.',...window.BCLegality.explain(issues)]);return}}
+if(!window.__tutOpen&&S.adv&&!S.adv.scenarioChosen){scenarioDialog();return}
 var m=S.tm=S.tm||{run:false,t0:0,acc:0,fired:false};
 if(!m.run){m.t0=Date.now();m.run=true;S.sc=[0,0]}
 try{save()}catch(e){}render();scrollTo(0,0)}
@@ -89,7 +133,10 @@ if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.prevent
 if(!window.__tutOpen&&BCAdvancement.commandPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.openSuccession();return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
 if(!window.__tutOpen&&window.BCRecruitment&&BCRecruitment.pending(S)){e.stopImmediatePropagation();e.preventDefault();BCRecruitment.open();return}
-if(t.id==='tgo'&&S.adv)return;
+if(t.id==='tgo'&&S.adv){
+ if(!window.__tutOpen&&!S.adv.scenarioChosen&&S.adv.phase!=='tk'){e.stopImmediatePropagation();e.preventDefault();startTimer()}
+ return;
+}
 e.stopImmediatePropagation();e.preventDefault();
 if(S.adv&&S.adv.phase==='tk'){tab='h';render();return}
 step1()},true);

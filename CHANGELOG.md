@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 16 (prima fase): selezione manuale o con due D6 dei 18 scenari, riepilogo durante la battaglia e registrazione manuale degli avanzamenti bonus separati dagli XP. Punteggi e ricompense specifiche restano manuali.
+
 - Avanzamenti di truppe ed eroi ogni 5 XP, con avanzamenti pendenti persistenti.
 - Tabelle di promozione e Heroic Paths della 2nd Community Edition (Beta 1.0).
 - Promozione a eroe con scelta del Path, limiti delle caratteristiche, regole speciali e incantesimi.
