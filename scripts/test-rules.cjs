@@ -91,5 +91,11 @@ for(const bc of ['Wolves_of_Isengard','Durins_Folk','Muster_of_Isengard','Lothor
 test('Warg Marauder slot and bow counts',()=>{let a=army('Moria',[equipped('Warg Marauder',['Orc Bow'])]);assert.equal(row(a,'size').n,3);assert.equal(row(a,'bow').n,1);assert.equal(row(a,'bow').max,1)});
 test('Blowpipe excluded from bow count',()=>assert.equal(row(army('Moria',[equipped('Warrior',['Blowpipe'])]),'bow').n,0));
 test('Unknown prototype scenario name',()=>eq(C.totals('__proto__',{}),[0,0]));
+const H=ctx.BCHistory;
+test('History page size and total',()=>{let p=H.page(Array.from({length:31},(_,i)=>i),0);assert.equal(p.rows.length,12);assert.equal(p.count,3);assert.equal(p.total,31)});
+test('History last page clamped',()=>{let p=H.page(Array.from({length:31},(_,i)=>i),99);assert.equal(p.index,2);assert.equal(p.rows.length,7)});
+test('History empty page',()=>{let p=H.page([],-1);assert.equal(p.index,0);assert.equal(p.count,1);assert.equal(p.rows.length,0)});
+test('Rating chart keeps endpoints and extrema',()=>{let values=Array.from({length:1000},(_,i)=>i===512?9999:i===513?-9:i);let s=H.sampleRating(values);assert.ok(s.length<=120);assert.equal(s[0].i,0);assert.equal(s.at(-1).i,999);assert.ok(s.some(x=>x.v===9999));assert.ok(s.some(x=>x.v===-9))});
+test('Short rating chart retains all points',()=>eq(H.sampleRating([5,2,7]),[{v:5,i:0},{v:2,i:1},{v:7,i:2}]));
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;

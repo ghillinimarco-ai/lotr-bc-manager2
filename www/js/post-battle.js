@@ -599,16 +599,38 @@ return r};
   if(!names.length)return;
   a.campaignEvents=[{id:uid(),date:new Date().toISOString(),type,units:names,detail:String(detail),rating:rH()+rT()+rW()},...events(a)];
  }
+ const PAGE_SIZE=12,viewStates=new WeakMap();
+ function view(a){if(!viewStates.has(a))viewStates.set(a,{battle:0,event:0,filter:'all'});return viewStates.get(a)}
+ function page(rows,index,size=PAGE_SIZE){
+  const count=Math.max(1,Math.ceil(rows.length/size)),current=Math.max(0,Math.min(count-1,Number.isSafeInteger(index)?index:0));
+  return {rows:rows.slice(current*size,(current+1)*size),index:current,count,total:rows.length};
+ }
+ function pager(p,kind){
+  if(p.count<=1)return '';
+  return '<div class="bc-history-pager"><button class="btn" data-history-page="'+kind+':-1" '+(p.index===0?'disabled':'')+'>‹ Prec.</button><span>Pagina '+(p.index+1)+' / '+p.count+' · '+p.total+'</span><button class="btn" data-history-page="'+kind+':1" '+(p.index===p.count-1?'disabled':'')+'>Succ. ›</button></div>';
+ }
+ function sampleRating(values,limit=120){
+  if(values.length<=limit)return values.map((v,i)=>({v,i}));
+  // Keep the first/last values and local extrema in chronological order.
+  const out=[{v:values[0],i:0}],bins=Math.max(1,Math.floor((limit-2)/2));
+  for(let b=0;b<bins;b++){
+   const start=1+Math.floor(b*(values.length-2)/bins),end=1+Math.floor((b+1)*(values.length-2)/bins);
+   if(end<=start)continue;
+   let lo=start,hi=start;for(let i=start+1;i<end;i++){if(values[i]<values[lo])lo=i;if(values[i]>values[hi])hi=i}
+   for(const i of [...new Set([lo,hi])].sort((a,b)=>a-b))out.push({v:values[i],i});
+  }
+  out.push({v:values[values.length-1],i:values.length-1});return out;
+ }
  function ratingChart(a,rows){
   const values=rows.slice().reverse().map(v=>num(v.rating));values.push(rH()+rT()+rW());
   const min=values.reduce((m,v)=>Math.min(m,v),Infinity),max=values.reduce((m,v)=>Math.max(m,v),-Infinity),span=Math.max(1,max-min),w=300,h=100;
-  const points=values.map((v,i)=>[12+(w-24)*i/Math.max(1,values.length-1),h-12-(h-24)*(v-min)/span]);
-  return '<section class="card"><h3>Andamento rating</h3><p>Rating attuale: <b>'+values[values.length-1]+' pt</b></p>'+(rows.length?'<svg class="bc-history-chart" viewBox="0 0 300 100" role="img" aria-label="Andamento rating per battaglia"><polyline fill="none" stroke="currentColor" stroke-width="2.5" points="'+points.map(x=>x.join(',')).join(' ')+'"/>'+points.map((x,i)=>'<circle cx="'+x[0]+'" cy="'+x[1]+'" r="3" fill="currentColor"><title>'+values[i]+' pt</title></circle>').join('')+'</svg><div class="bc-history-range"><span>Prima battaglia: '+values[0]+' pt</span><span>Oggi: '+values[values.length-1]+' pt</span></div><p class="mu">Rating registrato prima di ciascuna battaglia e valore attuale.</p>':'<p class="mu">Il grafico apparirà dopo la prima battaglia.</p>')+'</section>';
+  const sampled=sampleRating(values),points=sampled.map(({v,i})=>[12+(w-24)*i/Math.max(1,values.length-1),h-12-(h-24)*(v-min)/span]);
+  return '<section class="card"><h3>Andamento rating</h3><p>Rating attuale: <b>'+values[values.length-1]+' pt</b></p>'+(rows.length?'<svg class="bc-history-chart" viewBox="0 0 300 100" role="img" aria-label="Andamento rating per battaglia"><polyline fill="none" stroke="currentColor" stroke-width="2.5" points="'+points.map(x=>x.join(',')).join(' ')+'"/>'+points.map((x,i)=>'<circle cx="'+x[0]+'" cy="'+x[1]+'" r="3" fill="currentColor"><title>'+sampled[i].v+' pt</title></circle>').join('')+'</svg><div class="bc-history-range"><span>Prima battaglia: '+values[0]+' pt</span><span>Oggi: '+values[values.length-1]+' pt</span></div><p class="mu">Rating registrato prima di ciascuna battaglia e valore attuale.</p>':'<p class="mu">Il grafico apparirà dopo la prima battaglia.</p>')+'</section>';
  }
  function eventHTML(a){
   const names={recruit:'Reclutamento',hero:'Promozione a eroe',promotion:'Promozione truppa',death:'Caduto',retire:'Ritiro definitivo'};
-  const rows=events(a);
-  return '<section class="card"><h3>Eventi della compagnia</h3>'+(rows.length?rows.map(v=>'<div class="bc-history-event"><small>'+esc(date(v.date))+'</small><b>'+esc(names[v.type]||v.type)+'</b><span>'+esc((Array.isArray(v.units)?v.units.filter(u=>u&&typeof u==='object'):[]).map(u=>u.name+(u.name!==u.model?' · '+u.model:'')).join(', '))+'</span>'+(v.detail?'<small>'+esc(v.detail)+'</small>':'')+'<small>Rating: '+num(v.rating)+' pt</small></div>').join(''):'<p class="mu">Nessun evento registrato.</p>')+'</section>';
+  const all=events(a),state=view(a),p=page(all,state.event);state.event=p.index;
+  return '<section class="card" id="bcHistoryEvents"><h3>Eventi della compagnia</h3>'+(all.length?p.rows.map(v=>'<div class="bc-history-event"><small>'+esc(date(v.date))+'</small><b>'+esc(names[v.type]||v.type)+'</b><span>'+esc((Array.isArray(v.units)?v.units.filter(u=>u&&typeof u==='object'):[]).map(u=>u.name+(u.name!==u.model?' · '+u.model:'')).join(', '))+'</span>'+(v.detail?'<small>'+esc(v.detail)+'</small>':'')+'<small>Rating: '+num(v.rating)+' pt</small></div>') .join(''):'<p class="mu">Nessun evento registrato.</p>')+pager(p,'event')+'</section>';
  }
  async function exportDiary(a){
   const data=JSON.stringify({format:'bc-campaign-diary',version:1,company:army().name,faction:a.bc,exportedAt:new Date().toISOString(),currentRating:rH()+rT()+rW(),notes:a.notes||'',battles:history(a),events:events(a)},null,2);
@@ -619,7 +641,25 @@ return r};
    link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }catch(e){toast('Esportazione diario non riuscita.');console.error(e)}
  }
- document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-history-export]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();exportDiary(S)},true);
+ function refreshSection(id){
+  const old=document.getElementById(id);if(!old)return;
+  // Refresh only the history view, avoiding render() and its implicit database save.
+  const host=document.createElement('div');host.innerHTML=html(S);
+  const next=host.querySelector('#'+id);if(!next)return;
+  old.replaceWith(next);next.scrollIntoView({block:'nearest'});
+  next.querySelector('button:not(:disabled),select')?.focus({preventScroll:true});
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-history-export],[data-history-page]');if(!b)return;
+  e.stopImmediatePropagation();e.preventDefault();
+  if(b.hasAttribute('data-history-export')){exportDiary(S);return}
+  const [kind,delta]=b.dataset.historyPage.split(':');if(!['battle','event'].includes(kind)||!['-1','1'].includes(delta)||b.disabled)return;
+  const state=view(S);state[kind]=Math.max(0,state[kind]+Number(delta));refreshSection(kind==='battle'?'bcHistoryBattles':'bcHistoryEvents');
+ },true);
+ document.addEventListener('change',e=>{
+  if(e.target.id!=='bcHistoryFilter')return;
+  e.stopImmediatePropagation();const state=view(S);state.filter=['all','w','d','l'].includes(e.target.value)?e.target.value:'all';state.battle=0;refreshSection('bcHistoryBattles');
+ },true);
  const label=u=>String(u.name||u.model||'Senza nome');
  const snapshot=a=>{
   const adv=a.adv||{},score=[num(a.sc?.[0]),num(a.sc?.[1])];
@@ -653,12 +693,14 @@ return r};
  function html(a){
   const rows=history(a),wins=rows.filter(v=>v.result==='w').length,draws=rows.filter(v=>v.result==='d').length,losses=rows.filter(v=>v.result==='l').length;
   const stats=[['Battaglie',rows.length],['Vittorie',wins],['Pareggi',draws],['Sconfitte',losses]];
+  const state=view(a),filtered=state.filter==='all'?rows:rows.filter(v=>v.result===state.filter),p=page(filtered,state.battle);state.battle=p.index;
   return '<section class="card"><h3>Storico della campagna</h3><div class="bc-history-stats">'+stats.map(([l,v])=>'<div><small>'+l+'</small><b>'+v+'</b></div>').join('')+'</div><p>Vittorie: '+(rows.length?(100*wins/rows.length).toFixed(1):'0')+'%</p><p class="mu">Influenza ottenuta: '+rows.reduce((s,v)=>s+num(v.influence),0)+' · XP ottenuti: '+rows.reduce((s,v)=>s+num(v.xp),0)+'</p><button class="btn pri" data-history-export="1">Esporta diario JSON</button></section>'+ratingChart(a,rows)+eventHTML(a)+
-  (rows.length?rows.map((v,i)=>{
+  '<section id="bcHistoryBattles"><div class="card bc-history-toolbar"><h3>Battaglie</h3><label for="bcHistoryFilter">Esito</label><select id="bcHistoryFilter">'+[['all','Tutte'],['w','Vittorie'],['d','Pareggi'],['l','Sconfitte']].map(([k,l])=>'<option value="'+k+'" '+(state.filter===k?'selected':'')+'>'+l+'</option>').join('')+'</select><small>'+filtered.length+' / '+rows.length+' battaglie</small></div><div class="bc-history-battle-grid">'+
+  (p.rows.length?p.rows.map((v,i)=>{
    const score=Array.isArray(v.score)?v.score:[0,0],units=Array.isArray(v.units)?v.units.filter(u=>u&&typeof u==='object'):[],mvp=units.filter(u=>u.mvp).map(u=>u.name),out=units.filter(u=>u.out).map(u=>u.name);
    const result=v.result==='w'?'Vittoria':v.result==='d'?'Pareggio':'Sconfitta';
    return '<section class="card bc-history-entry"><div class="bc-history-head"><div><small>'+esc(date(v.date))+'</small><h3>'+esc(v.scenario)+'</h3></div><b class="bc-history-result '+(v.result==='w'?'win':v.result==='l'?'loss':'draw')+'">'+result+'</b></div><div class="bc-history-score">'+num(score[0])+' – '+num(score[1])+'</div><p>Rating: '+num(v.rating)+' / '+(v.opponentRating==null?'—':num(v.opponentRating))+' · Durata: '+fmt(Math.max(0,num(v.duration)))+'</p><p>Influenza: +'+num(v.influence)+' · XP: +'+num(v.xp)+'</p><p>MVP: '+esc(mvp.join(', ')||'—')+'</p><details><summary>Dettagli della battaglia</summary><p>Fuori combattimento: '+esc(out.join(', ')||'Nessuno')+'</p>'+units.map(u=>'<div class="ro"><span style="flex:1">'+esc(u.name)+' <small>'+esc(u.model)+'</small></span><b>+'+num(u.xp)+' XP'+(u.advances?' · '+num(u.advances)+' avanz.':'')+'</b></div>').join('')+'</details></section>';
-  }).join(''):'<section class="card"><p class="mu">Nessuna battaglia registrata. Le prossime partite concluse verranno salvate automaticamente.</p></section>');
+  }).join(''):'<section class="card"><p class="mu">'+(rows.length?'Nessuna battaglia per questo filtro.':'Nessuna battaglia registrata. Le prossime partite concluse verranno salvate automaticamente.')+'</p></section>')+'</div>'+pager(p,'battle')+'</section>';
  }
- window.BCHistory=Object.freeze({html,history,record,events});
+ window.BCHistory=Object.freeze({html,history,record,events,page,sampleRating});
 })();
