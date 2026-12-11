@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 16: riscatto guidato dell'equipaggiamento gratuito con prezzi influenza e capacità verificati, promemoria Fortify Spirit nella scheda battaglia e recupero Might di The Last Stand su conferma dell'eliminazione.
+
 - Scenario personalizzato selezionabile solo dal menu manuale, senza obiettivi, regole o avanzamenti bonus; punteggi ed esperienza ordinaria invariati.
 
 - Step 16.3: ricompense scenario persistenti, Rendezvous e Vantage Point con modificatori gratuiti, XP Rescue e influenza Baggage Train, Fortify Spirit come promemoria temporaneo e riscatto manuale dell’equipaggiamento Scavenge.

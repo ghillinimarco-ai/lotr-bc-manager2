@@ -236,3 +236,6 @@
 .tiles .bc-rank-names {display:grid;gap:6px;margin:12px auto 4px;line-height:1.35;font-size:clamp(12px,1.8vw,19px);color:var(--ac);max-width:100%;overflow-wrap:anywhere;text-align:left;width:max-content}
 .tiles .bc-rank-names span {font-weight:500;color:var(--mu)}
 .bc-scenario-guide {margin:10px 0}.bc-scenario-guide li {margin:5px 0}.bc-scenario-score {display:grid;gap:8px;margin:12px 0}.bc-scenario-score-row {display:grid;grid-template-columns:minmax(0,1fr) 64px 64px;gap:6px;align-items:center}.bc-scenario-score-row input {min-width:0;width:100%;text-align:center}.bc-scenario-score-row label {overflow-wrap:anywhere;font-size:13px}.bc-scenario-totals {font-weight:700;margin:12px 0}.bc-scenario-score-row select {min-width:0;width:100%}
+
+.bc-battle-reward {grid-column:1/-1;margin:8px 0;padding:10px;border:1px solid var(--ac);border-radius:8px;background:color-mix(in srgb,var(--ac) 8%,transparent)}
+.bc-battle-reward small {display:block;margin:4px 0;color:var(--mu);line-height:1.4}.bc-battle-reward .btn {white-space:normal;width:100%;margin-top:5px}

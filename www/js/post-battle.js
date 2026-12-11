@@ -80,14 +80,76 @@ function rewardHTML(){
  if(a.scenario==='Relic of Ages Past')h='<label>Possessore della reliquia a fine partita<select data-scenario-fact="relic"><option value="">Nessuno</option>'+['h','t'].flatMap(k=>S[k].map((u,i)=>u.model&&!u.miss?'<option value="'+k+'.'+i+'"'+(v.relic===k+'.'+i?' selected':'')+'>'+esc(u.name||u.model)+'</option>':'')).join('')+'</select></label>';
  return h?'<div class="bc-scenario-guide"><b>Ricompensa dello scenario</b><p class="mu">Conferma la condizione effettivamente ottenuta sul campo.</p>'+h+'</div>':'';
 }
+// Influence prices are distinct from the rating values in D.eq.
+var rewardEquipment={
+ 'Backpack':[1,'L'],'Badge of Courage':[2,'S'],'Barding':[2,'L'],'Climbing ropes':[1,'S'],
+ 'Company Drum':[3,'L'],'Company Horn':[3,'S'],'Company Standard':[3,'L'],'Concealing Cloak':[2,'S'],
+ 'Dwarven Brew':[1,'L'],'Envenom Weapon (Evil Only)':[1,'S'],'Healing Herbs (Hero Only)':[2,'S'],
+ 'Small Shield':[1,'S'],'Lucky Talisman (Hero Only)':[2,'S'],'Map (Hero Only)':[1,'S'],
+ 'Ring of Warding':[1,'S'],'Scroll of Courage (Hero Only)':[1,'S'],'Scroll of Hidden Paths (Hero Only)':[1,'S'],
+ 'Torching Brand':[1,'L'],'Traps & Snares':[4,'L'],'Trophy Pelt':[2,'L'],'Mountain Boots':[1,'L'],
+ 'Wondrous Cram':[2,'S'],'Seeing Stone (Unique, Hero Only)':[4,'S'],'Woodland Belt':[1,'S']
+};
+function rewardOptions(a,u,isHero){
+ if(!u||!u.model||!u.g||!Array.isArray(u.g.eq)||!u.g.eq.includes(''))return [];
+ var held=u.g.eq.filter(Boolean),allowed=window.BCLegality.options(a,u,isHero,'eq',u.g.eq.indexOf(''));
+ // Unknown equipment capacity is handled manually rather than guessed.
+ if(held.some(x=>!rewardEquipment[x]))return [];
+ var large=held.filter(x=>rewardEquipment[x][1]==='L').length,small=held.length-large;
+ return Object.keys(rewardEquipment).filter(n=>{
+  var [price,size]=rewardEquipment[n];
+  if(price>2||!allowed.includes(n)||held.includes(n)||/Evil Only/.test(n))return false;
+  if(n==='Barding'&&!BCLegality.isCavalry(u))return false;
+  if(n==='Small Shield'&&[...(u.g.bw||[]),...(u.g.aw||[])].some(x=>/shield|pavise/i.test(x)))return false;
+  if(size==='L')return large===0;
+  return small<(held.includes('Backpack')?4:1);
+ });
+}
+function redeemEquipment(a,r){
+ if(S!==a||rewardState(a)!==r||!r.equipment)return;
+ if(a.adv||a.tm?.run||tmNow()>0)return toast('Riscatta la ricompensa dopo la battaglia.');
+ var rows=['h','t'].flatMap(k=>a[k].map((u,i)=>({u,k,i,options:rewardOptions(a,u,k==='h')}))).filter(x=>x.options.length&&!x.u.inj);
+ var o=modal('<h3>Equipaggiamento gratuito</h3><p>Una ricompensa · valore massimo 2 influenza · nessun punto speso.</p><label>Personaggio</label><select id="bcGiftUnit"><option value="">Scegli personaggio</option>'+rows.map((x,i)=>'<option value="'+i+'">'+esc(x.u.name||x.u.model)+'</option>').join('')+'</select><label>Equipaggiamento</label><select id="bcGiftItem"><option value="">Scegli equipaggiamento</option></select><p class="mu">Sono disponibili le opzioni verificate. Per casi particolari usa il riscatto manuale.</p><div class="advrow"><button class="btn" data-a="close">Più tardi</button><button class="btn pri" data-a="ok">Assegna</button></div><button class="btn" data-a="manual">Riscatto manuale</button>',function(action,el){
+ if(S!==a||rewardState(a)!==r||!r.equipment)return;
+ if(action==='close'){closeM();return}
+ if(action==='manual'){closeM();confirmBox('Confermi di aver aggiunto manualmente un equipaggiamento consentito del valore massimo di 2 influenza?',function(){if(S!==a||rewardState(a)!==r||!r.equipment)return;var old=r.equipment;r.equipment--;if(!save()){r.equipment=old;return toast('Ricompensa non salvata.')}render()});return}
+ if(action!=='ok')return;
+ var idx=el.querySelector('#bcGiftUnit').value,x=idx===''?null:rows[Number(idx)],item=el.querySelector('#bcGiftItem').value;
+ if(!x||a[x.k][x.i]!==x.u||!rewardOptions(a,x.u,x.k==='h').includes(item))return toast('Scegli un personaggio e un equipaggiamento consentito.');
+ var slot=x.u.g.eq.indexOf(''),old=r.equipment;x.u.g.eq[slot]=item;r.equipment--;
+ if(!save()){x.u.g.eq[slot]='';r.equipment=old;return toast('Ricompensa non salvata.')}
+ closeM();render();infoBox(['Equipaggiamento assegnato!',(x.u.name||x.u.model)+' · '+item,'Influenza spesa: 0']);
+ });
+ o.querySelector('#bcGiftUnit').addEventListener('change',function(e){var x=e.target.value===''?null:rows[Number(e.target.value)];o.querySelector('#bcGiftItem').innerHTML='<option value="">Scegli equipaggiamento</option>'+(x?x.options.map(n=>'<option value="'+esc(n)+'">'+esc(n)+' · valore '+rewardEquipment[n][0]+' influenza</option>').join(''):'')});
+}
+function battleRewardBadge(u){
+ var a=S.adv;if(!a||!u||window.__tutOpen)return '';
+ var h=a.blessingActive&&u.id===a.blessingActive?'<div class="bc-battle-reward"><b>Fortify Spirit</b><small>Beneficio temporaneo della reliquia · anche senza Will residuo</small></div>':'';
+ var leader=S.h.find(x=>x.model&&!x.miss&&x.rank==='Leader')||S.h.filter(x=>x.model&&!x.miss&&['Sargente','Sergeant'].includes(x.rank)).sort((x,y)=>hero(y).c.rating-hero(x).c.rating)[0];
+ if(a.scenario==='Show of Strength'&&u===leader)h+='<div class="bc-battle-reward"><b>The Last Stand</b><small>Recupera 1 Might speso per ogni eroe o modello con più Ferite eliminato dal comandante.</small><button class="btn sm" data-scenario-might="1">Conferma eliminazione · +1 Might</button></div>';
+ return h;
+}
+window.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-scenario-might]');if(!b)return;
+ e.stopImmediatePropagation();e.preventDefault();
+ var a=S,adv=a.adv;if(!adv||adv.scenario!=='Show of Strength'||(!a.tm?.run&&tmNow()<=0))return;
+ var u=a.h.find(x=>x.model&&!x.miss&&x.rank==='Leader')||a.h.filter(x=>x.model&&!x.miss&&['Sargente','Sergeant'].includes(x.rank)).sort((x,y)=>hero(y).c.rating-hero(x).c.rating)[0];
+ if(!u||cur(u,'h',3)<=0||cur(u,'h',0)>=mx(u,'h',0))return toast('Nessun Might speso da recuperare.');
+ confirmBox('Confermi una nuova eliminazione valida per The Last Stand?',function(){
+  if(S!==a||a.adv!==adv||!a.h.includes(u)||cur(u,'h',3)<=0||cur(u,'h',0)>=mx(u,'h',0))return;
+  var old=u.bt;u.bt=Array.isArray(old)?old.slice():[];u.bt[0]=Math.min(mx(u,'h',0),cur(u,'h',0)+1);
+  if(!save()){u.bt=old;return toast('Recupero non salvato.')}
+  var y=scrollY;render();scrollTo(0,y);toast('The Last Stand: +1 Might recuperato');
+ });
+},true);
 function pendingRewardHTML(a){
  if(window.__tutOpen)return '';
  var r=rewardState(a),items=[];
  if(r.rendezvous)items.push('Rendezvous · ±1 al prossimo tiro rinforzi');
  if(r.vantage)items.push('Vantage Point · ±1 al secondo D6 scenario');
  if(r.blessing){var u=a.h.concat(a.t).find(u=>u.id===r.blessing);if(u)items.push('Fortify Spirit · '+(u.name||u.model)+' · prossima battaglia')}
- if(r.equipment)items.push('Equipaggiamento gratuito fino a 2 influenza · '+r.equipment+' da riscattare manualmente');
- return items.length?'<section class="card"><h3>Ricompense scenario</h3>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+(r.equipment?'<button class="btn" data-scenario-redeem="1">Segna equipaggiamento riscattato</button>':'')+'</section>':'';
+ if(r.equipment)items.push('Equipaggiamento gratuito fino a 2 influenza · '+r.equipment+' da riscattare');
+ return items.length?'<section class="card"><h3>Ricompense scenario</h3>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+(r.equipment?'<button class="btn" data-scenario-redeem="1">Riscatta equipaggiamento</button>':'')+'</section>':'';
 }
 window.addEventListener('change',function(e){
  var el=e.target,k=el?.dataset?.scenarioFact;if(!k||!S.adv)return;
@@ -97,7 +159,7 @@ window.addEventListener('change',function(e){
 window.addEventListener('click',function(e){
  var b=e.target.closest&&e.target.closest('[data-scenario-redeem]');if(!b)return;
  e.stopImmediatePropagation();e.preventDefault();var a=S,r=rewardState(a);if(!r.equipment)return;
- confirmBox('Confermi di aver aggiunto manualmente un equipaggiamento consentito del valore massimo di 2 influenza?',function(){if(S!==a||rewardState(a)!==r||!r.equipment)return;var old=r.equipment;r.equipment--;if(!save()){r.equipment=old;return toast('Ricompensa non salvata.')}render()});
+ redeemEquipment(a,r);
 },true);
 function settleRewards(a,res){
  if(!a||window.__tutOpen||!a.scenarioChosen)return;
@@ -143,7 +205,7 @@ function scenarioHTML(){
  var bonus=a.scenarioBonus||{};
  return '<section class="card"><h3>Scenario · '+esc(a.scenario)+'</h3>'+scenarioScoreHTML(a)+rewardHTML()+'<details><summary>Avanzamenti bonus dello scenario</summary><p class="mu">Indica solo gli avanzamenti gratuiti effettivamente ottenuti secondo le regole dello scenario. Non vengono aggiunti XP.</p>'+rows.map(function(u){var k=S.h.includes(u)?'h':'t',i=S[k].indexOf(u);return '<label class="tgl" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-scenario-bonus="'+k+'.'+i+'"'+(u.id&&bonus[u.id]?' checked':'')+'> '+esc(u.name||u.model)+'</label>'}).join('')+'</details></section>';
 }
-window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML,totals:scenarioTotals,rewards:pendingRewardHTML});
+window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML,totals:scenarioTotals,rewards:pendingRewardHTML,battleBadge:battleRewardBadge});
 window.addEventListener('change',function(e){
  var el=e.target;if(!el||!el.dataset||el.dataset.scenarioBonus===undefined)return;
  e.stopImmediatePropagation();var a=S.adv;if(!a||!a.scenario||a.scenario==='Scenario personalizzato')return;
