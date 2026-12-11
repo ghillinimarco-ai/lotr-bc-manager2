@@ -143,8 +143,8 @@ if(S.oro==null&&S.bc)S.oro=(D.presets[S.bc]||{}).o||0;
 document.addEventListener('change',function(e){var p=e.target.dataset&&e.target.dataset.p;if(!p)return;
 if(/^t\./.test(p)){S.tDirty=true;save()}
 if(p==='bc'){var nb=S.bc;if(nb===lastBC)return;
-if(S.tDirty){ask('Attenzione le truppe saranno ripristinate, confermi?',function(){S.bc=nb;S.oro=(D.presets[nb]||{}).o||0;applyPreset(true);S.h=[newH(),newH(),newH()];S.wand='';lastBC=nb;render();save()},function(){S.bc=lastBC;raceTheme(S);render();save()})}
-else{S.oro=(D.presets[nb]||{}).o||0;applyPreset(false);lastBC=nb;render();save()}
+if(S.tDirty){ask('Attenzione le truppe saranno ripristinate, confermi?',function(){S.bc=nb;S.oro=(D.presets[nb]||{}).o||0;applyPreset(true);S.h=[newH(),newH(),newH()];S.wand='';delete S.commandSuccession;lastBC=nb;render();save()},function(){S.bc=lastBC;raceTheme(S);render();save()})}
+else{S.oro=(D.presets[nb]||{}).o||0;applyPreset(false);delete S.commandSuccession;lastBC=nb;render();save()}
 return}
 var m=p.match(/^t\.(\d+)\.model$/);if(m){var t=S.t[+m[1]];if(t&&(t.bwa||!t.g.bw.some(Boolean))){fillBW(t);render()}return}
 if(/^t\.\d+\.g\.bw\./.test(p)){var t2=S.t[+p.split('.')[1]];if(t2)t2.bwa=0}});
