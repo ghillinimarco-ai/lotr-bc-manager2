@@ -1386,7 +1386,7 @@ function resolve(a,expr){
  if(a.bc==='Wanderers_in_the_Wild')choices=choices.filter(v=>!(/^(Hobbit|Tookish Hunter|Battlin’ Brandybuck)/.test(v))||!a.h.concat(a.t).some(u=>u.model===v));
  if(a.bc==='Shire'&&n===1&&!a.h.concat(a.t).some(u=>u.model==='Ranger of the North'))choices.push('Ranger of the North');
  if(a.bc==='Fornost')choices.push('Hobbit Archer');
- return {n,choices:[...new Set(choices)].map(v=>({model:v,known:!!D.profiles[v]&&(b.models||[]).includes(v)}))};
+ return {n,choices:[...new Set(choices)].map(v=>{const mounted=a.bc==='Rohan'&&v==='Rohan Royal Guard on horse';const model=mounted?'Rohan Royal Guard':v;return {model,label:v,extra:mounted?['Horse']:[],known:!!D.profiles[model]&&(b.models||[]).includes(model)}})};
 }
 function chart(a,phase,roll){let t=config(a);return phase==='special'?t[5+roll]:roll===1?'':t[roll-1]}
 function state(a){return a.recruitment&&a.recruitment.bc===a.bc?a.recruitment:null}
@@ -1427,7 +1427,7 @@ function choose(a){
  let result=resolve(a,expr);
  let slots=result.n;
  const direct=p.source==='direct';
- let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc(v.model+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
+ let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc((v.label||v.model)+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
  let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti Rare e numerici vengono verificati alla conferma. Verifica manualmente i limiti di equipaggiamento.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
  if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore (solo se non consentito)');
  html+=btn('manual','Gestione manuale del risultato');
@@ -1440,7 +1440,7 @@ function choose(a){
  if(picks.some(v=>v==='')){toast('Seleziona tutti i rinforzi.');return}
  let models=picks.map(v=>result.choices[+v]);if(models.some(v=>!v||!v.known))return;
  let error=legal(a,models.map(v=>v.model));if(error){toast(error);return}
- let units=models.map(v=>{let u=newT();u.model=v.model;u.g.bw=(D.bwbase[v.model]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u});
+ let units=models.map(v=>{let u=newT();u.model=v.model;u.g.bw=[...new Set([...(D.bwbase[v.model]||[]),...(v.extra||[])])];while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u});
  let heroes=[];
  if(a.bc==='Wanderers_in_the_Wild'){
  for(let i=0;i<units.length;i++){let path=o.querySelector('#bcRecruitPath'+i).value;if(!D.paths[path]){toast('Scegli tutti i Path.');return}let h=Object.assign(newH(),units[i]);h.g=Object.assign(mk(HS),units[i].g);h.mfw=[1,1,1];BCAdvancement.applyInitialPath(h,path);heroes.push(h)}
