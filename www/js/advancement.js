@@ -255,8 +255,11 @@
 
         S.t.splice(index, 1);
         S.tDirty = true;
+        const oldEvents=S.campaignEvents;
+        if(window.BCHistory)BCHistory.record(S,'hero',[hero],'Path of '+path);
 
         if (!save()) {
+            S.campaignEvents=oldEvents;
             S.h = oldHeroes;
             S.t = oldTroops;
             S.tDirty = oldDirty;
@@ -525,7 +528,8 @@
 
             const preview=Object.assign({},unit,{model:option.model,g:{...unit.g,bw:base,aw:additional}});
             if(window.BCLegality){const violations=window.BCLegality.replacement(S,unit,preview);if(violations.length){infoBox(['Promozione non consentita',...violations.map(v=>v.label+' '+v.n+'/'+v.max)]);return false}}
-            return finishTroop(unit, function () {
+            const oldModel=unit.model;
+            const ok=finishTroop(unit, function () {
             unit.model = option.model;
 
             unit.g = Object.assign({}, unit.g, {
@@ -536,6 +540,8 @@
             unit.bwa = 1;
             delete unit.bt;
         });
+        if(ok&&window.BCHistory){const old=S.campaignEvents;BCHistory.record(S,'promotion',[unit],oldModel+' → '+unit.model);if(!save()){S.campaignEvents=old;toast('Evento promozione non salvato.')}}
+        return ok;
     }
 
     function improveTroop(unit) {
@@ -1409,7 +1415,7 @@ function resolve(a,expr){
 }
 function chart(a,phase,roll){let t=config(a);return phase==='special'?t[5+roll]:roll===1?'':t[roll-1]}
 function state(a){return a.recruitment&&a.recruitment.bc===a.bc?a.recruitment:null}
-function persist(a,mutate){const old={infl:a.infl,recruitment:a.recruitment,recruitLocked:a.recruitLocked,t:a.t,h:a.h,tDirty:a.tDirty,scenarioRewards:a.scenarioRewards};if(!mutate())return false;if(!save()){Object.assign(a,old);toast('Reclutamento non salvato.');return false}return true}
+function persist(a,mutate){const old={infl:a.infl,recruitment:a.recruitment,recruitLocked:a.recruitLocked,t:a.t,h:a.h,tDirty:a.tDirty,scenarioRewards:a.scenarioRewards,campaignEvents:a.campaignEvents};if(!mutate())return false;const added=a.h.concat(a.t).filter(u=>u.model&&!old.h.includes(u)&&!old.t.includes(u));if(added.length&&window.BCHistory)BCHistory.record(a,'recruit',added);if(!save()){Object.assign(a,old);toast('Reclutamento non salvato.');return false}return true}
 function close(){document.getElementById('bcRecruitModal')?.remove()}
 function modal(html,handler){close();let o=document.createElement('div');o.id='bcRecruitModal';o.className='mdl';o.innerHTML='<div class="mb bc-command-dialog" role="dialog" aria-modal="true">'+html+'</div>';o.addEventListener('click',e=>{e.stopPropagation();let b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='close'){close();return}handler(b.dataset.a,o)});document.body.appendChild(o);return o}
 function btn(a,label,primary=false){return '<button type="button" class="btn'+(primary?' pri':'')+'" data-a="'+a+'">'+esc(label)+'</button>'}

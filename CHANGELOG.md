@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 17.2: grafico rating per battaglia, cronologia reclutamenti automatici, promozioni e perdite definitive da ferite, esportazione separata del diario JSON via browser e Android.
+
 - Step 17.1: storico per armata con registrazione automatica delle battaglie concluse, esito, scenario, durata, rating, XP e influenza effettivi, MVP, modelli fuori combattimento e avanzamenti; nuova scheda Storico e statistiche aggregate.
 
 - Step 16: riscatto guidato dell'equipaggiamento gratuito con prezzi influenza e capacità verificati, promemoria Fortify Spirit nella scheda battaglia e recupero Might di The Last Stand su conferma dell'eliminazione.
