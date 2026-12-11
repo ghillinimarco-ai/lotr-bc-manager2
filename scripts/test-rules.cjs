@@ -108,5 +108,10 @@ test('Tutorial isolates real database',()=>{let h=demoHarness();assert.equal(h.s
 test('Tutorial cannot nest sandboxes',()=>{let h=demoHarness();assert.equal(h.sandbox.enter(),true);assert.equal(h.sandbox.enter(),false);assert.equal(h.writes.length,1);h.sandbox.exit()});
 test('Tutorial blocked if initial save fails',()=>{let h=demoHarness(false);assert.equal(h.sandbox.enter(),false);assert.equal(h.state.db,h.real);assert.equal(h.sandbox.active,false)});
 test('Tutorial repeated session starts fresh',()=>{let h=demoHarness();h.sandbox.enter();h.state.db.list[0].data.xp=42;h.sandbox.exit();h.sandbox.enter();assert.equal(h.state.db.list[0].data.xp,0);h.sandbox.exit()});
+load('www/js/tutorial-chapters.js');
+const chapters=ctx.BCTutorialChapters;
+test('Tutorial catalogue contains seven distinct chapters',()=>{assert.equal(chapters.length,7);assert.equal(new Set(chapters.map(c=>c.id)).size,7)});
+test('Tutorial chapter numbering and version',()=>{chapters.forEach((c,i)=>{assert.equal(c.number,i+1);assert.equal(c.version,1);assert.ok(c.title&&c.description)})});
+test('Unmigrated chapters cannot be started',()=>assert.ok(chapters.every(c=>c.ready===false)));
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;

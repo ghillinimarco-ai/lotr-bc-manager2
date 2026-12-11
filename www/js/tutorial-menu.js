@@ -1,0 +1,22 @@
+/* Chapter picker; no demo database is created until a lesson is chosen. */
+(function(){
+ let overlay=null,previousFocus=null;
+ function close(){if(!overlay)return;overlay.remove();overlay=null;previousFocus?.focus();previousFocus=null}
+ function open(onStart){
+  if(overlay||window.__tutOpen)return;
+  previousFocus=document.activeElement;
+  const root=document.createElement('div');root.id='bcTutorialMenu';root.className='bc-tutorial-menu';
+  root.innerHTML='<section class="bc-tutorial-panel" role="dialog" aria-modal="true" aria-labelledby="bcTutorialTitle"><header class="bc-tutorial-heading"><img src="assets/images/tutorial-mascot.png" alt=""><div><h2 id="bcTutorialTitle">Impara a giocare</h2><p>Le tue armate personali resteranno inalterate.</p></div><button type="button" class="btn" data-tutorial-close aria-label="Chiudi">✕</button></header><button type="button" class="btn pri bc-tutorial-full" data-tutorial-start="full">▶ Tutorial completo <small>Segui il percorso guidato dall’inizio.</small></button><h3>Esplora i capitoli</h3><div class="bc-tutorial-chapters"></div><p class="bc-tutorial-note">I capitoli individuali saranno attivati durante l’aggiornamento del tutorial.</p></section>';
+  const list=root.querySelector('.bc-tutorial-chapters');
+  for(const c of BCTutorialChapters){
+   const b=document.createElement('button');b.type='button';b.className='bc-tutorial-chapter';b.dataset.tutorialStart=c.id;b.disabled=!c.ready;
+   const n=document.createElement('span');n.className='bc-tutorial-number';n.textContent=String(c.number).padStart(2,'0');
+   const body=document.createElement('span'),title=document.createElement('b'),desc=document.createElement('small'),status=document.createElement('small');
+   title.textContent=c.title;desc.textContent=c.description;status.textContent=c.ready?'Inizia':'In preparazione';status.className='bc-tutorial-status';body.append(title,desc,status);b.append(n,body);list.appendChild(b);
+  }
+  root.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(e.target===root||b?.hasAttribute('data-tutorial-close')){close();return}if(b?.dataset.tutorialStart&&!b.disabled){const id=b.dataset.tutorialStart;close();onStart(id)}});
+  root.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}if(e.key==='Tab'){const buttons=[...root.querySelectorAll('button:not(:disabled)')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
+  overlay=root;document.body.appendChild(root);root.querySelector('[data-tutorial-start="full"]').focus();
+ }
+ window.BCTutorialMenu=Object.freeze({open,close});
+})();

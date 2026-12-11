@@ -1627,6 +1627,11 @@ document.addEventListener('visibilitychange',function(){
     function stopTick(){ if(tickTimer){clearInterval(tickTimer);tickTimer=null;} }
     function openTut(){
       if(window.__tutOpen)return;
+      if(window.BCTutorialMenu){BCTutorialMenu.open(startTut);return;}
+      startTut('full');
+    }
+    function startTut(chapter){
+      if(window.__tutOpen||chapter!=='full')return;
       if(!window.BCTutorialSandbox||!BCTutorialSandbox.enter()){toast('Impossibile avviare il tutorial: verifica il salvataggio.');return;}
       window.__tutOpen=true; window.__tutDone1=false; window.__tutDone9=false; window.__tutDone16=false; window.__tutDone17=false;
       delayPending=false;
