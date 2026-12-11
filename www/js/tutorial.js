@@ -143,6 +143,7 @@
       /* 38 */ { mode:'modal', title:'Tutorial completato',
         body:'Grazie per aver terminato il tutorial! Ora sai gestire correttamente la tua armata e sei pronto per una grande avventura!' }
     ];
+    var legacySteps=STEPS, activeChapter=null, taskBase=null;
     var IX={}; STEPS.forEach(function(s,k){ if(s.id)IX[s.id]=k; }); window.__tutIX=IX;
 
 
@@ -1230,7 +1231,7 @@ function alignTail(balloon, mascot){
       window.addEventListener('resize',onResizeModal);
       alignTail(sc.balloon, sc.mascot);
       if(sc.skip)sc.skip.addEventListener('click',closeTut);
-      if(sc.ok)sc.ok.addEventListener('click',nextStep);
+      if(sc.ok){if(activeChapter&&s.task){sc.ok.textContent='Prova';sc.ok.addEventListener('click',function(){removeModal();spotOff=true;});}else sc.ok.addEventListener('click',nextStep);}
     }
 
     function computeRects(tgts,st){
@@ -1358,7 +1359,7 @@ function alignTail(balloon, mascot){
         placeHole(hole,rects[j]);
         document.body.appendChild(hole); holes.push(hole);
       }
-      var interactive=(st.advance==='next');
+      var interactive=(st.advance==='next'||(activeChapter&&!!st.task));
       var scene=null, balloon=null, mascot=null;
       if(!st.noPop && !(st.lock&&popHidden&&(st.lock==='truppe'||st.lock==='eroi'))){
         var sc=buildScene(st.title||'', st.body||'', interactive, typewrite, true);
@@ -1371,7 +1372,7 @@ function alignTail(balloon, mascot){
         document.body.appendChild(scene);
         alignTail(balloon, mascot);
         if(sc.skip)sc.skip.addEventListener('click',closeTut);
-        if(sc.ok)sc.ok.addEventListener('click',nextStep);
+        if(sc.ok){if(activeChapter&&st.task){sc.ok.textContent='Prova';sc.ok.addEventListener('click',function(){spotOff=true;removeSpot();});}else sc.ok.addEventListener('click',nextStep);}
       }
       spotEls={cv:cv,holes:holes,scene:scene,balloon:balloon,mascot:mascot,tgts:tgts,rects:rects,menuHole:null,menuBtn:null,viewportW:window.innerWidth,viewportH:window.innerHeight};
       window.addEventListener('resize',onResizeSpot);
@@ -1561,14 +1562,15 @@ function alignTail(balloon, mascot){
       var pb=document.getElementById('tutPanoramaBtn'); if(pb)pb.remove();
       var mb=document.getElementById('tutBtn'); if(mb)mb.remove();
       var st=STEPS[i];
-      if(i===16){
+      if(activeChapter&&st.task==='rename')taskBase=S.t[0]?.name;
+      if(!activeChapter&&i===16){
         promClicked=false;
         promBase=(typeof S!=='undefined'&&S)?{h:(S.h||[]).length,t:(S.t||[]).length}:null;
         capturePromAnchor();
       }
       if(st.autoTab){
-        var tb=tabBtn(st.autoTab);
-        if(tb&&!tb.classList.contains('on')){ try{ tb.click(); }catch(e){} }
+        if(activeChapter){var target={panoramica:'sum',truppe:'t',eroi:'h',battaglia:'bat',storico:'hist'}[st.autoTab];if(target&&tab!==target){tab=target;render();}}
+        else{var tb=tabBtn(st.autoTab);if(tb&&!tb.classList.contains('on')){try{tb.click()}catch(e){}}}
       }
       if(st.mode==='modal'){ renderModal(); }
       else if(st.mode==='spot'){
@@ -1589,7 +1591,7 @@ function alignTail(balloon, mascot){
     }
     function nextStep(){
       var i=window.__tutStep;
-      if(i<STEPS.length-1){ enterStep(i+1); } else { closeTut(); }
+      if(i<STEPS.length-1){ enterStep(i+1); } else { if(activeChapter&&!BCTutorialProgress.complete(activeChapter))toast('Progressi didattici non salvati.'); closeTut(); }
     }
   function startTick(){
 
@@ -1631,8 +1633,11 @@ document.addEventListener('visibilitychange',function(){
       startTut('full');
     }
     function startTut(chapter){
-      if(window.__tutOpen||chapter!=='full')return;
-      if(!window.BCTutorialSandbox||!BCTutorialSandbox.enter()){toast('Impossibile avviare il tutorial: verifica il salvataggio.');return;}
+      if(window.__tutOpen)return;
+      var lesson=chapter==='full'?null:window.BCTutorialLessons?.[chapter];
+      if(chapter!=='full'&&(!Array.isArray(lesson)||!BCTutorialChapters.some(c=>c.id===chapter&&c.ready)))return;
+      if(!window.BCTutorialSandbox||!BCTutorialSandbox.enter(lesson?BCTutorialFixtures.create(chapter):null)){toast('Impossibile avviare il tutorial: verifica il salvataggio.');return;}
+      activeChapter=lesson?chapter:null;STEPS=lesson||legacySteps;window.__tutChapter=activeChapter;
       window.__tutOpen=true; window.__tutDone1=false; window.__tutDone9=false; window.__tutDone16=false; window.__tutDone17=false;
       delayPending=false;
       unliftMenu(); clearRaised();
@@ -1644,6 +1649,7 @@ document.addEventListener('visibilitychange',function(){
     }
     function closeTut(){
       window.__tutStep=-1;
+      activeChapter=null;window.__tutChapter=null;STEPS=legacySteps;taskBase=null;
       stepToken++;
       window.__tutOpen=false; window.__tutDone1=false; window.__tutDone9=false; window.__tutDone16=false; window.__tutDone17=false;
       promClicked=false; viewClicked=false; spotTgts=null; promKey=null; promIdx=-1; expTries=0; expSince=0; spotOff=false;
@@ -1663,6 +1669,17 @@ document.addEventListener('visibilitychange',function(){
       if(st&&st.mode==='spot'&&spotEls&&(st.scroll||st.half)&&visUntil&&Date.now()<visUntil){
         var tv=resolveTgts(st);
         if(tv.length&&ensureVisible(tv,st,false))layoutSpot();
+      }
+      if(activeChapter){
+        if(!st)return;
+        if(st.task){
+          var done=st.task==='faction'?!!S.bc&&S.t.some(u=>u.model)&&!document.querySelector('.mdl'):
+            st.task==='command'?S.h.some(u=>u.rank==='Leader')&&S.h.filter(u=>u.rank==='Sargente'||u.rank==='Sergeant').length>=2&&!document.querySelector('.mdl'):
+            st.task==='rename'?!!S.t[0]?.name&&S.t[0].name!==taskBase:false;
+          if(done){nextStep();return;}
+        }
+        if(st.mode==='spot'&&!spotEls&&!spotOff&&!delayPending&&!document.getElementById('tutOverlay'))showSpot(i);
+        return;
       }
       if(i===1 && !window.__tutDone1 && st.advance==='action'){
         var cur=(typeof S!=='undefined'&&S)?S.bc:null;
@@ -1744,6 +1761,7 @@ document.addEventListener('visibilitychange',function(){
         var b=e.target.closest?e.target.closest('.tut-b'):null;
         if(b&&!b.closest('.tut-out')){ completeType(b); }
         var st=STEPS[window.__tutStep];
+        if(activeChapter)return;
         if(!st||st.mode!=='spot'||st.advance!=='action')return;
         var t=e.target; var lk=st.lock;
         if(t&&t.closest&&t.closest('.tut-out'))return;

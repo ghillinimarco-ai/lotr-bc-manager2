@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 19.2: activate standalone company and character lessons with real foundation, rename exercises, sandbox fixtures and completion tracking. Legacy full tutorial remains available during migration.
+
 - Step 19.1D: separate tutorial completion storage, per-chapter version status and progress indicator; seven regression checks. Fix cross-realm fixture catalogue assertion.
 
 - Step 19.1C: seven deterministic, isolated tutorial fixtures using production unit constructors, with injuries, pending advancements, recruitment funds and sample campaign history; nine regression checks.

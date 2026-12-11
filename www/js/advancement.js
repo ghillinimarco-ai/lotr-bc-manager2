@@ -1328,7 +1328,7 @@
         });
     }
     function commandHTML(armyData,tile=false){
-        if(window.__tutOpen)return '';
+        if(window.__tutOpen&&!window.__tutChapter)return '';
         const c=commandCounts(armyData),pending=armyData.commandSuccession;
         if(!armyData.bc&&!pending)return '';
         const hs=commandHeroes(armyData),leader=hs.find(u=>u.rank==='Leader'),sergeants=hs.filter(u=>['Sargente','Sergeant'].includes(u.rank));

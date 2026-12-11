@@ -381,9 +381,9 @@ if(window.BCNewImages){
   return
  }if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
  const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];const oldValue=o[k[k.length-1]];
- if(/^h\.\d+\.rank$/.test(p)&&!window.__tutOpen&&!BCAdvancement.rankAllowed(S,o,v)){el.value=oldValue||'';infoBox(['Gerarchia non valida','La compagnia può avere un solo Leader e al massimo due Sergenti.']);return}
+ if(/^h\.\d+\.rank$/.test(p)&&(!window.__tutOpen||window.__tutChapter)&&!BCAdvancement.rankAllowed(S,o,v)){el.value=oldValue||'';infoBox(['Gerarchia non valida','La compagnia può avere un solo Leader e al massimo due Sergenti.']);return}
  const rosterEdit=/^([ht])\.(\d+)\.(model|g\.(bw|aw)\.(\d+))$/.exec(p);
- if(rosterEdit&&!window.__tutOpen&&window.BCLegality){
+ if(rosterEdit&&(!window.__tutOpen||window.__tutChapter)&&window.BCLegality){
      const L=window.BCLegality,kind=rosterEdit[1],idx=+rosterEdit[2],field=rosterEdit[3]==='model'?'model':'g',slot=rosterEdit[4],position=+rosterEdit[5];
      const issues=L.editPreview(S,kind,idx,field,v,slot,position);
      if(issues.length){

@@ -112,7 +112,7 @@ load('www/js/tutorial-chapters.js');
 const chapters=ctx.BCTutorialChapters;
 test('Tutorial catalogue contains seven distinct chapters',()=>{assert.equal(chapters.length,7);assert.equal(new Set(chapters.map(c=>c.id)).size,7)});
 test('Tutorial chapter numbering and version',()=>{chapters.forEach((c,i)=>{assert.equal(c.number,i+1);assert.equal(c.version,1);assert.ok(c.title&&c.description)})});
-test('Unmigrated chapters cannot be started',()=>assert.ok(chapters.every(c=>c.ready===false)));
+test('Only migrated chapters can be started',()=>eq(chapters.filter(c=>c.ready).map(c=>c.id),['company','characters']));
 load('www/js/tutorial-fixtures.js');
 const fixtureUnit=()=>({model:'',name:'',g:{bw:Array(6).fill(''),aw:[]},xp:0});
 const fixtures=ctx.BCTutorialFixturesFactory({fresh:()=>({bc:'',h:[],t:[],infl:0}),newH:fixtureUnit,newT:fixtureUnit,gear:()=>['Shield'],pending:(u,n)=>{u.advPending=n},theme:noop});
@@ -138,5 +138,8 @@ test('Updated chapter can be completed again',()=>{let h=progressHarness();h.p.c
 test('Locked and unknown chapters cannot be completed',()=>{let h=progressHarness();assert.equal(h.p.complete('locked'),false);assert.equal(h.p.complete('constructor'),false);assert.equal(h.data.size,0)});
 test('Corrupt tutorial progress is safely ignored',()=>{let h=progressHarness();h.data.set('bc.tutorial.progress.v1','{invalid');assert.equal(h.p.status('one'),'new');assert.equal(h.p.complete('one'),true)});
 test('Unavailable storage does not crash tutorial progress',()=>{let p=makeProgress({getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}},[{id:'one',version:1,ready:true}]);assert.equal(p.status('one'),'new');assert.equal(p.complete('one'),false)});
+test('Ready tutorial chapters have lessons',()=>{for(const c of chapters.filter(c=>c.ready)){const l=ctx.BCTutorialLessons[c.id];assert.ok(l.length>=5);assert.equal(l[0].mode,'modal');assert.equal(l.at(-1).mode,'modal');assert.ok(l.some(s=>s.task));}});
+test('Company lesson includes real foundation task',()=>assert.ok(ctx.BCTutorialLessons.company.some(s=>s.task==='command'&&s.sel==='[data-command-open="found"]')));
+test('Characters lesson includes interactive rename',()=>assert.ok(ctx.BCTutorialLessons.characters.some(s=>s.task==='rename')));
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;
