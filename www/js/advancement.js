@@ -1396,10 +1396,27 @@ function persist(a,mutate){const old={infl:a.infl,recruitment:a.recruitment,recr
 function close(){document.getElementById('bcRecruitModal')?.remove()}
 function modal(html,handler){close();let o=document.createElement('div');o.id='bcRecruitModal';o.className='mdl';o.innerHTML='<div class="mb bc-command-dialog" role="dialog" aria-modal="true">'+html+'</div>';o.addEventListener('click',e=>{e.stopPropagation();let b=e.target.closest('[data-a]');if(!b)return;if(b.dataset.a==='close'){close();return}handler(b.dataset.a,o)});document.body.appendChild(o);return o}
 function btn(a,label,primary=false){return '<button type="button" class="btn'+(primary?' pri':'')+'" data-a="'+a+'">'+esc(label)+'</button>'}
-function header(a,title){return '<h3>'+esc(title)+'</h3><p>Influenza disponibile: <b>'+balance(a)+'</b> · Posti: '+count(a)+'/'+maxSlots(a)+'</p>'}
+function header(a,title){return '<h3>'+esc(title)+'</h3><div class="bc-rec-stats"><div><small>Influenza disponibile</small><b>'+balance(a)+'</b></div><div><small>Posti occupati</small><b>'+count(a)+' / '+maxSlots(a)+'</b></div></div>'}
+function outcome(a,phase,n){
+ if(phase==='main'&&n===1)return 'Nessun rinforzo';
+ const expr=chart(a,phase,n);
+ if(expr==='!')return 'Tira sulla Special Chart';
+ if(!expr)return 'Non disponibile';
+ return expr.replace(/^(\d+)\*/,'$1 × ').replaceAll('@','').replaceAll('|',' / ');
+}
+function costFor(a,p,n){return p.phase==='main'&&n===1&&a.bc!=='Helms_Deep'?0:p.base+n-p.roll}
+function resultTable(a,phase,p=null,selected=null,paid=false){
+ const max=p&&!paid?Math.min(3,6-p.roll,Math.max(0,balance(a)-p.base)):0;
+ return '<div class="bc-rec-table-wrap"><table class="bc-rec-table"><caption>'+ (phase==='special'?'Special Chart · D6':'Reinforcement Chart · D6')+'</caption><thead><tr><th scope="col">D6</th><th scope="col">Esito</th>'+(p&&!paid?'<th scope="col">Infl.</th>':'')+'</tr></thead><tbody>'+Array.from({length:6},(_,i)=>{
+ const n=i+1,reachable=p&&!paid&&n>=p.roll&&n<=p.roll+max,current=selected===n;
+ const cls=current?' is-current':p&&!paid?(reachable?' is-reachable':' is-unreachable'):'';
+ return '<tr class="'+cls.trim()+'" data-recruit-row="'+n+'"><th scope="row">'+n+'</th><td>'+esc(outcome(a,phase,n))+(current?'<small class="bc-rec-marker">Risultato selezionato</small>':'')+'</td>'+(p&&!paid?'<td>'+(reachable?costFor(a,p,n):'—')+'</td>':'')+'</tr>';
+ }).join('')+'</tbody></table></div>';
+}
+function resultSummary(a,p,n){return '<div class="bc-rec-result"><small>Esito selezionato · D6 '+n+'</small><strong>'+esc(outcome(a,p.phase,n))+'</strong><div>Spesa totale: <b>'+costFor(a,p,n)+'</b> influenza · Residuo: <b>'+(balance(a)-costFor(a,p,n))+'</b></div></div>'}
 function rollDialog(a,phase){
  let cost=phase==='main'?config(a)[0]:0;
- let o=modal(header(a,phase==='main'?'Recluta rinforzi':'Special Chart')+'<p>Costo base: '+cost+' influenza. Inserisci il risultato D6.</p><input id="bcRecruitRoll" type="number" min="1" max="6" step="1" inputmode="numeric"><section class="bc-advance-footer">'+btn('close','Annulla')+btn('ok','Conferma tiro',true)+'</section>',(action,o)=>{
+ let o=modal(header(a,phase==='main'?'Recluta rinforzi':'Special Chart')+'<p>Costo base: '+cost+' influenza. Inserisci il risultato D6.</p>'+resultTable(a,phase)+'<input id="bcRecruitRoll" type="number" min="1" max="6" step="1" inputmode="numeric"><section class="bc-advance-footer">'+btn('close','Annulla')+btn('ok','Conferma tiro',true)+'</section>',(action,o)=>{
  if(action!=='ok'||S!==a||!available(a))return;
  let r=Number(o.querySelector('#bcRecruitRoll').value);if(!Number.isInteger(r)||r<1||r>6){toast('Inserisci un risultato da 1 a 6.');return}
  if(phase==='main'&&(state(a)||a.recruitLocked||balance(a)<cost))return;
@@ -1411,15 +1428,16 @@ function rollDialog(a,phase){
 function showResult(a){
  let p=state(a);if(!p)return open();if(p.phase==='special-wait')return rollDialog(a,'special');
  let max=Math.min(3,6-p.roll,Math.max(0,balance(a)-p.base));
- let html=header(a,'Risultato reclutamento')+'<p>D6: <b>'+p.roll+'</b> · Costo base: '+p.base+' influenza.</p><label>Modifica il risultato</label><select id="bcRecruitBoost">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'">+'+i+' · '+i+' influenza → '+(p.roll+i)+'</option>').join('')+'</select><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Conferma risultato',true)+'</section>';
- modal(html,(action,o)=>{
+ let html=header(a,p.phase==='special'?'Risultato Special Chart':'Risultato reclutamento')+'<p>Tiro originale: <b>'+p.roll+'</b> · Costo base: '+p.base+' influenza.</p><div id="bcRecruitPreview">'+resultTable(a,p.phase,p,p.roll)+resultSummary(a,p,p.roll)+'</div><label for="bcRecruitBoost">Modifica il risultato con influenza</label><select id="bcRecruitBoost">'+Array.from({length:max+1},(_,i)=>'<option value="'+i+'">+'+i+' · '+i+' influenza → '+(p.roll+i)+'</option>').join('')+'</select><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Conferma risultato',true)+'</section>';
+ const dialog=modal(html,(action,o)=>{
  if(action!=='ok'||S!==a||state(a)!==p||!available(a))return;
  let boost=Number(o.querySelector('#bcRecruitBoost').value);if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<p.base+boost)return;
  let final=p.roll+boost;
  if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';if(a.bc==='Helms_Deep')a.infl=balance(a)-p.base;return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo. Costo: '+p.base+' influenza.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
  if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.recruitment={bc:a.bc,phase:chart(a,p.phase,final)==='!'?'special-wait':'choose',source:p.phase,final};return true}))return;
  render();resume(a)
- })
+ });
+ dialog.querySelector('#bcRecruitBoost').addEventListener('change',e=>{const n=p.roll+Number(e.target.value);dialog.querySelector('#bcRecruitPreview').innerHTML=resultTable(a,p.phase,p,n)+resultSummary(a,p,n)});
 }
 function resume(a){let p=state(a);if(!p)return open();if(p.phase==='choose')return choose(a);return showResult(a)}
 function recruitUnit(v){const u=newT();u.model=v.model;u.g.bw=[...new Set([...(D.bwbase[v.model]||[]),...(v.extra||[])])];while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;return u}
@@ -1432,9 +1450,9 @@ function choose(a){
  let slots=result.n;
  const direct=p.source==='direct';
  let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc((v.label||v.model)+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
- let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti della compagnia vengono verificati alla conferma.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
+ let html=header(a,'Aggiungi rinforzi')+'<div class="bc-rec-result"><small>Risultato confermato · D6 '+p.final+'</small><strong>'+esc(direct?expr:outcome(a,p.source,p.final))+'</strong></div>'+(direct?'':resultTable(a,p.source,null,p.final,true))+'<div class="bc-rec-picks">'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'</div><p class="bc-rec-note">I limiti della compagnia vengono verificati alla conferma.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section><div class="bc-rec-secondary">';
  if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore (solo se non consentito)');
- html+=btn('manual','Gestione manuale del risultato');
+ html+=btn('manual','Gestione manuale del risultato')+'</div>';
  modal(html,(action,o)=>{
  if(S!==a||state(a)!==p||!available(a))return;
  if(action==='lower'&&!direct){if(result.n===1&&result.choices.some(v=>v.known&&!legal(a,[v.model])&&!compositionError(a,[recruitUnit(v)]))){toast('Il risultato contiene un rinforzo disponibile.');return}let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
@@ -1460,7 +1478,7 @@ function vaultChoice(a,p,expr){
  if(pair&&legal(a,vaultModels)&&count(a)+2<=maxSlots(a))options=[['Iron Guard'],['Khazâd Guard']];
  if(counts[0]!==counts[1])options.push([vaultModels[counts[0]<counts[1]?0:1]]);
  options=options.filter(ms=>ms.every(m=>D.profiles[m]&&b.models.includes(m))&&!legal(a,ms)&&!compositionError(a,ms.map(model=>recruitUnit({model}))));
- let h=header(a,'Special Chart · Durin’s Folk')+'<p>Risultato '+p.final+' · '+esc(expr)+'</p><p>Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
+ let h=header(a,'Special Chart · Durin’s Folk')+'<div class="bc-rec-result"><small>Risultato confermato · D6 '+p.final+'</small><strong>'+esc(expr)+'</strong></div>'+resultTable(a,'special',null,p.final,true)+'<p class="bc-rec-note">Vault Warden Team: 2 modelli, 25 punti. Iron Shield Bearer '+counts[0]+'/2 · Foe Spear Wielder '+counts[1]+'/2.</p>'+options.map((ms,i)=>btn('pick'+i,ms.join(' + '),true)).join('')+btn('close','Più tardi')+btn('manual','Gestione manuale');
  modal(h,(action)=>{if(S!==a||state(a)!==p||!available(a))return;
  if(action==='manual'){close();confirmBox('Chiudere il risultato già pagato?',()=>{if(S===a&&state(a)===p&&persist(a,()=>{a.recruitment=null;return true}))render()});return}
  const ms=options[Number(action.slice(4))];if(!action.startsWith('pick')||!ms||legal(a,ms))return;
@@ -1499,5 +1517,5 @@ function direct(){
 }
 function html(a){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
 document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.dataset.bcRecruit==='direct')direct();else open()},true);
-window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count});
+window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count,outcome,resultTable,costFor});
 })();
