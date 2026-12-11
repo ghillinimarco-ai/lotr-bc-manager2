@@ -1324,7 +1324,7 @@
             const paths=[0,1,2].map(i=>o.querySelector('#bcFounderPath'+i).value);
             if(indexes.some(v=>v==='')||paths.some(v=>!v)||new Set(indexes).size!==3){toast('Scegli tre personaggi diversi e tutti i Path.');return}
             if(!foundCommand(armyData,indexes.map(v=>candidates[Number(v)]),paths)){toast('Fondazione non salvata.');return}
-            o.remove();tab='h';render();scrollTo(0,0);infoBox(['Compagnia fondata!','Leader e due Sergenti pronti per la battaglia.']);
+            o.remove();tab='h';render();scrollTo(0,0);if(window.__tutChapter!=='company')infoBox(['Compagnia fondata!','Leader e due Sergenti pronti per la battaglia.']);
         });
     }
     function commandHTML(armyData,tile=false){

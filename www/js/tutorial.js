@@ -1383,6 +1383,7 @@ function alignTail(balloon, mascot){
 
     function layoutSpot(){
       if(!window.__tutOpen||!spotEls)return;
+      if(activeChapter&&syncChapterDialog())return;
       var st=STEPS[window.__tutStep];
       if(!st||st.mode!=='spot')return;
       var tg=resolveTgts(st);
@@ -1649,7 +1650,8 @@ document.addEventListener('visibilitychange',function(){
     }
     function closeTut(){
       window.__tutStep=-1;
-      activeChapter=null;window.__tutChapter=null;STEPS=legacySteps;taskBase=null;
+      if(activeChapter){document.querySelectorAll('.mdl[data-tut-dialog]').forEach(el=>{var close=el.querySelector('[data-command-action="close"],.bcui-head-button:last-child,[data-m="no"],[data-q="no"]');if(close)close.click();else el.remove();});}
+      chapterDialogOpen=false;activeChapter=null;window.__tutChapter=null;STEPS=legacySteps;taskBase=null;
       stepToken++;
       window.__tutOpen=false; window.__tutDone1=false; window.__tutDone9=false; window.__tutDone16=false; window.__tutDone17=false;
       promClicked=false; viewClicked=false; spotTgts=null; promKey=null; promIdx=-1; expTries=0; expSince=0; spotOff=false;
@@ -1663,9 +1665,22 @@ document.addEventListener('visibilitychange',function(){
       keepButtons();
     }
 
+    var chapterDialogOpen=false;
+    function syncChapterDialog(){
+      if(!activeChapter)return false;
+      var dialogs=Array.from(document.querySelectorAll('.mdl')).filter(el=>visible(el)&&!el.closest('.tut-out'));
+      if(dialogs.length){
+        if(!chapterDialogOpen){chapterDialogOpen=true;removeSpot();removeModal();}
+        dialogs.forEach(raiseOverlay);
+        return true;
+      }
+      if(chapterDialogOpen){chapterDialogOpen=false;clearRaised();spotTgts=null;spotOff=false;}
+      return false;
+    }
     function tutTick(){
       if(!window.__tutOpen)return;
       var i=window.__tutStep, st=STEPS[i];
+      if(activeChapter&&syncChapterDialog())return;
       if(st&&st.mode==='spot'&&spotEls&&(st.scroll||st.half)&&visUntil&&Date.now()<visUntil){
         var tv=resolveTgts(st);
         if(tv.length&&ensureVisible(tv,st,false))layoutSpot();
@@ -1874,6 +1889,7 @@ document.addEventListener('visibilitychange',function(){
             if(ov&&isDialogNode(ov))raiseOverlay(ov);
           }
         }
+        if(sawAdd&&activeChapter&&window.__tutOpen)syncChapterDialog();
         if(sawAdd&&!window.__tutOpen)menuCheckSoon();
       });
       mo.observe(document.body,{childList:true,subtree:true});

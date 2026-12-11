@@ -18,7 +18,7 @@
  task('Scegli una compagnia','Seleziona una fazione dal menu e conferma la composizione iniziale.','.bcui-btn','faction'),
  spot('Rating totale','Il rating misura il valore della compagnia. Cambia quando recluti, acquisti equipaggiamento o migliori i personaggi.','.tile.big','panoramica'),
  task('Fondazione della compagnia','Tocca Scegli Leader e Sergenti iniziali. Scegli tre personaggi diversi e i loro Path, poi conferma. Se la fazione ha requisiti particolari, rispettali.','[data-command-open="found"]','command','panoramica'),
- spot('Gerarchia','Il Leader e i due Sergenti guidano la compagnia. La panoramica mostra i loro nomi; una perdita definitiva può richiedere una successione.','.bc-summary-tile .bc-rank-names','panoramica'),
+ spot('Compagnia fondata!','Il Leader e i due Sergenti guidano la compagnia. La panoramica mostra i loro nomi; una perdita definitiva può richiedere una successione.','.bc-summary-tile .bc-rank-names','panoramica'),
  spot('Influenza','I punti influenza si guadagnano durante la campagna e si spendono per reclutare, acquistare equipaggiamento e curare i feriti.','input[data-p="infl"]','panoramica'),
  {mode:'spot',advance:'next',title:'Limiti della compagnia',body:'Controlla i posti occupati, le armi da tiro, la cavalleria e le eventuali eccezioni della fazione.',titles:['LIMITI DELLA COMPAGNIA'],sel:'.card',match:'contains',first:true,scroll:'center',gap:12,autoTab:'panoramica'},
  modal('Capitolo completato','Hai creato e organizzato la tua prima compagnia. Puoi ripetere questo capitolo quando vuoi.')
