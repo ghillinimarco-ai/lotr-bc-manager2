@@ -1178,3 +1178,7 @@ nuove funzionalità o nuovi rischi.
 ## Step 18.2 — Automated game-rule regression
 
 Run `node scripts/test-rules.cjs` from the repository root. Tests execute the production advancement, recruitment and scenario APIs in an isolated Node VM with minimal browser stubs. Both APK and PWA workflows require this suite. It covers XP, bonus advancements, scenario dice and totals, reinforcement costs and selected company limits; it does not simulate browser UI, full persistence or native Android behavior.
+
+## Step 18.3 — Campaign backup validation
+
+Legacy backups without optional campaign fields remain supported. Portable imports validate battle IDs, scores, outcome, unit snapshots, events, rewards and active scenario data before committing the staged import. Malformed campaign data is rejected instead of silently discarded. Test with a valid round trip and a malformed copy, never the sole backup.

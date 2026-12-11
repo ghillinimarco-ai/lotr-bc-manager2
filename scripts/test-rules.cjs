@@ -60,5 +60,21 @@ test('Warg Marauder occupies three slots',()=>assert.equal(R.count(army('Moria',
 test('Company maximum rejects excess',()=>assert.ok(R.legal(army('Minas_Tirith',Array.from({length:15},()=>unit())),['Warrior of Minas Tirith'])));
 test('Vault Warden Rare 2',()=>assert.ok(R.legal(army('Durins_Folk',[unit(0,'Iron Shield Bearer'),unit(0,'Iron Shield Bearer')]),['Iron Shield Bearer'])));
 test('Dale dwarf ratio',()=>assert.ok(R.legal(army('Defenders_of_the_North'),['Iron Hills Dwarf'])));
+// Execute the actual portable-backup validator without starting the browser database.
+const storage=fs.readFileSync('www/js/state-storage.js','utf8');
+const va=storage.indexOf('function validateCampaignData(d){'),vb=storage.indexOf('function importText(txt){',va);
+assert.ok(va>=0&&vb>va);
+vm.runInContext(storage.slice(va,vb),ctx);
+const V=ctx.validateCampaignData;
+const match={id:'b1',date:'2026-12-11T12:00:00Z',scenario:'Rescue',duration:1000,rating:150,opponentRating:150,score:[3,2],result:'w',influence:4,xp:2,units:[{name:'Hero',model:'Warrior',kind:'h',xp:2,advances:1,mvp:true,out:false}]};
+test('Legacy backup without campaign data',()=>assert.equal(V({}),true));
+test('Campaign backup round trip',()=>assert.equal(V(JSON.parse(JSON.stringify({campaignHistory:[match],scenarioRewards:{bc:'Minas_Tirith',equipment:1,vantage:true}}))),true));
+test('Duplicate battle ID rejected',()=>assert.throws(()=>V({campaignHistory:[match,match]})));
+test('Malformed history unit rejected',()=>assert.throws(()=>V({campaignHistory:[{...match,units:[null]}]})));
+test('Inconsistent score rejected',()=>assert.throws(()=>V({campaignHistory:[{...match,result:'l'}]})));
+test('Negative reward rejected',()=>assert.throws(()=>V({scenarioRewards:{bc:'Minas_Tirith',equipment:-1}})));
+test('Malformed scenario points rejected',()=>assert.throws(()=>V({adv:{scenarioPoints:{0:[1]}}})));
+test('Valid active scenario data',()=>assert.equal(V({adv:{scenario:'Rescue',scenarioChosen:true,scenarioPoints:{0:[1,3]},scenarioBonus:{abc:1},rewardFacts:{survived:true}}}),true));
+test('Unknown inherited scenario name',()=>eq(C.totals('constructor',{}),[0,0]));
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;
