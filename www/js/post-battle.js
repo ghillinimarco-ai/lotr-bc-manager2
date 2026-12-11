@@ -32,6 +32,7 @@ function closeM(){var m=document.getElementById('advMdl');if(m)m.remove()}
 function notice(lines,cb){
 modal('<h3>Vantaggio da rating</h3>'+lines.map(function(l){return '<p>'+esc(l)+'</p>'}).join('')+'<div class="advrow"><button class="btn pri" data-a="ok">OK</button></div>',function(){closeM();if(cb)cb()})}
 function startTimer(){
+if(!window.__tutOpen&&window.BCLegality){var issues=window.BCLegality.violations(S);if(issues.length){infoBox(['⚠ Battaglia non consentita','Correggi la composizione della compagnia prima di iniziare.',...window.BCLegality.explain(issues)]);return}}
 var m=S.tm=S.tm||{run:false,t0:0,acc:0,fired:false};
 if(!m.run){m.t0=Date.now();m.run=true;S.sc=[0,0]}
 try{save()}catch(e){}render();scrollTo(0,0)}
@@ -83,6 +84,7 @@ S.adv.wd=name;notice([name+' è stato aggiunto alla sezione Eroi e verrà rimoss
 window.addEventListener('click',function(e){
 var t=e.target&&e.target.closest?e.target.closest('#endb,#tgo'):null;if(!t)return;
 var m=S.tm||{};if(m.run||tmNow()>0)return;
+if(!window.__tutOpen&&window.BCLegality){var issues=window.BCLegality.violations(S);if(issues.length){e.stopImmediatePropagation();e.preventDefault();infoBox(['⚠ Battaglia non consentita','Correggi la composizione della compagnia prima di iniziare.',...window.BCLegality.explain(issues)]);return}}
 if(window.advPendingInj&&advPendingInj()){e.stopImmediatePropagation();e.preventDefault();infoBox(['Ferite pendenti','Non puoi iniziare una nuova battaglia. Risolvi prima le ferite e i trattamenti pendenti sulle schede.']);return}
 if(!window.__tutOpen&&BCAdvancement.commandPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.openSuccession();return}
 if(!window.__tutOpen&&BCAdvancement.hasPending(S)){e.stopImmediatePropagation();e.preventDefault();BCAdvancement.showPendingAdvancementsNotice();return}
