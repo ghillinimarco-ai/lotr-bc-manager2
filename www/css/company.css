@@ -108,3 +108,61 @@
     white-space:nowrap;
 }
 
+
+/* Step 15 — recruitment chart and mobile dialog */
+#bcRecruitModal .mb {
+    width: min(100%, 570px);
+    max-width: 570px;
+    max-height: 88vh;
+    max-height: 88dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 18px;
+}
+#bcRecruitModal h3 { margin: 0 0 12px; }
+#bcRecruitModal .bc-rec-stats {
+    display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
+    gap: 8px; margin: 0 0 14px;
+}
+#bcRecruitModal .bc-rec-stats > div {
+    border: 1px solid var(--bd); border-radius: 10px;
+    padding: 9px 10px;
+}
+#bcRecruitModal .bc-rec-stats small,
+#bcRecruitModal .bc-rec-result small {
+    display: block; font-size: 11px; color: var(--mu);
+}
+#bcRecruitModal .bc-rec-stats b { display:block; font-size: 20px; margin-top: 2px; }
+#bcRecruitModal .bc-rec-table-wrap { margin: 12px 0; overflow-x: auto; }
+#bcRecruitModal .bc-rec-table { width:100%; border-collapse:separate; border-spacing:0; font-size:13px; table-layout:auto; }
+#bcRecruitModal .bc-rec-table caption {
+    text-align:left; font-size:12px; font-weight:700; margin-bottom:6px; color:var(--mu);
+}
+#bcRecruitModal .bc-rec-table th,
+#bcRecruitModal .bc-rec-table td { border-bottom:1px solid var(--bd); padding:8px 7px; text-align:left; vertical-align:middle; overflow-wrap:anywhere; }
+#bcRecruitModal .bc-rec-table th:first-child { width:32px; text-align:center; }
+#bcRecruitModal .bc-rec-table thead th { font-size:11px; color:var(--mu); }
+#bcRecruitModal .bc-rec-table td:last-child { font-variant-numeric:tabular-nums; }
+#bcRecruitModal .bc-rec-table .is-unreachable { opacity:.62; }
+#bcRecruitModal .bc-rec-table .is-reachable { background:rgba(18,184,134,.09); }
+#bcRecruitModal .bc-rec-table .is-current { background:color-mix(in srgb,var(--ac) 15%,transparent); font-weight:700; }
+#bcRecruitModal .bc-rec-table .is-current th { box-shadow:inset 3px 0 var(--ac); }
+#bcRecruitModal .bc-rec-marker { display:block; font-size:10px; font-weight:600; color:var(--tx); margin-top:3px; }
+#bcRecruitModal .bc-rec-result {
+    border:1px solid var(--ac); border-radius:10px; padding:11px;
+    margin:10px 0 14px; font-size:12px; line-height:1.55;
+}
+#bcRecruitModal .bc-rec-result strong { display:block; font-size:16px; margin:4px 0; }
+#bcRecruitModal .bc-rec-picks { display:grid; gap:7px; margin-top:14px; }
+#bcRecruitModal select, #bcRecruitModal #bcRecruitRoll {
+    width:100%; min-height:44px; box-sizing:border-box; font-size:16px;
+}
+#bcRecruitModal .bc-rec-note { font-size:12px; color:var(--mu); line-height:1.5; margin:12px 0; }
+#bcRecruitModal .bc-advance-footer { display:flex; gap:8px; margin-top:14px; }
+#bcRecruitModal .bc-advance-footer .btn { flex:1; margin:0; min-height:44px; white-space:normal; }
+#bcRecruitModal .bc-rec-secondary { display:grid; gap:7px; margin-top:10px; }
+#bcRecruitModal .bc-rec-secondary .btn { margin:0; width:100%; min-height:40px; white-space:normal; font-size:12px; }
+@media(max-width:400px) {
+    #bcRecruitModal .mb { padding:14px; }
+    #bcRecruitModal .bc-rec-table th, #bcRecruitModal .bc-rec-table td { padding:7px 5px; }
+}
