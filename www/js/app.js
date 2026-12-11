@@ -382,6 +382,17 @@ if(window.BCNewImages){
  }if(!p)return;const v=el.dataset.t==='c'?el.checked:el.dataset.t==='n'?(+el.value||0):el.value;
  const k=p.split('.');let o=S;for(let i=0;i<k.length-1;i++)o=o[k[i]];const oldValue=o[k[k.length-1]];
  if(/^h\.\d+\.rank$/.test(p)&&!window.__tutOpen&&!BCAdvancement.rankAllowed(S,o,v)){el.value=oldValue||'';infoBox(['Gerarchia non valida','La compagnia può avere un solo Leader e al massimo due Sergenti.']);return}
+ const rosterEdit=/^([ht])\.(\d+)\.(model|g\.(bw|aw)\.(\d+))$/.exec(p);
+ if(rosterEdit&&!window.__tutOpen&&window.BCLegality){
+     const L=window.BCLegality,kind=rosterEdit[1],idx=+rosterEdit[2],field=rosterEdit[3]==='model'?'model':'g',slot=rosterEdit[4],position=+rosterEdit[5];
+     const issues=L.editPreview(S,kind,idx,field,v,slot,position);
+     if(issues.length){
+         el.value=oldValue??'';
+         e.stopImmediatePropagation();
+         infoBox(['⚠ Modifica non consentita','La modifica non è stata applicata.',...L.explain(issues)]);
+         return;
+     }
+ }
  o[k[k.length-1]]=v;
  if(p==='h.'+k[1]+'.path'&&k[2]==='path'&&v!==oldValue){const h=S.h[k[1]];h.g.sp=Array(5).fill('');h.g.spl=Array(6).fill('');if(!window.__tutOpen&&!oldValue&&v)BCAdvancement.applyInitialPath(h,v)}
  if(p==='bc')raceTheme(S);
@@ -622,7 +633,7 @@ if(a==='storage'){
      return;
  }
 
- const dl=e.target.closest('[data-del]');if(dl){const id=dl.dataset.del;if(pend!=='d'+id){pend='d'+id;render();setTimeout(()=>{if(pend==='d'+id){pend='';render()}},3000);return}pend='';const[a,i]=id.split('.');S[a].splice(+i,1);Object.keys(OP).forEach(k=>{if(k.startsWith(a+'.'))delete OP[k]});render();return}const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();scrollTo(0,0)}
+ const dl=e.target.closest('[data-del]');if(dl){const id=dl.dataset.del;if(pend!=='d'+id){pend='d'+id;render();setTimeout(()=>{if(pend==='d'+id){pend='';render()}},3000);return}pend='';const[a,i]=id.split('.');if(!window.__tutOpen&&window.BCLegality){const issues=window.BCLegality.removal(S,a,+i);if(issues.length){render();infoBox(['⚠ Rimozione non consentita','Il modello non è stato rimosso.',...window.BCLegality.explain(issues)]);return}}S[a].splice(+i,1);Object.keys(OP).forEach(k=>{if(k.startsWith(a+'.'))delete OP[k]});render();return}const t=e.target.closest('[data-tab]');if(t){tab=t.dataset.tab;render();scrollTo(0,0)}
  if(e.target.id==='rs'){if(pend!=='rs'){pend='rs';e.target.textContent='Conferma azzeramento?';setTimeout(()=>{pend='';render()},3000)}else{pend='';army().data=S=fresh();render()}}});
 /* ==========================================================================
    LOTR Battle Company Roster
