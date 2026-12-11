@@ -1454,7 +1454,22 @@ function open(){
  if(balance(a)<t[0])return infoBox(['Reclutamento','Influenza insufficiente: servono '+t[0]+' punti.']);
  rollDialog(a,'main')
 }
-function direct(){let a=S,d=window.BCRecruitmentData.special[a.bc];if(!d||!available(a)||state(a))return infoBox(['Unità speciale','Completa prima le operazioni pendenti.']);let model=d[0],cost=d[1],error=legal(a,[model]);if(error||balance(a)<cost)return infoBox(['Unità speciale',error||'Influenza insufficiente: servono '+cost+' punti.']);let b=D.bcs.find(x=>x.id===a.bc);if(!D.profiles[model]||!b.models.includes(model))return infoBox(['Unità speciale',model+' · '+cost+' influenza. Profilo non ancora verificato nel database. Nessun punto speso.']);confirmBox('Reclutare '+model+' per '+cost+' influenza?',()=>{if(S!==a||!available(a)||state(a)||balance(a)<cost||legal(a,[model]))return;let u=newT();u.model=model;u.g.bw=(D.bwbase[model]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;if(persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(u);a.tDirty=true;return true})){render();infoBox(['Unità speciale reclutata',model])}})}
+function direct(){
+ let a=S,d=window.BCRecruitmentData.special[a.bc];
+ if(!d||!available(a)||state(a))return infoBox(['Unità speciale','Completa prima le operazioni pendenti.']);
+ let model=d[0],cost=d[1],error=legal(a,[model]);
+ if(error||balance(a)<cost)return infoBox(['Unità speciale',error||'Influenza insufficiente: servono '+cost+' punti.']);
+ let b=D.bcs.find(x=>x.id===a.bc);
+ const options=b.models.filter(v=>match(v,model)&&D.profiles[v]);
+ if(!options.length)return infoBox(['Unità speciale',model+' · '+cost+' influenza. Profilo non ancora verificato nel database. Nessun punto speso.']);
+ modal(header(a,'Acquista '+model)+'<p>Costo: '+cost+' influenza</p><label>Profilo ed equipaggiamento</label><select id="bcDirectProfile">'+options.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join('')+'</select><section class="bc-advance-footer">'+btn('close','Annulla')+btn('ok','Conferma acquisto',true)+'</section>',(action,o)=>{
+ if(action!=='ok'||S!==a||!available(a)||state(a)||balance(a)<cost)return;
+ let picked=o.querySelector('#bcDirectProfile').value;
+ if(!options.includes(picked)||legal(a,[picked]))return toast('Profilo non disponibile o limite raggiunto.');
+ let u=newT();u.model=picked;u.g.bw=(D.bwbase[picked]||[]).slice();while(u.g.bw.length<6)u.g.bw.push('');u.bwa=1;
+ if(persist(a,()=>{a.infl=balance(a)-cost;a.t=a.t.concat(u);a.tDirty=true;return true})){close();render();infoBox(['Unità speciale reclutata',picked])}
+ })
+}
 function html(a){if(window.__tutOpen||!config(a))return '';let d=window.BCRecruitmentData.special[a.bc];return '<section class="card bc-command-card"><h3>Reclutamento</h3><p>Costo: '+config(a)[0]+' influenza · Posti: '+count(a)+'/'+maxSlots(a)+'</p><button class="btn pri" data-bc-recruit="1">'+(state(a)?'Completa reclutamento':a.recruitLocked?'Reclutamento sospeso':'Recluta rinforzi')+'</button>'+(d&&!state(a)?'<button class="btn" data-bc-recruit="direct">'+esc(d[0])+' · '+d[1]+' influenza</button>':'')+'</section>'}
 document.addEventListener('click',e=>{let b=e.target.closest&&e.target.closest('[data-bc-recruit]');if(!b)return;e.stopImmediatePropagation();e.preventDefault();if(b.dataset.bcRecruit==='direct')direct();else open()},true);
 window.BCRecruitment=Object.freeze({html,open,pending:a=>!!state(a),legal,resolve,chart,count});
