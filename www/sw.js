@@ -38,6 +38,7 @@ const SHELL=[
     'assets/images/bene.svg',
     'assets/images/male.svg',
     'assets/images/lupo.svg',
+    'assets/images/Storico.png',
     'assets/images/tutorial-icon.png',
     'assets/images/tutorial-mascot.png',
 

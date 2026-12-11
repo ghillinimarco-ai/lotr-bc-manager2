@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Icona pergamena per la scheda Storico, inclusa nella cache offline PWA.
+
 - Step 18.5: paginated campaign history (12 entries per page), result filter, responsive two-column tablet layout and bounded rating chart preserving extrema; five automated regression tests.
 
 - Step 18.4: regression checks for company composition exceptions and fix for inherited scenario names in scoring.
