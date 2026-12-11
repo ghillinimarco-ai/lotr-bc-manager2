@@ -943,3 +943,15 @@ window.BCRecruitmentData = {
   'Cave Troll with Troll Spear':'Dominant (3), Terror, Throw Stones (12", Strength 8); Troll Chain (3", Strength 5); Troll Spear: natural 6 To Wound when making Strikes, not Supporting, causes 2 Wounds if not prevented.'
  };
 })();
+
+/* Vault Warden Team: Community Edition p.49 specifies individual ratings. */
+(function(){
+ const b=D.bcs.find(x=>x.id==='Durins_Folk');
+ for(const [name,rating] of [['Iron Shield Bearer',13],['Foe Spear Wielder',12]]){
+  if(!D.profiles[name]||!D.bwbase[name])continue;
+  const p=D.profiles[name].slice();
+  p[9]=rating-D.bwbase[name].reduce((n,g)=>n+(D.wg.base[g]||0),0);
+  D.profiles[name]=p;
+  if(b&&!b.models.includes(name))b.models.push(name);
+ }
+})();
