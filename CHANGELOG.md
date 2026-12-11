@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Step 18.4: regression checks for company composition exceptions and fix for inherited scenario names in scoring.
+
 - Step 18.3: strict validation of optional campaign backup fields before import, defensive history rendering, and nine automated regression cases. Legacy backups remain supported.
 
 - Step 18.2: automated rule regression suite in Node.js, required by APK and PWA workflows.

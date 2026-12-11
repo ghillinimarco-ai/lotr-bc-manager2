@@ -42,7 +42,7 @@ function scenarioGuide(name){
  return '<div class="bc-scenario-guide"><p><b>Obiettivi e fine partita</b><br>'+esc(g[0])+'</p>'+(g[2]?'<p><b>Regole e ricompense</b><br>'+esc(g[2])+'</p>':'')+'</div>';
 }
 function scenarioTotals(name,points){
- var g=SCENARIO_GUIDES[name],tot=[0,0];if(!g)return tot;
+ var g=Object.prototype.hasOwnProperty.call(SCENARIO_GUIDES,name)?SCENARIO_GUIDES[name]:null,tot=[0,0];if(!g)return tot;
  g[1].forEach(function(row,i){for(var side=0;side<2;side++){var v=Number(points&&points[i]&&points[i][side]);if(row[1].includes(v))tot[side]+=v}});
  return tot;
 }

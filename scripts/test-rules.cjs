@@ -76,5 +76,20 @@ test('Negative reward rejected',()=>assert.throws(()=>V({scenarioRewards:{bc:'Mi
 test('Malformed scenario points rejected',()=>assert.throws(()=>V({adv:{scenarioPoints:{0:[1]}}})));
 test('Valid active scenario data',()=>assert.equal(V({adv:{scenario:'Rescue',scenarioChosen:true,scenarioPoints:{0:[1,3]},scenarioBonus:{abc:1},rewardFacts:{survived:true}}}),true));
 test('Unknown inherited scenario name',()=>eq(C.totals('constructor',{}),[0,0]));
+// Load the production composition rule module, independently of browser initialization.
+const compositionStart=company.indexOf('/* Step 15B — company composition.');
+assert.ok(compositionStart>=0);
+ctx.BCLegality={elf:m=>/Elf|Galadhrim/i.test(m)};
+vm.runInContext(company.slice(compositionStart),ctx);
+const L=ctx.BCLegality;
+const equipped=(model,gear=[])=>({model,g:{bw:gear,aw:[]}});
+const row=(a,key)=>L.report(a).find(v=>v.key===key);
+for(const bc of ['Harad','Osgiliath_Ithilien'])test(bc+' 50% bow limit',()=>assert.equal(row(army(bc,Array.from({length:6},()=>equipped('Warrior'))),'bow').max,3));
+test('Rohan riders exempt from bow and cavalry',()=>{let a=army('Rohan',[equipped('Rider of Rohan',['Bow','Horse'])]);assert.equal(row(a,'bow').n,0);assert.equal(row(a,'cavalry').n,0)});
+test('Wolves of Isengard cavalry allowance',()=>assert.equal(row(army('Wolves_of_Isengard',Array.from({length:6},()=>equipped('Isengard Warg'))),'cavalry').max,4));
+for(const bc of ['Wolves_of_Isengard','Durins_Folk','Muster_of_Isengard','Lothorien','Easterlings','Rivendell','Iron_Hills','Halls_of_Thranduil'])test(bc+' elite size limit',()=>assert.equal(row(army(bc),'size').max,12));
+test('Warg Marauder slot and bow counts',()=>{let a=army('Moria',[equipped('Warg Marauder',['Orc Bow'])]);assert.equal(row(a,'size').n,3);assert.equal(row(a,'bow').n,1);assert.equal(row(a,'bow').max,1)});
+test('Blowpipe excluded from bow count',()=>assert.equal(row(army('Moria',[equipped('Warrior',['Blowpipe'])]),'bow').n,0));
+test('Unknown prototype scenario name',()=>eq(C.totals('__proto__',{}),[0,0]));
 console.log('RULE TESTS: '+passed+' passed, '+failed+' failed');
 if(failed)process.exitCode=1;
