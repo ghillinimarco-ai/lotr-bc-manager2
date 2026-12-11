@@ -114,7 +114,7 @@ function settleRewards(a,res){
 }
 function scenarioDialog(){
  var armyData=S,adv=S.adv;
- var names=SCENARIOS.flat(),reward=rewardState(S),usedDice=false;
+ var names=SCENARIOS.flat().concat('Scenario personalizzato'),reward=rewardState(S),usedDice=false;
  var o=modal('<h3>Scenario della battaglia</h3><p>Seleziona lo scenario oppure determina la tabella e il risultato con due D6.</p><label>Scenario manuale</label><select id="bcScenarioSelect"><option value="">Scegli scenario</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select><div class="two" style="margin-top:12px"><div><label>Tabella (D6)</label><input id="bcScenarioTable" type="number" inputmode="numeric" min="1" max="6" step="1"></div><div><label>Scenario (D6)</label><input id="bcScenarioRoll" type="number" inputmode="numeric" min="1" max="6" step="1"></div></div>'+(reward.vantage?'<label>Vantage Point · modificatore gratuito<select id="bcVantage"><option value="0">0</option><option value="-1">−1</option><option value="1">+1</option></select></label>':'')+'<div class="advrow"><button class="btn" data-a="dice">Usa i due risultati</button></div><div id="bcScenarioPreview" role="status" style="margin:10px 0;font-weight:700"></div><div class="advrow"><button class="btn" data-a="skip">Senza scenario</button><button class="btn pri" data-a="ok">Inizia battaglia</button></div>',function(action,el){
  if(S!==armyData||S.adv!==adv)return;
  var sel=el.querySelector('#bcScenarioSelect'),preview=el.querySelector('#bcScenarioPreview');
@@ -138,6 +138,7 @@ function scenarioDialog(){
 }
 function scenarioHTML(){
  var a=S.adv;if(!a||!a.scenario||!a.scenarioChosen||window.__tutOpen)return '';
+ if(a.scenario==='Scenario personalizzato')return '<section class="card"><h3>Scenario personalizzato</h3></section>';
  var rows=S.h.concat(S.t).filter(function(u){return u.model&&!u.miss&&!BCAdvancement.ownPath(u)});
  var bonus=a.scenarioBonus||{};
  return '<section class="card"><h3>Scenario · '+esc(a.scenario)+'</h3>'+scenarioScoreHTML(a)+rewardHTML()+'<details><summary>Avanzamenti bonus dello scenario</summary><p class="mu">Indica solo gli avanzamenti gratuiti effettivamente ottenuti secondo le regole dello scenario. Non vengono aggiunti XP.</p>'+rows.map(function(u){var k=S.h.includes(u)?'h':'t',i=S[k].indexOf(u);return '<label class="tgl" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-scenario-bonus="'+k+'.'+i+'"'+(u.id&&bonus[u.id]?' checked':'')+'> '+esc(u.name||u.model)+'</label>'}).join('')+'</details></section>';
@@ -145,7 +146,7 @@ function scenarioHTML(){
 window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML,totals:scenarioTotals,rewards:pendingRewardHTML});
 window.addEventListener('change',function(e){
  var el=e.target;if(!el||!el.dataset||el.dataset.scenarioBonus===undefined)return;
- e.stopImmediatePropagation();var a=S.adv;if(!a||!a.scenario)return;
+ e.stopImmediatePropagation();var a=S.adv;if(!a||!a.scenario||a.scenario==='Scenario personalizzato')return;
  var q=el.dataset.scenarioBonus.split('.'),u=(q[0]==='h'?S.h:S.t)[+q[1]];
  if(!u||!u.model||u.miss||BCAdvancement.ownPath(u))return;
  if(!u.id)u.id=uid();a.scenarioBonus=a.scenarioBonus||{};

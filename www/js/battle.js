@@ -9,7 +9,7 @@ function endBattle(){const all=[...S.h,...S.t],ups=[];let n=0,tot=0;
         const add=1+(u.bx||[]).filter(Boolean).length+Math.max(0,+u.kl||0)+rescue;
 
         const xpAdvance=BCAdvancement.addXP(u,add);
-        const scenarioAdvance=S.adv&&S.adv.scenario&&u.id&&S.adv.scenarioBonus?.[u.id]?BCAdvancement.addBonus(u,1):0;
+        const scenarioAdvance=S.adv&&S.adv.scenario&&S.adv.scenario!=='Scenario personalizzato'&&u.id&&S.adv.scenarioBonus?.[u.id]?BCAdvancement.addBonus(u,1):0;
         if(xpAdvance||scenarioAdvance)ups.push(u);
 
         n++;

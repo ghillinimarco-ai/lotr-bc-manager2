@@ -19,6 +19,8 @@ il numero di esecuzione del workflow Build APK.
 
 ### Added
 
+- Scenario personalizzato selezionabile solo dal menu manuale, senza obiettivi, regole o avanzamenti bonus; punteggi ed esperienza ordinaria invariati.
+
 - Step 16.3: ricompense scenario persistenti, Rendezvous e Vantage Point con modificatori gratuiti, XP Rescue e influenza Baggage Train, Fortify Spirit come promemoria temporaneo e riscatto manuale dell’equipaggiamento Scavenge.
 
 - Step 16: schede riassuntive dei 18 scenari, criteri PV selezionabili per entrambe le compagnie, somma automatica e trasferimento esplicito al punteggio partita; promemoria ricompense specifiche.
