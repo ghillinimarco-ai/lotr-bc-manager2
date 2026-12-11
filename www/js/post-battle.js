@@ -70,33 +70,79 @@ window.addEventListener('click',function(e){
 function scenarioFromDice(a,b){
  return Number.isInteger(a)&&Number.isInteger(b)&&a>=1&&a<=6&&b>=1&&b<=6?SCENARIOS[Math.floor((a-1)/2)][b-1]:'';
 }
+function rewardState(a){return a.scenarioRewards&&a.scenarioRewards.bc===a.bc?a.scenarioRewards:{bc:a.bc}}
+function rewardHTML(){
+ var a=S.adv;if(!a||!a.scenario||window.__tutOpen)return '';
+ var h='',v=a.rewardFacts||{};
+ if(a.scenario==='Rescue')h='<label><input type="checkbox" data-scenario-fact="survived"'+(v.survived?' checked':'')+'> Leader non rimosso dal campo</label>';
+ if(a.scenario==='Baggage Train')h='<label><input type="checkbox" data-scenario-fact="cargo"'+(v.cargo?' checked':'')+'> Tutti e cinque i carichi ottenuti</label>';
+ if(a.scenario==='Scavenge the Battlefield')h='<label><input type="checkbox" data-scenario-fact="markers"'+(v.markers?' checked':'')+'> Tutti e sei gli obiettivi ottenuti</label>';
+ if(a.scenario==='Relic of Ages Past')h='<label>Possessore della reliquia a fine partita<select data-scenario-fact="relic"><option value="">Nessuno</option>'+['h','t'].flatMap(k=>S[k].map((u,i)=>u.model&&!u.miss?'<option value="'+k+'.'+i+'"'+(v.relic===k+'.'+i?' selected':'')+'>'+esc(u.name||u.model)+'</option>':'')).join('')+'</select></label>';
+ return h?'<div class="bc-scenario-guide"><b>Ricompensa dello scenario</b><p class="mu">Conferma la condizione effettivamente ottenuta sul campo.</p>'+h+'</div>':'';
+}
+function pendingRewardHTML(a){
+ if(window.__tutOpen)return '';
+ var r=rewardState(a),items=[];
+ if(r.rendezvous)items.push('Rendezvous · ±1 al prossimo tiro rinforzi');
+ if(r.vantage)items.push('Vantage Point · ±1 al secondo D6 scenario');
+ if(r.blessing){var u=a.h.concat(a.t).find(u=>u.id===r.blessing);if(u)items.push('Fortify Spirit · '+(u.name||u.model)+' · prossima battaglia')}
+ if(r.equipment)items.push('Equipaggiamento gratuito fino a 2 influenza · '+r.equipment+' da riscattare manualmente');
+ return items.length?'<section class="card"><h3>Ricompense scenario</h3>'+items.map(x=>'<p>'+esc(x)+'</p>').join('')+(r.equipment?'<button class="btn" data-scenario-redeem="1">Segna equipaggiamento riscattato</button>':'')+'</section>':'';
+}
+window.addEventListener('change',function(e){
+ var el=e.target,k=el?.dataset?.scenarioFact;if(!k||!S.adv)return;
+ e.stopImmediatePropagation();var a=S.adv;a.rewardFacts=a.rewardFacts||{};var old=a.rewardFacts[k];a.rewardFacts[k]=el.type==='checkbox'?el.checked:el.value;
+ if(!save()){a.rewardFacts[k]=old;if(el.type==='checkbox')el.checked=!!old;else el.value=old||'';toast('Ricompensa non salvata.')}
+},true);
+window.addEventListener('click',function(e){
+ var b=e.target.closest&&e.target.closest('[data-scenario-redeem]');if(!b)return;
+ e.stopImmediatePropagation();e.preventDefault();var a=S,r=rewardState(a);if(!r.equipment)return;
+ confirmBox('Confermi di aver aggiunto manualmente un equipaggiamento consentito del valore massimo di 2 influenza?',function(){if(S!==a||rewardState(a)!==r||!r.equipment)return;var old=r.equipment;r.equipment--;if(!save()){r.equipment=old;return toast('Ricompensa non salvata.')}render()});
+},true);
+function settleRewards(a,res){
+ if(!a||window.__tutOpen||!a.scenarioChosen)return;
+ var r={...rewardState(S)},v=a.rewardFacts||{},notices=[];
+ // Expire the previous post-battle reinforcement window and previous battle blessing.
+ delete r.rendezvous;
+ if(a.blessingActive)delete r.blessing;
+ if(a.scenario==='Chance Encounter'&&res==='w'){r.rendezvous=true;notices.push('Rendezvous')}
+ if(a.scenario==='Secure the Area'&&res==='w'){r.vantage=true;notices.push('Vantage Point')}
+ if(a.scenario==='Baggage Train'&&v.cargo){S.infl=(+S.infl||0)+1;notices.push('+1 influenza')}
+ if(a.scenario==='Scavenge the Battlefield'&&v.markers){r.equipment=(+r.equipment||0)+1;notices.push('Equipaggiamento gratuito')}
+ if(a.scenario==='Relic of Ages Past'&&v.relic){var q=v.relic.split('.'),u=['h','t'].includes(q[0])&&S[q[0]][+q[1]];if(u&&u.model&&!u.miss){if(!u.id)u.id=uid();r.blessing=u.id;notices.push('Fortify Spirit · '+(u.name||u.model))}}
+ S.scenarioRewards=r;if(notices.length)toast('Ricompense: '+notices.join(' · '));
+}
 function scenarioDialog(){
  var armyData=S,adv=S.adv;
- var names=SCENARIOS.flat();
- var o=modal('<h3>Scenario della battaglia</h3><p>Seleziona lo scenario oppure determina la tabella e il risultato con due D6.</p><label>Scenario manuale</label><select id="bcScenarioSelect"><option value="">Scegli scenario</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select><div class="two" style="margin-top:12px"><div><label>Tabella (D6)</label><input id="bcScenarioTable" type="number" inputmode="numeric" min="1" max="6" step="1"></div><div><label>Scenario (D6)</label><input id="bcScenarioRoll" type="number" inputmode="numeric" min="1" max="6" step="1"></div></div><div class="advrow"><button class="btn" data-a="dice">Usa i due risultati</button></div><div id="bcScenarioPreview" role="status" style="margin:10px 0;font-weight:700"></div><div class="advrow"><button class="btn" data-a="skip">Senza scenario</button><button class="btn pri" data-a="ok">Inizia battaglia</button></div>',function(action,el){
+ var names=SCENARIOS.flat(),reward=rewardState(S),usedDice=false;
+ var o=modal('<h3>Scenario della battaglia</h3><p>Seleziona lo scenario oppure determina la tabella e il risultato con due D6.</p><label>Scenario manuale</label><select id="bcScenarioSelect"><option value="">Scegli scenario</option>'+names.map(function(n){return '<option value="'+esc(n)+'">'+esc(n)+'</option>'}).join('')+'</select><div class="two" style="margin-top:12px"><div><label>Tabella (D6)</label><input id="bcScenarioTable" type="number" inputmode="numeric" min="1" max="6" step="1"></div><div><label>Scenario (D6)</label><input id="bcScenarioRoll" type="number" inputmode="numeric" min="1" max="6" step="1"></div></div>'+(reward.vantage?'<label>Vantage Point · modificatore gratuito<select id="bcVantage"><option value="0">0</option><option value="-1">−1</option><option value="1">+1</option></select></label>':'')+'<div class="advrow"><button class="btn" data-a="dice">Usa i due risultati</button></div><div id="bcScenarioPreview" role="status" style="margin:10px 0;font-weight:700"></div><div class="advrow"><button class="btn" data-a="skip">Senza scenario</button><button class="btn pri" data-a="ok">Inizia battaglia</button></div>',function(action,el){
  if(S!==armyData||S.adv!==adv)return;
  var sel=el.querySelector('#bcScenarioSelect'),preview=el.querySelector('#bcScenarioPreview');
  if(action==='dice'){
-  var name=scenarioFromDice(Number(el.querySelector('#bcScenarioTable').value),Number(el.querySelector('#bcScenarioRoll').value));
+  var raw=Number(el.querySelector('#bcScenarioRoll').value),mod=Number(el.querySelector('#bcVantage')?.value||0);
+  if(!Number.isInteger(raw)||raw<1||raw>6||![-1,0,1].includes(mod)||raw+mod<1||raw+mod>6)return toast('Risultato modificato non valido.');
+  var name=scenarioFromDice(Number(el.querySelector('#bcScenarioTable').value),raw+mod);
   if(!name)return toast('Inserisci due risultati da 1 a 6.');
-  sel.value=name;preview.innerHTML='<b>'+esc(name)+'</b>'+scenarioGuide(name);return;
+  usedDice=true;sel.value=name;preview.innerHTML='<b>'+esc(name)+'</b>'+scenarioGuide(name);return;
  }
  if(action!=='ok'&&action!=='skip')return;
  if(action==='ok'&&!names.includes(sel.value))return toast('Scegli uno scenario oppure prosegui senza scenario.');
- adv.scenario=action==='skip'?'':sel.value;adv.scenarioChosen=true;adv.scenarioBonus={};
- if(!save()){delete adv.scenario;delete adv.scenarioChosen;delete adv.scenarioBonus;return toast('Scenario non salvato.')}
+ var oldReward=S.scenarioRewards;
+ adv.scenario=action==='skip'?'':sel.value;adv.scenarioChosen=true;adv.scenarioBonus={};adv.blessingActive=reward.blessing||'';
+ S.scenarioRewards={...reward};delete S.scenarioRewards.rendezvous;if(action==='ok'&&usedDice)delete S.scenarioRewards.vantage;
+ if(!save()){S.scenarioRewards=oldReward;delete adv.scenario;delete adv.scenarioChosen;delete adv.scenarioBonus;delete adv.blessingActive;return toast('Scenario non salvato.')}
  closeM();startTimer();
  });
- o.querySelector('#bcScenarioSelect').addEventListener('change',function(e){o.querySelector('#bcScenarioPreview').innerHTML=scenarioGuide(e.target.value)});
+ o.querySelector('#bcScenarioSelect').addEventListener('change',function(e){usedDice=false;o.querySelector('#bcScenarioPreview').innerHTML=scenarioGuide(e.target.value)});
  if(window.BCDice)BCDice.attach(o,[{selector:'#bcScenarioTable',count:1},{selector:'#bcScenarioRoll',count:1}]);
 }
 function scenarioHTML(){
  var a=S.adv;if(!a||!a.scenario||!a.scenarioChosen||window.__tutOpen)return '';
  var rows=S.h.concat(S.t).filter(function(u){return u.model&&!u.miss&&!BCAdvancement.ownPath(u)});
  var bonus=a.scenarioBonus||{};
- return '<section class="card"><h3>Scenario · '+esc(a.scenario)+'</h3>'+scenarioScoreHTML(a)+'<details><summary>Avanzamenti bonus dello scenario</summary><p class="mu">Indica solo gli avanzamenti gratuiti effettivamente ottenuti secondo le regole dello scenario. Non vengono aggiunti XP.</p>'+rows.map(function(u){var k=S.h.includes(u)?'h':'t',i=S[k].indexOf(u);return '<label class="tgl" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-scenario-bonus="'+k+'.'+i+'"'+(u.id&&bonus[u.id]?' checked':'')+'> '+esc(u.name||u.model)+'</label>'}).join('')+'</details></section>';
+ return '<section class="card"><h3>Scenario · '+esc(a.scenario)+'</h3>'+scenarioScoreHTML(a)+rewardHTML()+'<details><summary>Avanzamenti bonus dello scenario</summary><p class="mu">Indica solo gli avanzamenti gratuiti effettivamente ottenuti secondo le regole dello scenario. Non vengono aggiunti XP.</p>'+rows.map(function(u){var k=S.h.includes(u)?'h':'t',i=S[k].indexOf(u);return '<label class="tgl" style="display:flex;align-items:center;gap:8px;margin:8px 0"><input type="checkbox" data-scenario-bonus="'+k+'.'+i+'"'+(u.id&&bonus[u.id]?' checked':'')+'> '+esc(u.name||u.model)+'</label>'}).join('')+'</details></section>';
 }
-window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML,totals:scenarioTotals});
+window.BCScenarios=Object.freeze({fromDice:scenarioFromDice,html:scenarioHTML,totals:scenarioTotals,rewards:pendingRewardHTML});
 window.addEventListener('change',function(e){
  var el=e.target;if(!el||!el.dataset||el.dataset.scenarioBonus===undefined)return;
  e.stopImmediatePropagation();var a=S.adv;if(!a||!a.scenario)return;
@@ -240,6 +286,7 @@ var a=S.adv,m=+(S.sc&&S.sc[0])||0,o=+(S.sc&&S.sc[1])||0,res=m>o?'w':(m===o?'d':'
 var r=_eb.apply(this,arguments);
 try{
 var ups=[];
+settleRewards(a,res);
 if(a&&a.mineLow&&a.kind==='infl'){var g=res==='w'?2:1;S.infl=(+S.infl||0)+g;toast('Vantaggio Influenza: +'+g+' punti influenza')}
 if(a&&a.mineLow&&a.kind==='xp'){var bn=res==='w'?2:1,n=0;
 
