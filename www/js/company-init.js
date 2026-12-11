@@ -1035,7 +1035,8 @@ window.BCRecruitmentData = {
  const L=window.BCLegality, R=window.BCRecruitmentData;
  for(const id of ['Lothorien','Rivendell','Halls_of_Thranduil','Iron_Hills','Muster_of_Isengard','Easterlings'])R.limits[id]=12;
  const gear=u=>[...(u.g?.bw||[]),...(u.g?.aw||[])].filter(Boolean);
- const isBow=u=>gear(u).some(v=>/bow|blowpipe/i.test(v));
+ // MESBG Weapons and Wargear: blowpipes do not count towards Bow Limit.
+ const isBow=u=>gear(u).some(v=>/bow/i.test(v));
  const isThrow=u=>gear(u).some(v=>/throwing/i.test(v));
  const isCavalry=u=>gear(u).some(v=>/^(Horse|Armoured Horse|Warg|Fell Warg|Goat|Galadhrim Steed|Pony|War Camel)(?:$| \()/i.test(v))||/^(Warg Marauder|.*Warg Rider|Rider of Rohan|Son of Eorl|Mirkwood Cavalry|Galadhrim Knight|Rivendell Knight|Haradrim Raider|Serpent Rider|Easterling Kataphrakt|Khandish Horseman|Iron Hills Goat Rider|Knight of Minas Tirith|Knight of Dale|Knight of Arnor|Black Númenórean Knight)(?:$| with )/i.test(u.model);
  const size=u=>u.model==='Warg Marauder'?3:1;
