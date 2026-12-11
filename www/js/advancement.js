@@ -1411,7 +1411,7 @@ function showResult(a){
  if(action!=='ok'||S!==a||state(a)!==p||!available(a))return;
  let boost=Number(o.querySelector('#bcRecruitBoost').value);if(!Number.isInteger(boost)||boost<0||boost>max||balance(a)<p.base+boost)return;
  let final=p.roll+boost;
- if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
+ if(p.phase==='main'&&final===1){if(!persist(a,()=>{a.recruitment=null;a.recruitLocked=a.bc!=='Helms_Deep';if(a.bc==='Helms_Deep')a.infl=balance(a)-p.base;return true}))return;close();render();infoBox(['Nessun rinforzo',a.bc==='Helms_Deep'?'Nessun rinforzo. Costo: '+p.base+' influenza.':'Nessuna influenza spesa. Nuovi tiri dalla prossima fase post-battaglia.']);return}
  if(!persist(a,()=>{a.infl=balance(a)-p.base-boost;a.recruitment={bc:a.bc,phase:chart(a,p.phase,final)==='!'?'special-wait':'choose',source:p.phase,final};return true}))return;
  render();resume(a)
  })
@@ -1425,11 +1425,11 @@ function choose(a){
  const direct=p.source==='direct';
  let options='<option value="">Scegli profilo</option>'+result.choices.map((v,i)=>'<option value="'+i+'"'+(!v.known?' disabled':'')+'>'+esc(v.model+(!v.known?' — profilo non disponibile':''))+'</option>').join('');
  let html=header(a,'Aggiungi rinforzi')+'<p>Risultato '+p.final+' · '+esc(expr.replaceAll('@','').replaceAll('|',' / ').replaceAll('*',' × '))+'</p>'+Array.from({length:slots},(_,i)=>'<label>Rinforzo '+(i+1)+'</label><select id="bcRecruitPick'+i+'">'+options+'</select>'+(a.bc==='Wanderers_in_the_Wild'?'<label>Path</label><select id="bcRecruitPath'+i+'"><option value="">Scegli Path</option>'+Object.keys(D.paths).map(k=>'<option>'+esc(k)+'</option>').join('')+'</select>':'')).join('')+'<p>I limiti Rare e numerici vengono verificati alla conferma. Verifica manualmente i limiti di equipaggiamento.</p><section class="bc-advance-footer">'+btn('close','Più tardi')+btn('ok','Aggiungi',true)+'</section>';
- if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore');
+ if(!direct&&p.final>(p.source==='main'?2:1))html+=btn('lower','Valuta risultato inferiore (solo se non consentito)');
  html+=btn('manual','Gestione manuale del risultato');
  modal(html,(action,o)=>{
  if(S!==a||state(a)!==p||!available(a))return;
- if(action==='lower'&&!direct){let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
+ if(action==='lower'&&!direct){if(result.n===1&&result.choices.some(v=>v.known&&!legal(a,[v.model]))){toast('Il risultato contiene un rinforzo disponibile.');return}let next=p.final-1;if(next<(p.source==='main'?2:1))return;if(!persist(a,()=>{a.recruitment={...p,final:next};return true}))return;choose(a);return}
  if(action==='manual'){close();confirmBox('Chiudere il reclutamento già pagato e gestire manualmente i rinforzi?',()=>{if(S!==a||state(a)!==p)return;if(persist(a,()=>{a.recruitment=null;return true})){close();render()}});return}
  if(action!=='ok')return;
  let picks=Array.from({length:slots},(_,i)=>o.querySelector('#bcRecruitPick'+i).value);
